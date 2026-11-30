@@ -106,6 +106,36 @@
     document.getElementById(sectionId)?.classList.add('active');
   }
 
+  function wireMobileMenu() {
+    const toggle = document.querySelector('.fin-menu-toggle');
+    const sidebar = document.getElementById('sidebar');
+    if (!toggle || !sidebar) return;
+    const mobile = window.matchMedia('(max-width: 900px)');
+
+    function setOpen(open) {
+      const expanded = mobile.matches && open;
+      document.body.classList.toggle('nav-open', expanded);
+      toggle.setAttribute('aria-expanded', String(expanded));
+      sidebar.inert = mobile.matches && !expanded;
+      if (expanded) sidebar.querySelector('.nav-item.active, .nav-item')?.focus();
+    }
+
+    toggle.addEventListener('click', () => setOpen(toggle.getAttribute('aria-expanded') !== 'true'));
+    mobile.addEventListener('change', () => setOpen(false));
+    document.addEventListener('keydown', (event) => {
+      if (event.key !== 'Escape' || toggle.getAttribute('aria-expanded') !== 'true') return;
+      setOpen(false);
+      toggle.focus();
+    });
+    document.addEventListener('click', (event) => {
+      if (toggle.getAttribute('aria-expanded') !== 'true' || toggle.contains(event.target)) return;
+      if (sidebar.contains(event.target) && !event.target.closest('.nav-item')) return;
+      setOpen(false);
+      if (sidebar.contains(event.target)) toggle.focus();
+    });
+    setOpen(false);
+  }
+
   function wireBalanceForm() {
     const form = document.getElementById('addBalanceForm');
     if (!form || form.dataset.wired === '1') return;
@@ -518,6 +548,7 @@ if (!window.PartnerOps?.renderPanel) {
       wireBalanceForm();
       if (typeof wirePartnerBalanceForm === 'function') wirePartnerBalanceForm();
       wireSidebar();
+      wireMobileMenu();
       if (window.WhatsAppChat?.applyNavVisibility) WhatsAppChat.applyNavVisibility();
     },
 
