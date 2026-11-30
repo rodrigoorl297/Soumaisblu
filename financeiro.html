@@ -56,7 +56,7 @@
   <script charset="UTF-8" src="../js/painel-sonhos.js?v=mural-pub1" defer></script>
   <script charset="UTF-8" src="../js/pedido-alert.js?v=hora-full1" defer></script>
   <script charset="UTF-8" src="../js/whatsapp-chat.js?v=perf2" defer></script>
-  <script charset="UTF-8" src="../js/financeiro-boot.js?v=prop-topbar1" defer></script>
+  <script charset="UTF-8" src="../js/financeiro-boot.js?v=fin-responsive1" defer></script>
   <script charset="UTF-8" src="../js/financeiro-page.js?v=fin-interno1" defer></script>
 <style id="financeiro-sidebar-20261123">
 #appLayout #sidebar .sidebar-header{display:flex;align-items:center;gap:12px;min-height:90px;padding:20px 18px;box-sizing:border-box;border-bottom:1px solid #ffffff12;background:#112645;}
@@ -75,7 +75,13 @@
 #appLayout #sidebar .user-name{font-size:12px;font-weight:750;color:#fff;line-height:1.5;}
 #appLayout #sidebar .user-role{font-size:11px;font-weight:500;color:#bfd0e5!important;line-height:1.5;}
 #appLayout #sidebar .user-info{min-width:0;}#appLayout #sidebar .user-avatar{flex-shrink:0;}
-@media(max-width:900px){#appLayout #sidebar:not(.open):not(.mobile-open) .sidebar-header{padding:14px 10px;min-height:76px;}#appLayout #sidebar:not(.open):not(.mobile-open) .fin-brand-logo{width:44px;flex-basis:44px;height:44px;}#appLayout #sidebar:not(.open):not(.mobile-open) .logo-text,#appLayout #sidebar:not(.open):not(.mobile-open) .nav-section-label,#appLayout #sidebar:not(.open):not(.mobile-open) .user-info{display:none;}#appLayout #sidebar:not(.open):not(.mobile-open) .nav-item{font-size:0;justify-content:center;padding:10px;gap:0;}#appLayout #sidebar:not(.open):not(.mobile-open) .sidebar-footer{padding:8px;}#appLayout #sidebar:not(.open):not(.mobile-open) .sidebar-user{padding:5px;}}
+.fin-menu-toggle { display: none; }
+@media (max-width: 900px) {
+  #appLayout .fin-menu-toggle { display: inline-grid; place-items: center; min-width: 44px; min-height: 44px; }
+  #appLayout .topbar-left { gap: 10px; min-width: 0; }
+  #appLayout #pageTitle { margin: 0; overflow-wrap: anywhere; }
+  #appLayout #sidebar .sidebar-nav { min-height: 0; }
+}
 </style>
 </head>
 <body class="leads-app">
@@ -179,7 +185,8 @@
     <main class="main-content main-area" style="min-width:0;">
       <header class="topbar">
         <div class="topbar-left">
-          <h1 id="pageTitle">Financeiro</h1>
+          <button type="button" class="btn btn-outline fin-menu-toggle" aria-controls="sidebar" aria-expanded="false" aria-label="Menu do Financeiro"><span aria-hidden="true">☰</span></button>
+<h1 id="pageTitle">Financeiro</h1>
         </div>
       </header>
 
