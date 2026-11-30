@@ -533,7 +533,10 @@ function navigateBack() {
 }
 
 function toggleSidebar() {
-  document.getElementById('sidebar')?.classList.toggle('open');
+  const sidebar = document.getElementById('sidebar');
+  if (!sidebar) return;
+  const open = sidebar.classList.toggle('open');
+  document.querySelector('.mon-menu-toggle')?.setAttribute('aria-expanded', String(open));
 }
 
 document.addEventListener('DOMContentLoaded', () => MonitoriaAtendimento.boot());
