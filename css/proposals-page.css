@@ -11,8 +11,8 @@
 #secManageProposals .proposal-toolbar .search-bar input { min-width: 0; width: 100%; height: 100%; font-size: 14px; background: transparent; }
 #secManageProposals .proposal-toolbar .search-bar input { border: 0; box-shadow: none; border-radius: inherit; }
 #secManageProposals .proposal-date-filter { gap: 12px !important; }
-#secManageProposals .proposal-date-filter label { flex-direction: column; align-items: flex-start !important; gap: 5px !important; color: #52657c !important; font-weight: 600; }
-#secManageProposals .proposal-date-filter input { height: 42px; width: 150px !important; border-radius: 9px; border-color: #dce5ef; background: #fff; }
+#secManageProposals .proposal-date-filter label:not(.prop-date-filter__radio) { flex-direction: column; align-items: flex-start !important; gap: 5px !important; color: #52657c !important; font-weight: 600; }
+#secManageProposals .proposal-date-filter input:not([type="radio"]) { height: 42px; width: 150px !important; border-radius: 9px; border-color: #dce5ef; background: #fff; }
 #secManageProposals .proposal-toolbar .btn { min-height: 42px; padding: 9px 15px; border-radius: 9px; font-weight: 700; white-space: nowrap; }
 #secManageProposals .proposal-toolbar .btn-outline { border-color: #d5dfeb; color: #17385e; background: #fff; }
 #secManageProposals .proposal-toolbar .btn-outline:hover { border-color: #8197af; background: #f0f5fa; }
@@ -103,8 +103,8 @@
   #secManageProposals .proposal-toolbar { padding: 14px; gap: 10px; }
   #secManageProposals .proposal-toolbar .search-bar { flex-basis: 100%; min-width: 0; }
   #secManageProposals .proposal-date-filter { width: 100%; display: flex !important; flex-wrap: nowrap !important; }
-  #secManageProposals .proposal-date-filter label { flex: 1; min-width: 0; }
-  #secManageProposals .proposal-date-filter input { width: 100% !important; min-width: 0; }
+  #secManageProposals .proposal-date-filter label:not(.prop-date-filter__radio) { flex: 1; min-width: 0; }
+  #secManageProposals .proposal-date-filter input:not([type="radio"]) { width: 100% !important; min-width: 0; }
   #secManageProposals .proposal-toolbar > .btn { flex: 1 1 calc(50% - 10px); }
   #secManageProposals .proposals-list-card table.data-table tbody tr { grid-template-columns: repeat(2,minmax(0,1fr)); }
 }
@@ -117,6 +117,23 @@
   #secManageProposals .proposal-toolbar { padding: 10px; }
   #secManageProposals .proposal-toolbar .btn { min-height: 44px; }
   #secManageProposals .proposal-date-filter { flex-direction: column; gap: 10px; }
-  #secManageProposals .proposal-date-filter input { font-size: 16px; min-height: 44px; }
+  #secManageProposals .proposal-date-filter input:not([type="radio"]) { font-size: 16px; min-height: 44px; }
   #secManageProposals .td-proposal-actions .btn { min-width: 44px; min-height: 44px; }
+}
+
+/* Keep date-type radios compact even when shared form controls are enlarged. */
+#secManageProposals #proposalLivecredDateFilter .prop-date-filter__radio {
+  display: inline-flex;
+  flex-direction: row;
+  align-items: center;
+  gap: 7px;
+}
+#secManageProposals #proposalLivecredDateFilter input[type="radio"] {
+  flex: 0 0 16px;
+  width: 16px !important;
+  height: 16px !important;
+  min-width: 16px !important;
+  min-height: 16px !important;
+  margin: 0 !important;
+  padding: 0 !important;
 }

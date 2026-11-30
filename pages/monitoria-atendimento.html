@@ -13,7 +13,7 @@
   <link rel="stylesheet" href="../css/global.css?v=c5ff1"/>
   <link rel="stylesheet" href="../css/colors-orange.css?v=c5ff1"/>
   <link rel="stylesheet" href="../css/leads.css?v=logo-new1"/>
-  <link rel="stylesheet" href="../css/monitoria-atendimento.css?v=c5ff1"/>
+  <link rel="stylesheet" href="../css/monitoria-atendimento.css?v=mon-nav1"/>
 </head>
 <body class="leads-app mon-app">
   <div id="globalLoader" class="loader-overlay">
@@ -24,10 +24,8 @@
   <div class="app-layout" id="appLayout" style="display:none;">
     <aside class="sidebar" id="sidebar">
       <div class="sidebar-header">
-        <div class="logo-icon" style="display:flex;align-items:center;justify-content:center;">
-          <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>
-        </div>
-        <img class="sidebar-wordmark" src="../images/blu-logo-new.png" width="155" height="34" alt="Sou+blu"/>
+        <div class="logo-icon mon-brand-icon"><img src="../images/logo.png" width="30" height="30" alt=""/></div>
+        <span class="logo-text">SOU <span>+ BLU</span></span>
       </div>
 
       <nav class="sidebar-nav">
@@ -70,7 +68,7 @@
     <main class="main-content">
       <header class="topbar">
         <div class="topbar-left">
-          <button class="btn btn-ghost btn-sm" onclick="toggleSidebar()" style="display:none;font-size:20px;">☰</button>
+          <button type="button" class="btn btn-ghost btn-sm mon-menu-toggle" aria-label="Menu da Monitoria" aria-controls="sidebar" aria-expanded="false" onclick="toggleSidebar()"><span aria-hidden="true">☰</span></button>
           <h1 id="monPageTitle">Dashboard</h1>
         </div>
         <div class="topbar-right">
@@ -86,6 +84,6 @@
   <script charset="UTF-8" src="../js/db.js?v=monitoria20261123" defer></script>
   <script charset="UTF-8" src="../js/auth.js?v=monitoria20261123" defer></script>
   <script charset="UTF-8" src="../js/ui.js?v=monitoria20261123" defer></script>
-  <script charset="UTF-8" src="../js/monitoria-atendimento.js?v=monitoria20261123" defer></script>
+  <script charset="UTF-8" src="../js/monitoria-atendimento.js?v=mon-nav1" defer></script>
 </body>
 </html>

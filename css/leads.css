@@ -176,6 +176,14 @@ body.leads-app .app-layout .nav-item.active {
   position: relative;
 }
 
+:where(.sidebar-nav button).nav-item {
+  width: 100%;
+  border: 0;
+  background-color: transparent;
+  font-family: inherit;
+  text-align: left;
+}
+
 .nav-item:hover {
   background: var(--sidebar-hover);
   color: var(--sidebar-active-text);

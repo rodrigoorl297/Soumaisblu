@@ -1,4 +1,35 @@
 /* Monitoria de Atendimento — Administrativo */
+.mon-app .mon-brand-icon img {
+  display: block;
+  object-fit: contain;
+}
+
+.mon-app button.nav-item {
+  width: 100%;
+  border: 0;
+  background: transparent;
+  font-family: inherit;
+  text-align: left;
+}
+
+.mon-app button.nav-item:hover,
+.mon-app button.nav-item:focus-visible {
+  background: var(--color-bg-sidebar-hover, #193554);
+}
+
+.mon-app .mon-menu-toggle {
+  display: none;
+}
+
+@media (max-width: 768px) {
+  .mon-app .mon-menu-toggle {
+    display: inline-grid;
+    place-items: center;
+    min-width: 44px;
+    min-height: 44px;
+    font-size: 20px;
+  }
+}
 .mon-app .mon-hero {
   background: linear-gradient(135deg, #0a2d8f 0%, #C5FF00 100%);
   color: #fff;
