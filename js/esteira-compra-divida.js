@@ -749,6 +749,7 @@ ${showMine ? `<div class="card card-padded" style="border-radius:14px;">
   <div class="search-bar" style="flex:1;min-width:200px;max-width:320px;">
     <input type="search" id="cd_bo_q" placeholder="Buscar proposta..." oninput="EsteiraCompraDivida.refreshBo(true)"/>
   </div>
+  <button type="button" class="btn btn-outline btn-sm" onclick="location.href=Auth.pageHref('mercantil-consultas.html')">Consultas Mercantil</button>
   <button type="button" class="btn btn-outline btn-sm" id="cd_bo_sort_btn" onclick="EsteiraCompraDivida.toggleVendorSort()">Vendedor A-Z</button>
   <button type="button" class="btn btn-outline btn-sm" onclick="EsteiraCompraDivida.exportCsv()">Baixar Planilha</button>
   <button type="button" class="btn btn-primary btn-sm" onclick="EsteiraCompraDivida.openNova()">+ Nova Proposta</button>

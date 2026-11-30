@@ -1,0 +1,7 @@
+{
+  "environment": "hml",
+  "callback_registered": false,
+  "callback_token": "",
+  "hml": {"client_id": "", "client_secret": "", "scope": "all"},
+  "prd": {"client_id": "", "client_secret": "", "scope": "all"}
+}
