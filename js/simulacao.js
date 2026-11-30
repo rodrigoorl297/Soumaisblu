@@ -169,3 +169,10 @@ window.SimulacaoTroco = {
     this.render();
   }
 };
+
+const initSimulacaoTroco = () => window.SimulacaoTroco.init();
+if (document.readyState === 'loading') {
+  document.addEventListener('DOMContentLoaded', initSimulacaoTroco, { once: true });
+} else {
+  initSimulacaoTroco();
+}
