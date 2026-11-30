@@ -1133,8 +1133,8 @@ window.Proposals = {
   _fillAdminStatusFilterSelect: function() {
     const sel = document.getElementById('proposalStatusFilterHeader');
     if (!sel || sel.dataset.situLoaded === '1') return;
-    const cur = sel.value;
-    let html = '<option value="">STATUS</option><option value="todos">TODOS OS STATUS</option>';
+    const cur = sel.value || 'todos';
+    let html = '<option value="">STATUS</option><option value="todos">TODAS</option><option value="sem_canceladas">TODAS, EXCETO CANCELADAS</option>';
     (this._VENDOR_SITUACOES || []).forEach(o => {
       const val = o.v || o;
       const lbl = String(o.l || o.v || o).toUpperCase();
@@ -1182,7 +1182,7 @@ window.Proposals = {
     }
   },
 
-  _adminList: { page: 1, pageSize: 25, total: 0, vendorId: '', statusFilter: '', dateFrom: '', dateTo: '', dateField: 'criacao', sortField: '', sortDir: 'asc' },
+  _adminList: { page: 1, pageSize: 25, total: 0, vendorId: '', statusFilter: 'todos', dateFrom: '', dateTo: '', dateField: 'criacao', sortField: '', sortDir: 'asc' },
   _employeeList: { page: 1, pageSize: 20, total: 0 },
 
   _applyMobileListLimits: function() {
@@ -1974,6 +1974,8 @@ window.Proposals = {
   _tabelaLabel: function(code) {
     if (code === 'NCDT_096-999_EXCECAO') return 'TABELA_EXCECAO — sem comissão';
     if (!code) return '';
+    const creditEntry = window.COMPRA_DIVIDA_CATALOG?.TABELAS?.find(item => item.value === code);
+    if (creditEntry) return creditEntry.label;
     if (this._isTabelaExcecao(code)) return `${code} — sem coeficiente`;
     for (const g of this._TABELA_GROUPS) {
       const hit = g.items.find(i => i.value === code);
@@ -2003,11 +2005,53 @@ window.Proposals = {
     return html;
   },
 
-  _fillTabelaSelect: function(selectId, selected) {
+  _creditTabelaItems: function(proposal) {
+    if (!this._isGestaoCreditoProposal(proposal)) return null;
+    const parse = value => { if (typeof value === 'string') { try { return JSON.parse(value); } catch (_) { return {}; } } return value || {}; };
+    const payload = parse(proposal.creditoEsteira || proposal.credito_esteira);
+    const normalize = value => String(value || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').trim().toUpperCase();
+    let bank = normalize(proposal.bancoDigitado || proposal.banco_digitado || payload.banco);
+    const current = String(proposal.tabela || payload.tabela || '');
+    if (!bank && current.startsWith('MERCANTIL_')) bank = 'MERCANTIL';
+    if (bank.includes('MERCANTIL')) bank = 'MERCANTIL';
+    let product = normalize(payload.produto || proposal.product);
+    if (product === 'CP') product = 'CREDITO PESSOAL';
+    const convenio = normalize(payload.convenio || proposal.convenio);
+    if (!bank) return [];
+    const items = window.COMPRA_DIVIDA_CATALOG?.TABELAS || [];
+    return items.filter(item => normalize(item.banco) === bank
+      && (!convenio || !item.convenio || normalize(item.convenio) === convenio)
+      && (product !== 'CREDITO PESSOAL' || normalize(item.produto) === product)
+      && (!item.produto || normalize(item.produto) === product));
+  },
+
+  _manageTabelaContext: function() {
+    const id = document.getElementById('managePropId')?.value;
+    return this._adminEditCache[id] || (this._manageTabelaProposal?.id === id ? this._manageTabelaProposal : null);
+  },
+
+  _proposalTabelaPct: function(proposal, code) {
+    const items = this._creditTabelaItems(proposal);
+    if (items !== null) {
+      const pct = items.find(item => item.value === code)?.pct;
+      return pct != null && Number.isFinite(Number(pct)) ? Number(pct) : null;
+    }
+    return this._tabelaPctOf(code) ?? (this._isTabelaExcecao(code) ? 0 : 1);
+  },
+
+  _fillTabelaSelect: function(selectId, selected, proposal = null) {
     const el = document.getElementById(selectId);
     if (!el) return;
     const cur = selected != null ? selected : el.value;
-    el.innerHTML = this._tabelaSelectHtml(cur);
+    const context = proposal || (selectId === 'managePropTabela' ? this._manageTabelaContext() : null);
+    const items = this._creditTabelaItems(context);
+    if (items === null) el.innerHTML = this._tabelaSelectHtml(cur);
+    else {
+      const known = items.some(item => item.value === cur);
+      el.innerHTML = '<option value="">— Selecione a tabela de crédito —</option>'
+        + items.map(item => `<option value="${this._escAttr(item.value)}"${cur === item.value ? ' selected' : ''}>${this._escHtml(item.label)}</option>`).join('')
+        + (cur && !known ? `<option value="${this._escAttr(cur)}" selected>${this._escHtml(cur)} (tabela gravada; fora do catálogo atual)</option>` : '');
+    }
     if (cur) el.value = cur;
   },
 
@@ -2178,7 +2222,11 @@ return filtered;
 
   _matchesStatusFilter: function(p, status) {
     const want = String(status || '').trim().toLowerCase();
-    if (!want) return true;
+    if (!want || want === 'todos') return true;
+    if (want === 'sem_canceladas') {
+      if (typeof DB !== 'undefined' && typeof DB.isCancelledProposal === 'function') return !DB.isCancelledProposal(p);
+      return ![p.status, p.statusOp, p.status_op].some(value => /cancel/i.test(String(value || '')));
+    }
     const pStatus = String(p.status || '').trim().toLowerCase();
     const pStatusOp = String(p.statusOp || p.status_op || '').trim().toLowerCase();
     
@@ -2800,9 +2848,9 @@ return filtered;
     const sel = document.getElementById('proposalStatusFilterHeader');
     if (sel) {
       const val = sel.value;
-      return val === 'todos' ? '' : val;
+      return val || 'todos';
     }
-    return this._adminList.statusFilter || '';
+    return this._adminList.statusFilter || 'todos';
   },
 
   onAdminStatusFilter: function() {
@@ -4855,6 +4903,26 @@ delete parsed[k];
   _applyTabelaToProposal: function(proposal, tabelaCode) {
     if (!proposal) return;
     const code = String(tabelaCode || '').trim();
+    const creditItems = this._creditTabelaItems(proposal);
+    if (creditItems !== null) {
+      const entry = creditItems.find(item => item.value === code);
+      if (code && !entry && code !== proposal.tabela) throw new Error('A tabela selecionada não pertence a esta proposta de crédito.');
+      const pct = this._proposalTabelaPct(proposal, code);
+      proposal.tabela = code;
+      for (const key of ['creditoEsteira', 'credito_esteira']) {
+        if (!proposal[key]) continue;
+        let payload = proposal[key];
+        if (typeof payload === 'string') { try { payload = JSON.parse(payload); } catch (_) { continue; } }
+        if (payload && typeof payload === 'object') proposal[key] = { ...payload, tabela: code };
+      }
+      // PESSOAL 6x/12x have no configured coefficient. Preserve the recorded final value.
+      if (pct !== null) {
+        const gross = Number(proposal.valor) || 0;
+        proposal.valorFinal = Number((gross * pct).toFixed(2));
+        proposal.desconto = Number((gross - proposal.valorFinal).toFixed(2));
+      }
+      return;
+    }
     if (!code) {
       proposal.tabela = '';
       proposal.valorFinal = Number(proposal.valor) || 0;
@@ -5653,7 +5721,20 @@ delete parsed[k];
     const parsed = this._readManageValorInput();
     const bruto = (!isNaN(parsed) && parsed >= 0) ? parsed : 0;
     const tabela = document.getElementById('managePropTabela')?.value || '';
-    const pct    = tabela ? (this._tabelaPctOf(tabela) ?? (this._isTabelaExcecao(tabela) ? 0 : 1)) : null;
+    const context = this._manageTabelaContext();
+    const creditItems = this._creditTabelaItems(context);
+    const pct = tabela ? this._proposalTabelaPct(context, tabela) : null;
+    if (creditItems !== null && pct === null) {
+      const entry = creditItems.find(item => item.value === tabela);
+      const finalValue = context.valorFinal ?? context.valor_final ?? context.valor;
+      const calc = document.getElementById('managePropValorFinalCalc');
+      const info = document.getElementById('managePropTabelaInfo');
+      if (calc) calc.value = finalValue != null ? fmtR(finalValue) : '';
+      if (info) info.textContent = tabela
+        ? `${entry?.label || tabela}: percentual não cadastrado. Valor final mantido.`
+        : 'Selecione uma tabela da Gestão de Crédito.';
+      return;
+    }
     const finalV = pct !== null ? parseFloat((bruto * pct).toFixed(2)) : null;
     const desconto = finalV !== null ? parseFloat((bruto - finalV).toFixed(2)) : null;
 
@@ -6543,8 +6624,8 @@ delete parsed[k];
     proposals = proposals.filter(p => this._matchesVendorIdFilter(p, vendorId || ''));
     proposals = proposals.filter(p => this._matchesStatusFilter(p, statusFilter || ''));
     // Lista padrão esconde Cancelado — exclusão/arquivamento some na hora (filtro Cancelado ainda mostra).
-    if (!statusFilter || statusFilter === 'todos') {
-      proposals = proposals.filter((p) => !(typeof DB !== 'undefined' && typeof DB.isCancelledProposal === 'function' && DB.isCancelledProposal(p)));
+    if (!statusFilter) {
+      proposals = proposals.filter(p => this._matchesStatusFilter(p, 'sem_canceladas'));
     }
     proposals = proposals.filter(p => this._matchesProposalQuickSearch(p, q));
     proposals = proposals.filter(p => this._matchesDateFilter(p, dateFrom, dateTo, statusFilter));
@@ -7769,7 +7850,8 @@ delete parsed[k];
     const fmtRaw = v => v != null && v !== '' ? 'R$ ' + parseFloat(v).toLocaleString('pt-BR',{minimumFractionDigits:2}) : '';
     const brutoEl = document.getElementById('managePropValorBruto');
     if (brutoEl && !canEditProp) brutoEl.value = fmtRaw(proposal.valor);
-    this._fillTabelaSelect('managePropTabela', proposal.tabela || '');
+    this._manageTabelaProposal = proposal;
+    this._fillTabelaSelect('managePropTabela', proposal.tabela || '', proposal);
     // dispara cálculo visual
     setTimeout(() => this.calcAdminValorFinal(), 50);
 
@@ -8237,8 +8319,9 @@ delete parsed[k];
          action = `Status: [${oldStatusOp || oldStatus}] → [${newStatusOp}]`;
        }
        if (novaTabela && novaTabela !== oldTabela) {
-         const pctLabel = Math.round((this._tabelaPctOf(novaTabela) ?? (this._isTabelaExcecao(novaTabela) ? 0 : 1)) * 100);
-         action += ` | Tabela definida: ${novaTabela} (${pctLabel}%) → Valor Final: R$ ${proposal.valorFinal?.toLocaleString('pt-BR',{minimumFractionDigits:2})||'0,00'}`;
+         const pct = this._proposalTabelaPct(proposal, novaTabela);
+         const pctText = pct === null ? '' : ` (${Math.round(pct * 100)}%)`;
+         action += ` | Tabela definida: ${novaTabela}${pctText} → Valor Final: R$ ${proposal.valorFinal?.toLocaleString('pt-BR',{minimumFractionDigits:2})||'0,00'}`;
        }
        const histEntry = {
          date: nowBrazilSql(),
