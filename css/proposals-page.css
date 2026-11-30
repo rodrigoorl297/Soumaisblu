@@ -36,30 +36,51 @@
 #secManageProposals .proposals-pagination-slot { padding: 12px 18px; background: #fff; border-top: 1px solid #e9eef5; }
 #secManageProposals .proposals-pagination-slot:empty { display: none; }
 #secManageProposals .proposal-toolbar :is(input,button):focus-visible { outline: 3px solid #a9caef; outline-offset: 2px; }
-/* Keep the complete record within the page instead of a horizontal scrollport. */
-#secManageProposals .proposals-list-card .table-wrap { max-height: none; overflow: visible; }
-#secManageProposals .proposals-list-card table.data-table { table-layout: fixed; min-width: 0; width: 100%; }
-#secManageProposals .proposals-list-card table.data-table :is(th,td) { min-width: 0 !important; white-space: normal !important; overflow-wrap: anywhere; }
-#secManageProposals .proposals-list-card table.data-table thead th { padding: 13px 7px; letter-spacing: .02em; }
-#secManageProposals .proposals-list-card table.data-table tbody td { padding: 16px 7px; font-size: 12px; }
-#secManageProposals .proposals-list-card table.data-table :is(th,td):nth-child(2),
-#secManageProposals .proposals-list-card table.data-table :is(th,td):nth-child(3),
-#secManageProposals .proposals-list-card table.data-table :is(th,td):nth-child(5),
-#secManageProposals .proposals-list-card table.data-table :is(th,td):nth-child(10) { width: 10%; }
-#secManageProposals .proposals-list-card table.data-table :is(th,td):last-child { position: static; box-shadow: none; width: 8%; }
+/* Keep identifiers, amounts and dates legible when columns outgrow the viewport. */
+#secManageProposals .proposals-list-card table.data-table :is(th,td) {
+  padding-inline: 12px;
+}
+#secManageProposals .proposals-list-card table.data-table tbody td {
+  font-size: 12px;
+}
+#secManageProposals .proposals-list-card table.data-table :is(th,td):last-child {
+  position: static;
+  box-shadow: none;
+}
+@media (min-width: 1101px) {
+  #secManageProposals .proposals-list-card table.data-table {
+    table-layout: auto;
+    min-width: 1180px;
+  }
+  #secManageProposals .proposals-list-card table.data-table :is(th,td):is(
+    :first-child, :nth-child(6), :nth-child(7), :nth-child(8), :nth-child(9), [data-col="paidAt"]
+  ) {
+    white-space: nowrap;
+  }
+  #secManageProposals .proposals-list-card table.data-table tbody td:nth-child(5) {
+    overflow-wrap: break-word;
+    min-width: 110px;
+  }
+  #secManageProposals .proposals-list-card table.data-table td[data-col="status"] {
+    min-width: 180px;
+  }
+  #secManageProposals .proposals-list-card table.data-table td[data-col="status"] > * {
+    max-width: 100%;
+  }
+}
 #secManageProposals .proposals-list-card .badge { white-space: normal !important; overflow-wrap: anywhere; max-width: 100%; }
 #secManageProposals .proposals-list-card .header-filter-wrapper { min-width: 0; max-width: 100%; }
 #secManageProposals .proposals-list-card .header-filter { width: 100%; min-width: 0; }
 #secManageProposals .proposals-list-card .client-actions { flex-wrap: wrap; }
 @media (max-width: 1100px) {
   #secManageProposals .proposals-list-card table.data-table,
-  #secManageProposals .proposals-list-card table.data-table tbody { display: block; }
+  #secManageProposals .proposals-list-card table.data-table tbody { display: block; min-width: 0; }
   #secManageProposals .proposals-list-card table.data-table thead { display: block; background: #f0f5fa; }
   #secManageProposals .proposals-list-card table.data-table thead tr { display: flex; flex-wrap: wrap; gap: 10px; padding: 12px; }
   #secManageProposals .proposals-list-card table.data-table thead th { display: none; }
   #secManageProposals .proposals-list-card table.data-table thead th:has(select) { display: block; position: static; width: auto; flex: 1 1 180px; padding: 0; }
   #secManageProposals .proposals-list-card table.data-table tbody tr { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); padding: 14px; gap: 14px; border-bottom: 1px solid #dfe7ef; }
-  #secManageProposals .proposals-list-card table.data-table tbody td { display: block; width: auto !important; padding: 0; border: 0; background: transparent !important; }
+  #secManageProposals .proposals-list-card table.data-table tbody td { display: block; width: auto !important; min-width: 0 !important; white-space: normal; overflow-wrap: anywhere; padding: 0; border: 0; background: transparent !important; }
   #secManageProposals .proposals-list-card table.data-table tbody td::before { display: block; font-size: 10px; font-weight: 700; color: #64748b; margin-bottom: 5px; }
   #secManageProposals td:nth-child(1)::before { content: 'Nº da proposta'; }
   #secManageProposals td:nth-child(2)::before { content: 'Vendedor'; }
@@ -71,8 +92,7 @@
   #secManageProposals td:nth-child(8)::before { content: 'Valor final'; }
   #secManageProposals td:nth-child(9)::before { content: 'Data / Digitação'; }
   #secManageProposals td:nth-child(10)::before { content: 'Status'; }
-  #secManageProposals td:nth-child(11)::before { content: 'Última alteração'; }
-  #secManageProposals td:nth-child(12)::before { content: 'Data pagamento'; }
+  #secManageProposals td[data-col="paidAt"]::before { content: 'Data pagamento'; }
   #secManageProposals td.fin-comissao-col::before { content: 'Comissão'; }
   #secManageProposals td.td-proposal-actions::before { content: 'Ações'; }
   #secManageProposals td[colspan] { grid-column: 1 / -1; }
