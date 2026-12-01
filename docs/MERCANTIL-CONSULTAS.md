@@ -71,3 +71,15 @@ Todos os métodos usam os hosts novos fixos por ambiente, tanto no OAuth quanto 
 Novo teste real somente de autenticação em homologação: HTTP 401 invalid_client. Nenhuma consulta com CPF nem chamada de produção foi executada. A troca de endpoint não resolve credenciais recusadas pelo gateway.
 
 O PHP local encontrado estava sem php.ini e sem cURL carregado. O cliente e o verificador agora apontam essa dependência explicitamente. Para executar com esse PHP, informar extension_dir da instalação e carregar extension=curl; manter a validação TLS e configurar uma cadeia de certificados confiável quando necessário. Não desativar a validação de certificados.
+
+## Validação do Comunicado Oficial (2) em 01/12/2026
+
+Documento fornecido pelo Plínio: mantém os mesmos hosts e rotas, sem exigir novas senhas, certificados ou chaves. HML venceu em 30/11 e a virada oficial de PRD é 01/12. Não trocar credenciais por iniciativa própria por causa da migração.
+
+Checklist executado a partir desta máquina:
+- HML apigwhml.mercantil.com.br: DNS resolvido, saída TCP 443 e TLS 1.3 com certificado validado; OAuth HTTP 401 invalid_client.
+- PRD apigw.mercantil.com.br: DNS resolvido, saída TCP 443 e TLS 1.3 com certificado validado; OAuth HTTP 401 invalid_client.
+- Nenhum CPF, consulta de proposta ou contratação foi enviado. Teste de PRD limitado à autenticação, sem expor token ou credenciais.
+- PHP local: cURL e bundle de autoridades confiáveis do Windows configurados no arquivo privado C:/BLU/soublu-private/mercantil/php.ini. O verificador PHP também alcança o gateway e recebe invalid_client.
+
+A conectividade da hospedagem Locaweb ainda não foi testada. Não marcar a migração operacional como concluída nem ativar consultas reais antes de autenticar e validar os retornos. Para atender a etapa de acompanhamento, levar ao suporte do banco: ambiente, horário do teste, método POST, caminho /auth/oauth/v2/token e resposta HTTP 401 invalid_client, sem Client Secret. O comunicado fornece o canal da Arquitetura Mercantil; nenhum contato foi enviado automaticamente.
