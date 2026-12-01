@@ -63,3 +63,11 @@ php tests/mercantil.test.php
 Cobertura: novos hosts, formulário OAuth, reutilização de token, renovação de GET uma vez, ausência de retry automático em POST, rotas do manual, CPF/GUID, resultados fora da raiz pública, leitura somente pelo dono do job, CPF com zero inicial e limitação de frequência. Respostas externas desses testes são simuladas.
 
 Antes de publicar: autenticação HML aprovada, callback cadastrado e autenticado, CPF de teste autorizado pelo banco, confirmação das rotas, revisão de permissões e política de retenção. Só então validar uma consulta completa. A troca para `prd` é uma configuração deliberada no servidor; não há fallback automático entre ambientes.
+
+## Conferência da migração em 01/12/2026
+
+Todos os métodos usam os hosts novos fixos por ambiente, tanto no OAuth quanto no prefixo de consultas. Não existe fallback para host antigo ou porta 8443, nem configuração de host capaz de redirecionar credenciais. Os testes cobrem autenticação e as quatro operações em ambos os ambientes, com respostas simuladas.
+
+Novo teste real somente de autenticação em homologação: HTTP 401 invalid_client. Nenhuma consulta com CPF nem chamada de produção foi executada. A troca de endpoint não resolve credenciais recusadas pelo gateway.
+
+O PHP local encontrado estava sem php.ini e sem cURL carregado. O cliente e o verificador agora apontam essa dependência explicitamente. Para executar com esse PHP, informar extension_dir da instalação e carregar extension=curl; manter a validação TLS e configurar uma cadeia de certificados confiável quando necessário. Não desativar a validação de certificados.

@@ -10,6 +10,6 @@ try {
     $client=new MercantilClient([...($settings[$env] ?? []),'environment'=>$env]);$client->authenticate();
     echo json_encode(['ok'=>true,'environment'=>$env,'host'=>MercantilClient::HOSTS[$env],'authenticated'=>true],JSON_UNESCAPED_SLASHES).PHP_EOL;
 }catch(Throwable $e){
-    echo json_encode(['ok'=>false,'reason'=>$e instanceof MercantilFailure?$e->reason:'configuration','message'=>$e instanceof MercantilFailure?$e->getMessage():'Verifique o arquivo privado e o ambiente.'],JSON_UNESCAPED_UNICODE).PHP_EOL;
+    echo json_encode(['ok'=>false,'reason'=>$e instanceof MercantilFailure?$e->reason:'configuration','message'=>$e instanceof MercantilFailure?$e->getMessage():(!extension_loaded('curl')?'Ative a extensao cURL do PHP.':'Verifique o arquivo privado e o ambiente.')],JSON_UNESCAPED_UNICODE).PHP_EOL;
     exit(1);
 }

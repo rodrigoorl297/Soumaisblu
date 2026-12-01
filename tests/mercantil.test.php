@@ -28,6 +28,18 @@ $queue=[['status'=>401,'json'=>[]]];rejects(fn()=>$client->preSimulate('52998224
 $bad=new MercantilClient($config,$transport);$queue=[['status'=>401,'json'=>['error'=>'invalid_client','error_description'=>'test-secret']]];
 try{$bad->authenticate();throw new RuntimeException('Missing authentication failure');}catch(MercantilFailure $e){expect($e->reason==='invalid_client','Reason');expect(!str_contains($e->getMessage(),'test-secret'),'No secret in error');}
 $prd=new MercantilClient([...$config,'environment'=>'prd'],$transport);$queue=[$token];$prd->authenticate();expect(str_starts_with(end($calls)['url'],'https://apigw.mercantil.com.br/'),'Production host');
+// All operations must use the migrated gateway; stale host settings cannot restore port 8443.
+foreach (MercantilClient::HOSTS as $environment=>$host) {
+ $start=count($calls);$migrated=new MercantilClient([...$config,'environment'=>$environment,'host'=>'https://legacy.example:8443'],$transport);
+ $queue=[$token,$success,$success,$success,$success];
+ $migrated->details($id);$migrated->workflow($id);$migrated->related($id);$migrated->preSimulate('52998224725');
+ foreach(array_slice($calls,$start) as $call) {
+  expect(parse_url($call['url'],PHP_URL_SCHEME)==='https','HTTPS required');
+  expect(parse_url($call['url'],PHP_URL_HOST)===parse_url($host,PHP_URL_HOST),'Every operation uses the new environment host');
+  expect(parse_url($call['url'],PHP_URL_PORT)===null,'No legacy port');
+ }
+ expect(!$queue,'All migrated routes exercised');
+}
 rejects(fn()=>new MercantilClient([...$config,'environment'=>'https://evil.example'],$transport),InvalidArgumentException::class);
 $tmp=sys_get_temp_dir().'/soublu-mercantil-test-'.bin2hex(random_bytes(6));mkdir($tmp,0700);mkdir($tmp.'/public',0700);
 try{
