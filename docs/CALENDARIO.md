@@ -36,3 +36,15 @@ python -m unittest discover -s tests -p test_calendar_http.py -v
 Os testes exercitam hierarquia, ciclos, equipe alheia, acesso por ID, edição indevida mesmo por master, datas, horários, concorrência e exclusão lógica. Para retorno, retirar o item de menu e os novos arquivos, preservando a tabela e suas anotações.
 
 A versão por hash dos novos assets foi aplicada somente em pages/calendario.html. O atualizador global de versões não foi executado nesta árvore para evitar sobrescrever os HTMLs admin/employee protegidos pela instrução vigente. O responsável pela publicação deve atualizar as referências de ui.js nas cópias reais do servidor após revisar divergências.
+
+## Ambiente completo local preparado em 02/12/2026
+
+Site e API PHP reais em http://127.0.0.1:8088/, com MariaDB 11.4 no container isolado soublu-calendar-db, porta 127.0.0.1:3320 e volume soublu_calendar_mysql. Não usa o container soublu-preview-db de outro trabalho. O esquema local aproveita somente as estruturas desse banco de prévia, sem copiar suas linhas, e inclui tabelas-base de teste para os módulos e as migrações disponíveis. Não é um clone certificado do esquema de produção.
+
+Configuração privada não versionada: config.db.local.php nesta árvore e C:/BLU/soublu-private/calendar-mysql/ (php.ini, roteador, credenciais, sessões e inicializadores). Reinício pelo script privado iniciar.ps1 nessa pasta, preservando o volume. Não repetir inicialização destrutiva sobre uma base com dados.
+
+Seis contas fictícias: master, manager, supervisor, ana, bruno e other. Credenciais exclusivas de teste fornecidas no chat; não usar contas reais. Há dois clientes e duas propostas fictícias para navegação. As anotações da prévia SQLite foram preservadas no MariaDB.
+
+Verificação: SELECT real nas 61 tabelas do allowlist REST; sessões reais do Financeiro e Produção Diária; criação, consulta e exclusão lógica pelo endpoint calendar.php com persistência no MariaDB; clientes carregados no navegador; navegação do menu para Calendário com sessão reaproveitada. Isso não comprova todos os fluxos de cada módulo nem integrações externas.
+
+O roteador local bloqueia publicação, manutenção por HTTP e os principais endpoints de pagamentos/cobranças. Nenhuma credencial bancária ou da hospedagem foi copiada para essa configuração. Produção não alterada.
