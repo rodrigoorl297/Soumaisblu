@@ -80,4 +80,15 @@ Anotações anteriores permanecem Sem status. A seleção é manual e não modif
 
 Migração separada: database/migrations/20261202_calendar_client_status.sql adiciona client_status VARCHAR(40) NULL e idx_calendar_client_status(owner_id,client_status,event_date). Conferir existência antes de aplicar. Plínio autorizou explicitamente neste chat: “Sim, publicar os status em produção”. Não exige UPDATE de anotações existentes. Para retorno, restaurar os cinco arquivos do módulo após conferir alterações posteriores, preservando a coluna e os dados.
 
-Validação local: testes PHP e HTTP com os sete status, rejeição de valor inválido, permissões, persistência e compatibilidade de payload; MariaDB isolado; gravação e recarga no navegador; desktop e celular de 390 px sem transbordamento horizontal. Publicação dos novos status ainda pendente nesta revisão.
+Validação local: testes PHP e HTTP com os sete status, rejeição de valor inválido, permissões, persistência e compatibilidade de payload; MariaDB isolado; gravação e recarga no navegador; desktop e celular de 390 px sem transbordamento horizontal. Os novos status foram publicados em produção após integração do PR #32.
+
+
+### Registro da publicação dos status
+
+Código integrado na main pelo PR #32, commit af484bfb70ba40837c3ee18265a1e88c08d48ff2, após checagens Sintaxe e seguranca e Testes de unidade aprovadas. Autorização de Plínio para produção e migração registrada acima.
+
+A migração foi executada separadamente do envio de código: client_status e idx_calendar_client_status criados, preservando a contagem de anotações (zero no momento). Depois, somente os cinco arquivos do Calendário foram publicados; os hashes anteriores coincidiram com a base revisada e os hashes novos com o código integrado. Nenhuma alteração em propostas, clientes, usuários ou configuração privada.
+
+Backup dos cinco arquivos fora de public_html, no diretório privado soublu-private/releases/calendar-status-1796235358 da hospedagem. Manifesto e evidências locais: C:/BLU/soublu-private/releases/calendar-status-1796235358, arquivos production-preflight.json, production-schema.json, production-published.json e production-verification.json. O instalador de escopo fixo foi encerrado após sucesso e retorna HTTP 410; nenhum token foi versionado.
+
+Verificação em produção: HTML/CSS/JS com hashes conferidos, novos controles e versões de assets presentes, API anônima retorna 401. A sessão real de usuário não estava autenticada no navegador, portanto não foi afirmado teste autenticado de gravação em produção nem criadas anotações reais. Gravação, persistência, sete opções e leitura da equipe sem edição foram conferidas localmente.
