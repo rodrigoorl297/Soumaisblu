@@ -48,3 +48,13 @@ Seis contas fictícias: master, manager, supervisor, ana, bruno e other. Credenc
 Verificação: SELECT real nas 61 tabelas do allowlist REST; sessões reais do Financeiro e Produção Diária; criação, consulta e exclusão lógica pelo endpoint calendar.php com persistência no MariaDB; clientes carregados no navegador; navegação do menu para Calendário com sessão reaproveitada. Isso não comprova todos os fluxos de cada módulo nem integrações externas.
 
 O roteador local bloqueia publicação, manutenção por HTTP e os principais endpoints de pagamentos/cobranças. Nenhuma credencial bancária ou da hospedagem foi copiada para essa configuração. Produção não alterada.
+
+## Filtros cadastráveis por atividade
+
+Inclui Solicitação de boleto (laranja), Proposta paga (verde) e Outros (azul), além de Todas e Sem tipo. Cada pessoa pode cadastrar filtros próprios com nome e cor; nomes duplicados no mesmo calendário são rejeitados. Filtros de pessoas diferentes são independentes. A liderança autorizada visualiza os filtros do calendário consultado, sem poder alterá-los ou cadastrar para outra pessoa.
+
+Ao criar ou editar uma anotação, selecionar Tipo de atividade. A cor segue o tipo escolhido; Sem tipo permite cor manual. Os botões filtram o calendário e a lista do dia, com contagens referentes ao mês exibido. Não altera propostas financeiras: são tipos das anotações do calendário. Anotações antigas continuam em Todas/Sem tipo; payloads antigos sem category_id preservam o tipo já gravado.
+
+Aplicar separadamente database/migrations/20261202_calendar_categories.sql após a migração inicial do calendário. Não repetir o ALTER se category_id já existir. A migração foi aplicada somente ao MariaDB local isolado nesta entrega. A tabela calendar_categories também fica fora do REST genérico. Categorias e associação à anotação são conferidas no servidor por dono.
+
+Validação adicional: testes PHP/HTTP incluem persistência, duplicidade, CSRF e rejeição de um filtro de outra pessoa. No navegador e MariaDB local: criação de Retorno de proposta, anotação vinculada, recarga persistida, troca de filtros, leitura da equipe e celular de 390 px sem transbordamento.

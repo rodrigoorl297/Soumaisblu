@@ -38,6 +38,11 @@ final class CalendarRules {
 }
 
 final class CalendarStore {
+    public const DEFAULT_CATEGORIES = [
+        ['id'=>'boleto','name'=>'Solicitação de boleto','color'=>'orange'],
+        ['id'=>'paga','name'=>'Proposta paga','color'=>'green'],
+        ['id'=>'outros','name'=>'Outros','color'=>'blue'],
+    ];
     public function __construct(private PDO $pdo) {}
     public function user(string $id): ?array { $q=$this->pdo->prepare('SELECT id,name,role,active,admin_id FROM users WHERE id=?');$q->execute([$id]);return $q->fetch(PDO::FETCH_ASSOC)?:null; }
     public function users(): array { return $this->pdo->query('SELECT id,name,role,active,admin_id FROM users ORDER BY name,id')->fetchAll(PDO::FETCH_ASSOC); }
@@ -52,15 +57,37 @@ final class CalendarStore {
     }
     public function events(array $viewer,string $owner,string $month): array {
         $this->authorize($viewer,$owner);[$start,$end]=CalendarRules::month($month);
-        $q=$this->pdo->prepare('SELECT id,title,notes,event_date,event_time,color,version,updated_at FROM calendar_events WHERE owner_id=? AND event_date>=? AND event_date<? AND deleted_at IS NULL ORDER BY event_date,event_time,id');$q->execute([$owner,$start,$end]);return $q->fetchAll(PDO::FETCH_ASSOC);
+        $q=$this->pdo->prepare('SELECT id,title,notes,event_date,event_time,color,category_id,version,updated_at FROM calendar_events WHERE owner_id=? AND event_date>=? AND event_date<? AND deleted_at IS NULL ORDER BY event_date,event_time,id');$q->execute([$owner,$start,$end]);return $q->fetchAll(PDO::FETCH_ASSOC);
+    }
+    public function categories(array $viewer,string $owner): array {
+        $this->authorize($viewer,$owner);$q=$this->pdo->prepare('SELECT id,name,color FROM calendar_categories WHERE owner_id=? ORDER BY name,id');$q->execute([$owner]);
+        return [...self::DEFAULT_CATEGORIES,...$q->fetchAll(PDO::FETCH_ASSOC)];
+    }
+    public function addCategory(array $viewer,array $body): string {
+        $name=trim((string)($body['name'] ?? ''));$color=(string)($body['color'] ?? 'blue');
+        if($name===''||strlen($name)>120)throw new RuntimeException('Informe o nome do filtro (até 120 bytes).',400);
+        if(!in_array($color,['blue','orange','green','purple'],true))throw new RuntimeException('Cor inválida.',400);
+        $fold=static fn(string $s): string=>function_exists('mb_strtolower')?mb_strtolower($s,'UTF-8'):strtolower($s);
+        foreach($this->categories($viewer,(string)$viewer['id']) as $category)if($fold($category['name'])===$fold($name))throw new RuntimeException('Você já possui um filtro com esse nome.',409);
+        $id=bin2hex(random_bytes(16));$q=$this->pdo->prepare('INSERT INTO calendar_categories(id,owner_id,name,name_key,color) VALUES (?,?,?,?,?)');
+        try{$q->execute([$id,(string)$viewer['id'],$name,hash('sha256',$fold($name)),$color]);}catch(PDOException $e){if((string)$e->getCode()==='23000')throw new RuntimeException('Você já possui um filtro com esse nome.',409);throw $e;}
+        return $id;
     }
     public function save(array $viewer,array $body): string {
         $owner=(string)$viewer['id'];$this->authorize($viewer,$owner,true);$e=CalendarRules::event($body);$id=(string)($body['id'] ?? '');
+        $category=trim((string)($body['category_id'] ?? ''));
+        if($id!==''&&!array_key_exists('category_id',$body)){$q=$this->pdo->prepare('SELECT category_id FROM calendar_events WHERE id=? AND owner_id=? AND deleted_at IS NULL');$q->execute([$id,$owner]);$category=(string)($q->fetchColumn()?:'');}
+        if($category!==''){
+            $found=null;foreach($this->categories($viewer,$owner) as $c)if($c['id']===$category)$found=$c;
+            if(!$found)throw new RuntimeException('Selecione um filtro do seu calendário.',400);
+            $e['color']=$found['color'];
+        }
+        $e['category_id']=$category?:null;
         if($id==='') {
-            $id=bin2hex(random_bytes(16));$q=$this->pdo->prepare('INSERT INTO calendar_events(id,owner_id,title,notes,event_date,event_time,color) VALUES (?,?,?,?,?,?,?)');$q->execute([$id,$owner,...array_values($e)]);
+            $id=bin2hex(random_bytes(16));$q=$this->pdo->prepare('INSERT INTO calendar_events(id,owner_id,title,notes,event_date,event_time,color,category_id) VALUES (?,?,?,?,?,?,?,?)');$q->execute([$id,$owner,...array_values($e)]);
         }else{
             if(!preg_match('/^[a-f0-9]{32}$/D',$id))throw new RuntimeException('Anotação inválida.',400);
-            $q=$this->pdo->prepare('UPDATE calendar_events SET title=?,notes=?,event_date=?,event_time=?,color=?,version=version+1,updated_at=CURRENT_TIMESTAMP WHERE id=? AND owner_id=? AND version=? AND deleted_at IS NULL');$q->execute([...array_values($e),$id,$owner,(int)($body['version'] ?? 0)]);
+            $q=$this->pdo->prepare('UPDATE calendar_events SET title=?,notes=?,event_date=?,event_time=?,color=?,category_id=?,version=version+1,updated_at=CURRENT_TIMESTAMP WHERE id=? AND owner_id=? AND version=? AND deleted_at IS NULL');$q->execute([...array_values($e),$id,$owner,(int)($body['version'] ?? 0)]);
             if($q->rowCount()!==1)throw new RuntimeException('A anotação mudou ou não está disponível. Atualize o calendário.',409);
         }
         return $id;
