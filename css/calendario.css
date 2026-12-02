@@ -113,3 +113,64 @@ h1{color:#12365e}
  .day.selected .day-entry.green{background:#8fd5ac}
  .day.selected .day-entry.purple{background:#ccabed}
 }
+
+/* Acabamento: ritmo visual, tipografia e estados de interacao. */
+.topbar{box-shadow:0 2px 12px #102e500a}
+.shell{padding-top:30px}
+.page-intro{padding:25px 28px;margin-bottom:20px;box-shadow:0 8px 24px #102f5110}
+.page-intro h1{font-size:30px;font-weight:750;letter-spacing:-.8px;margin:8px 0}
+.page-intro p{font-size:13px;line-height:1.65}
+.button,.icon-button,.day,.add-day,.text-button{transition:background-color .16s,border-color .16s,box-shadow .16s,transform .16s}
+.button{border-radius:11px;letter-spacing:.01em}
+.primary:hover{box-shadow:0 5px 14px #f384332b;transform:translateY(-1px)}
+.primary:active{transform:translateY(0)}
+.toolbar{border-radius:16px;padding:18px 20px;margin-bottom:20px}
+.owner-control select{border-radius:11px;min-height:44px}
+.month-card,.agenda-card{border-radius:19px;box-shadow:0 5px 18px #193c630c}
+.month-header{padding:22px 24px}
+.month-header h2{text-transform:none;font-size:23px;font-weight:720;letter-spacing:-.5px;margin-top:9px}
+.month-header h2::first-letter{text-transform:uppercase}
+.month-header .eyebrow,.agenda-heading .eyebrow{font-size:9px;letter-spacing:.15em}
+.month-controls{gap:7px}
+.month-controls .icon-button{border-radius:11px;font-size:25px;font-weight:400}
+.weekdays{font-size:9px;letter-spacing:.12em;padding-top:12px;padding-bottom:12px}
+.month-grid{gap:6px;padding:11px}
+.day{border-radius:10px;padding:9px;gap:6px}
+.day-number{font-weight:600;font-variant-numeric:tabular-nums}
+.day.selected,.day.selected:hover{box-shadow:inset 0 0 0 1px #ffb374,0 3px 7px #12386412}
+.day-entry{padding:4px 6px;border-radius:5px;font-size:10px;line-height:1.4}
+.calendar-footer{padding-top:14px;padding-bottom:14px}
+.agenda-heading{padding:24px 22px 21px}
+.agenda-heading h2{font-size:24px;font-weight:700;letter-spacing:-.7px;margin:10px 0 6px}
+.agenda-heading p{font-size:12px}
+.event-list{padding:17px;gap:13px}
+.event-card{padding:16px;border-radius:12px;box-shadow:0 2px 6px #18395805}
+.event-time{display:inline-flex;align-items:center;min-height:23px;padding:4px 7px;background:#ffffffa8;border:1px solid #ffffffc9;border-radius:6px;font-size:9px;letter-spacing:.05em;font-variant-numeric:tabular-nums}
+.event-card h3{font-size:14px;font-weight:700;line-height:1.45;margin:11px 0 7px}
+.event-card p{font-size:12px;line-height:1.7}
+.event-actions{border-top:1px solid #24476b12;padding-top:8px;margin-top:13px;gap:18px}
+.text-button{padding:4px 0;font-size:11px}
+.text-button:hover{text-decoration:underline;text-underline-offset:3px}
+.add-day{margin:0 17px 19px;width:calc(100% - 34px);border-radius:11px;font-weight:600}
+#eventForm{gap:19px;padding:27px}
+.dialog-heading{padding-bottom:10px;border-bottom:1px solid #e8eef6}
+.dialog-heading h2{font-size:20px;letter-spacing:-.4px}
+.dialog-actions{padding-top:14px;border-top:1px solid #e8eef6}
+@media(max-width:800px){.month-header{padding:20px}.agenda-heading{padding:21px}}
+@media(max-width:480px){
+ .shell{padding-top:20px}
+ .page-intro{padding:21px 18px;margin-bottom:17px}
+ .page-intro h1{font-size:27px}
+ .toolbar{padding:16px}
+ .month-header{padding:18px 14px}
+ .month-header h2{font-size:18px;letter-spacing:-.4px}
+ .month-controls{gap:5px}
+ .month-grid{padding:7px 5px;gap:3px}
+ .day{padding:5px 4px;gap:4px;min-height:68px;border-radius:8px}
+ .day-entry{font-size:0;padding:0;line-height:0}
+ .day.selected .day-entry{height:4px}
+ .weekdays{font-size:9px}
+ .agenda-heading h2{font-size:23px}
+ #eventForm{padding:21px}
+}
+@media(prefers-reduced-motion:reduce){.button,.icon-button,.day,.add-day,.text-button{transition:none}.primary:hover{transform:none}}
