@@ -4,7 +4,7 @@
   <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
   <title>Calendário · Sou+Blu</title>
   <link rel="icon" href="../images/logo.png">
-  <link rel="stylesheet" href="../css/calendario.css?v=7c2edacb7e9e">
+  <link rel="stylesheet" href="../css/calendario.css?v=0bd90475c9eb">
   <script src="../js/calendario.js?v=40d1475cc022" defer></script>
 </head>
 <body>
@@ -19,7 +19,7 @@
       <aside class="agenda-card" aria-labelledby="dayTitle"><div class="agenda-heading"><span class="eyebrow">ANOTAÇÕES DO DIA</span><h2 id="dayTitle"></h2><p id="daySubtitle"></p></div><div id="events" class="event-list"></div><button id="addDay" class="add-day">+ Adicionar anotação neste dia</button></aside></div>
     </section>
   </main>
-  <dialog id="eventDialog" aria-labelledby="dialogTitle"><form id="eventForm"><div class="dialog-heading"><h2 id="dialogTitle">Nova anotação</h2><button type="button" class="icon-button" id="closeDialog" aria-label="Fechar">×</button></div><label>Título<input id="eventTitle" required maxlength="120" placeholder="O que você quer organizar?"></label><div class="form-row"><label>Data<input id="eventDate" type="date" required></label><label>Horário <span class="optional">opcional</span><input id="eventTime" type="time"></label></div><label>Cor<select id="eventColor"><option value="blue">Azul</option><option value="orange">Laranja</option><option value="green">Verde</option><option value="purple">Roxo</option></select></label><label>Anotações<textarea id="eventNotes" rows="5" maxlength="3000" placeholder="Detalhes, ideias e lembretes para este dia…"></textarea></label><p class="dialog-error" id="dialogError" role="alert"></p><footer class="dialog-actions"><button type="button" class="button secondary" id="cancelEvent">Cancelar</button><button type="submit" class="button primary" id="saveEvent">Salvar anotação</button></footer></form></dialog>
+  <dialog id="eventDialog" aria-labelledby="dialogTitle"><form id="eventForm"><div class="dialog-heading"><h2 id="dialogTitle">Nova anotação</h2><button type="button" class="icon-button" id="closeDialog" aria-label="Fechar">×</button></div><label>Título<input id="eventTitle" required maxlength="120" placeholder="O que você quer organizar?"></label><div class="form-row"><label>Data<input id="eventDate" type="date" required></label><label><span>Horário <span class="optional">opcional</span></span><input id="eventTime" type="time"></label></div><label>Cor<select id="eventColor"><option value="blue">Azul</option><option value="orange">Laranja</option><option value="green">Verde</option><option value="purple">Roxo</option></select></label><label>Anotações<textarea id="eventNotes" rows="5" maxlength="3000" placeholder="Detalhes, ideias e lembretes para este dia…"></textarea></label><p class="dialog-error" id="dialogError" role="alert"></p><footer class="dialog-actions"><button type="button" class="button secondary" id="cancelEvent">Cancelar</button><button type="submit" class="button primary" id="saveEvent">Salvar anotação</button></footer></form></dialog>
   <dialog id="deleteDialog" aria-labelledby="deleteTitle"><div class="confirm-body"><h2 id="deleteTitle">Excluir anotação?</h2><p>A anotação será retirada do seu calendário.</p><div class="dialog-actions"><button class="button secondary" id="cancelDelete">Manter anotação</button><button class="button danger" id="confirmDelete">Excluir</button></div></div></dialog>
 </body>
 </html>
