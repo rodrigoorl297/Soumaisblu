@@ -1,0 +1,48 @@
+<?php
+declare(strict_types=1);
+require_once __DIR__.'/../api/lib/Calendar.php';
+function check(bool $condition,string $label): void {if(!$condition)throw new RuntimeException($label);}
+function denied(callable $fn,int $status): void {try{$fn();}catch(RuntimeException $e){check((int)$e->getCode()===$status,'Expected HTTP '.$status);return;}throw new RuntimeException('Expected rejection');}
+$users=[
+ ['id'=>'m','name'=>'Master','role'=>'master','active'=>1,'admin_id'=>null],
+ ['id'=>'g','name'=>'Gerente','role'=>'gerente','active'=>1,'admin_id'=>'m'],
+ ['id'=>'s','name'=>'Supervisor','role'=>'supervisor','active'=>1,'admin_id'=>'g'],
+ ['id'=>'a','name'=>'Pessoa A','role'=>'vendedor','active'=>1,'admin_id'=>'s'],
+ ['id'=>'b','name'=>'Pessoa B','role'=>'vendedor','active'=>1,'admin_id'=>'s'],
+ ['id'=>'x','name'=>'Outra equipe','role'=>'supervisor','active'=>1,'admin_id'=>'m'],
+ ['id'=>'y','name'=>'Outra pessoa','role'=>'vendedor','active'=>1,'admin_id'=>'x'],
+ ['id'=>'d','name'=>'Desenvolvedor','role'=>'desenvolvedor','active'=>1,'admin_id'=>'m'],
+ ['id'=>'c1','name'=>'Ciclo 1','role'=>'vendedor','active'=>1,'admin_id'=>'c2'],
+ ['id'=>'c2','name'=>'Ciclo 2','role'=>'vendedor','active'=>1,'admin_id'=>'c1'],
+];
+$index=array_column($users,null,'id');
+check(count(CalendarRules::scope($index['m'],$users))===count($users),'Master sees all');
+$scope=CalendarRules::scope($index['g'],$users);check(isset($scope['g'],$scope['s'],$scope['a'],$scope['b'])&&!isset($scope['m'],$scope['x'],$scope['y']),'Manager sees descendants only');
+$scope=CalendarRules::scope($index['s'],$users);check(isset($scope['s'],$scope['a'],$scope['b'])&&!isset($scope['g'],$scope['x']),'Supervisor sees own team');
+check(array_keys(CalendarRules::scope($index['a'],$users))===['a'],'Seller sees own only');
+check(array_keys(CalendarRules::scope($index['d'],$users))===['d'],'Developer is not implicitly master');
+$cyclic=$users;$cyclic[1]['admin_id']='a';
+$cycleScope=CalendarRules::scope($cyclic[1],$cyclic);check(!isset($cycleScope['a'])&&!isset($cycleScope['s']),'Cycle through viewer does not expand scope');
+CalendarRules::date('2028-02-29');denied(fn()=>CalendarRules::date('2026-02-29'),400);denied(fn()=>CalendarRules::month('2026-13'),400);
+check(CalendarRules::month('2026-12')===['2026-12-01','2027-01-01'],'Month rollover');
+$data=['title'=>'Minha anotação','notes'=>'Texto <script> preservado como texto','event_date'=>'2026-12-02','event_time'=>'09:30','color'=>'orange'];
+denied(fn()=>CalendarRules::event([...$data,'event_time'=>'24:00']),400);denied(fn()=>CalendarRules::event([...$data,'title'=>' ']),400);denied(fn()=>CalendarRules::event([...$data,'color'=>'evil']),400);
+check(in_array('sqlite',PDO::getAvailableDrivers(),true),'Enable pdo_sqlite to run persistence tests');
+$pdo=new PDO('sqlite::memory:');$pdo->setAttribute(PDO::ATTR_ERRMODE,PDO::ERRMODE_EXCEPTION);
+$pdo->exec('CREATE TABLE users(id TEXT PRIMARY KEY,name TEXT,role TEXT,active INTEGER,admin_id TEXT)');
+$insert=$pdo->prepare('INSERT INTO users VALUES (?,?,?,?,?)');foreach($users as $u)$insert->execute(array_values($u));
+$pdo->exec('CREATE TABLE calendar_events(id TEXT PRIMARY KEY,owner_id TEXT,title TEXT,notes TEXT,event_date TEXT,event_time TEXT,color TEXT,version INTEGER DEFAULT 1,created_at TEXT DEFAULT CURRENT_TIMESTAMP,updated_at TEXT DEFAULT CURRENT_TIMESTAMP,deleted_at TEXT)');
+$store=new CalendarStore($pdo);$id=$store->save($index['a'],$data);
+$events=$store->events($index['a'],'a','2026-12');check(count($events)===1&&$events[0]['notes']===$data['notes'],'Event persisted');
+check(count($store->events($index['m'],'a','2026-12'))===1,'Master reads other calendar');
+check(count($store->events($index['s'],'a','2026-12'))===1,'Supervisor reads own team');
+denied(fn()=>$store->events($index['a'],'b','2026-12'),403);denied(fn()=>$store->events($index['x'],'a','2026-12'),403);denied(fn()=>$store->events($index['a'],'missing','2026-12'),403);
+denied(fn()=>$store->authorize($index['m'],'a',true),403);
+denied(fn()=>$store->save($index['m'],[...$data,'id'=>$id,'version'=>1]),409);
+denied(fn()=>$store->remove($index['b'],['id'=>$id,'version'=>1]),409);
+$store->save($index['a'],[...$data,'id'=>$id,'version'=>1,'title'=>'Atualizada']);
+denied(fn()=>$store->save($index['a'],[...$data,'id'=>$id,'version'=>1]),409);
+denied(fn()=>$store->remove($index['a'],['id'=>$id,'version'=>1]),409);
+$store->remove($index['a'],['id'=>$id,'version'=>2]);check(!$store->events($index['a'],'a','2026-12'),'Deleted event hidden');
+check((int)$pdo->query('SELECT COUNT(*) FROM calendar_events WHERE deleted_at IS NOT NULL')->fetchColumn()===1,'Deletion is recoverable');
+echo "PASS: hierarchy, isolation, ownership, validation, persistence, stale edits and soft deletion.\n";

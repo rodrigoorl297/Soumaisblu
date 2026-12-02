@@ -27,6 +27,8 @@ jobs:
           fetch-depth: 0
       - run: python3 -m pip install openpyxl==3.1.5
       - run: python3 -m unittest discover -s tests -p 'test_release.py' -v
+      - run: python3 -m unittest discover -s tests -p 'test_calendar_http.py' -v
+      - run: php tests/calendar.test.php
       - run: node tests/credit-bank-fields.test.cjs
       - run: node tests/credit-table-catalog.test.cjs
       - run: node tests/commission-engine.test.cjs

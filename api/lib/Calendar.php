@@ -1,0 +1,72 @@
+<?php
+declare(strict_types=1);
+
+final class CalendarRules {
+    public static function role(array $u): string { return strtolower(trim((string)($u['role'] ?? ''))); }
+    public static function scope(array $viewer,array $users): array {
+        $id=(string)$viewer['id'];$index=array_column($users,null,'id');$visible=[$id=>true];
+        if(in_array(self::role($viewer),['master','fundador'],true))return array_fill_keys(array_map('strval',array_column($users,'id')),true);
+        if(!in_array(self::role($viewer),['gerente','gerencia','supervisor','sup_backoffice'],true))return $visible;
+        foreach($users as $target) {
+            $cursor=$target;$seen=[(string)$target['id']=>true];$descendant=false;$cycle=false;
+            while(!empty($cursor['admin_id'])) {
+                $parent=(string)$cursor['admin_id'];
+                if(isset($seen[$parent])){$cycle=true;break;}$seen[$parent]=true;
+                if($parent===$id)$descendant=true;
+                if(!isset($index[$parent]))break;$cursor=$index[$parent];
+            }
+            if($descendant&&!$cycle)$visible[(string)$target['id']]=true;
+        }
+        return $visible;
+    }
+    public static function date(string $value): string {
+        $d=DateTimeImmutable::createFromFormat('!Y-m-d',$value,new DateTimeZone('America/Sao_Paulo'));
+        if(!$d||$d->format('Y-m-d')!==$value)throw new RuntimeException('Informe uma data válida.',400);
+        return $value;
+    }
+    public static function event(array $data): array {
+        $title=trim((string)($data['title'] ?? ''));$notes=trim((string)($data['notes'] ?? ''));
+        if($title===''||strlen($title)>240||strlen($notes)>12000)throw new RuntimeException('Preencha o título (até 240 bytes) e reduza as anotações para até 12.000 bytes.',400);
+        $date=self::date((string)($data['event_date'] ?? ''));$time=trim((string)($data['event_time'] ?? ''));
+        if($time!==''&&!preg_match('/^(?:[01]\d|2[0-3]):[0-5]\d$/D',$time))throw new RuntimeException('Informe um horário válido.',400);
+        $color=(string)($data['color'] ?? 'blue');if(!in_array($color,['blue','orange','green','purple'],true))throw new RuntimeException('Cor inválida.',400);
+        return ['title'=>$title,'notes'=>$notes,'event_date'=>$date,'event_time'=>$time?:null,'color'=>$color];
+    }
+    public static function month(string $month): array {
+        $start=self::date($month.'-01');$end=(new DateTimeImmutable($start))->modify('+1 month')->format('Y-m-d');return [$start,$end];
+    }
+}
+
+final class CalendarStore {
+    public function __construct(private PDO $pdo) {}
+    public function user(string $id): ?array { $q=$this->pdo->prepare('SELECT id,name,role,active,admin_id FROM users WHERE id=?');$q->execute([$id]);return $q->fetch(PDO::FETCH_ASSOC)?:null; }
+    public function users(): array { return $this->pdo->query('SELECT id,name,role,active,admin_id FROM users ORDER BY name,id')->fetchAll(PDO::FETCH_ASSOC); }
+    public function people(array $viewer): array {
+        $users=$this->users();$scope=CalendarRules::scope($viewer,$users);$people=[];
+        foreach($users as $u)if(isset($scope[(string)$u['id']]))$people[]=['id'=>(string)$u['id'],'name'=>$u['name'],'role'=>$u['role'],'active'=>(bool)$u['active']];
+        return $people;
+    }
+    public function authorize(array $viewer,string $owner,bool $write=false): void {
+        if($write&&(string)$viewer['id']!==$owner)throw new RuntimeException('Você pode editar somente o próprio calendário.',403);
+        if(!isset(CalendarRules::scope($viewer,$this->users())[$owner]))throw new RuntimeException('Sem acesso a este calendário.',403);
+    }
+    public function events(array $viewer,string $owner,string $month): array {
+        $this->authorize($viewer,$owner);[$start,$end]=CalendarRules::month($month);
+        $q=$this->pdo->prepare('SELECT id,title,notes,event_date,event_time,color,version,updated_at FROM calendar_events WHERE owner_id=? AND event_date>=? AND event_date<? AND deleted_at IS NULL ORDER BY event_date,event_time,id');$q->execute([$owner,$start,$end]);return $q->fetchAll(PDO::FETCH_ASSOC);
+    }
+    public function save(array $viewer,array $body): string {
+        $owner=(string)$viewer['id'];$this->authorize($viewer,$owner,true);$e=CalendarRules::event($body);$id=(string)($body['id'] ?? '');
+        if($id==='') {
+            $id=bin2hex(random_bytes(16));$q=$this->pdo->prepare('INSERT INTO calendar_events(id,owner_id,title,notes,event_date,event_time,color) VALUES (?,?,?,?,?,?,?)');$q->execute([$id,$owner,...array_values($e)]);
+        }else{
+            if(!preg_match('/^[a-f0-9]{32}$/D',$id))throw new RuntimeException('Anotação inválida.',400);
+            $q=$this->pdo->prepare('UPDATE calendar_events SET title=?,notes=?,event_date=?,event_time=?,color=?,version=version+1,updated_at=CURRENT_TIMESTAMP WHERE id=? AND owner_id=? AND version=? AND deleted_at IS NULL');$q->execute([...array_values($e),$id,$owner,(int)($body['version'] ?? 0)]);
+            if($q->rowCount()!==1)throw new RuntimeException('A anotação mudou ou não está disponível. Atualize o calendário.',409);
+        }
+        return $id;
+    }
+    public function remove(array $viewer,array $body): void {
+        $q=$this->pdo->prepare('UPDATE calendar_events SET deleted_at=CURRENT_TIMESTAMP,updated_at=CURRENT_TIMESTAMP,version=version+1 WHERE id=? AND owner_id=? AND version=? AND deleted_at IS NULL');$q->execute([(string)($body['id'] ?? ''),(string)$viewer['id'],(int)($body['version'] ?? 0)]);
+        if($q->rowCount()!==1)throw new RuntimeException('A anotação mudou ou não está disponível. Atualize o calendário.',409);
+    }
+}
