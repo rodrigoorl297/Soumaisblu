@@ -58,3 +58,15 @@ Ao criar ou editar uma anotação, selecionar Tipo de atividade. A cor segue o t
 Aplicar separadamente database/migrations/20261202_calendar_categories.sql após a migração inicial do calendário. Não repetir o ALTER se category_id já existir. A migração foi aplicada somente ao MariaDB local isolado nesta entrega. A tabela calendar_categories também fica fora do REST genérico. Categorias e associação à anotação são conferidas no servidor por dono.
 
 Validação adicional: testes PHP/HTTP incluem persistência, duplicidade, CSRF e rejeição de um filtro de outra pessoa. No navegador e MariaDB local: criação de Retorno de proposta, anotação vinculada, recarga persistida, troca de filtros, leitura da equipe e celular de 390 px sem transbordamento.
+
+## Publicação em 02/12/2026
+
+Plínio autorizou a publicação neste chat e confirmou separadamente as migrações com “sim, moe ae”. O Calendário e seus filtros foram publicados em https://soumaisblu.com.br/pages/calendario.html.
+
+Banco: calendar_events e calendar_categories não existiam. Foram criadas com os campos e índices das duas migrações, incluindo category_id; permaneceram com zero registros após a instalação. Não houve alteração de linhas de propostas, clientes ou usuários. O instalador de escopo fixo, protegido por token exclusivo e prazo, encerrou a si mesmo após sucesso e passou a responder HTTP 410.
+
+Arquivos novos enviados pelo WebFTP autenticado; o publicador anterior não admite esses caminhos novos. O menu comum foi acrescido ao ui.js atual do servidor. Somente o parâmetro de versão de ui.js foi alterado nos seis HTMLs de entrada (admin, employee e financeiro, raiz e pages), preservando todas as demais diferenças de produção. Cada escrita nesses arquivos exigiu comparação com a cópia anterior e conferência byte a byte após publicação.
+
+Backup e manifesto: C:/BLU/soublu-private/releases/calendar-preflight-1796221815. Evidências privadas: schema-before.json, schema-installed.json, package-manifest.json e published.json. Credenciais, configuração local, dados fictícios e banco de testes não foram enviados.
+
+Conferência em produção: novos assets HTML/CSS/JS iguais ao pacote, API sem autenticação retornando 401, página de login do Calendário aberta no site. Regras de leitura/escrita e persistência foram testadas localmente com PHP/HTTP e MariaDB; não foram criadas anotações reais nem assumidas identidades de outros usuários em produção. Para retorno, restaurar ui.js e os seis HTMLs do backup após verificar edições posteriores, retirar o link e preservar as tabelas/anotações.
