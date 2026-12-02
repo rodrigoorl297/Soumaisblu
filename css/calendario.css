@@ -230,3 +230,15 @@ h1{color:#12365e}
 #eventColor:disabled{background:#e8eef6;color:#546c87;opacity:1}
 @media(max-width:600px){.filter-panel{padding:17px}.filter-heading{align-items:flex-start;flex-direction:column;gap:12px}.filter-heading .button{width:100%}.filter-chips{gap:7px}.filter-chip{font-size:11px;padding:8px 9px}#categoryForm{padding:21px}#categoryForm input,#categoryForm select{font-size:16px}}
 @media(prefers-reduced-motion:reduce){.filter-chip{transition:none}}
+
+.client-status-filter{display:flex;align-items:center;flex-wrap:wrap;gap:10px 14px;padding-top:17px;margin-top:17px;border-top:1px solid #dbe5f1}
+.client-status-filter label{font-size:11px;letter-spacing:.025em;color:#345578;white-space:nowrap}
+.client-status-filter select{width:auto;max-width:100%;min-width:230px;flex:0 1 340px;min-height:42px;padding:10px 12px;border-radius:10px;border-color:#b8cce4;background:#edf4fd;color:#1f426b;font-size:12px;font-weight:600}
+.status-filter-hint{font-size:11px;color:#60748c}
+.client-status-badge{display:table;max-width:100%;border:1px solid #b7cce7;background:#dfeafb;color:#254f83;border-radius:7px;padding:6px 8px;margin:0 0 10px;font-size:10px;font-weight:750;line-height:1.45;overflow-wrap:anywhere}
+.client-status-badge::before{content:'';display:inline-block;vertical-align:middle;width:6px;height:6px;border-radius:50%;margin:0 6px 1px 0;background:currentColor}
+.client-status-badge.orange{background:#ffead1;border-color:#edc394;color:#87460e}.client-status-badge.purple{background:#eee3fa;border-color:#cdb4e5;color:#6d4295}.client-status-badge.green{background:#d6eee0;border-color:#a9d0ba;color:#236142}.client-status-badge.red{background:#fbe3e6;border-color:#e8b7bf;color:#9c3549}.client-status-badge.neutral{background:#edf1f6;border-color:#d0dae7;color:#596e86;font-weight:550}
+.entry-status-dot{display:inline-block;vertical-align:middle;width:5px;height:5px;border-radius:50%;background:#356db4;margin-right:4px;margin-bottom:1px}.entry-status-dot.orange{background:#b86520}.entry-status-dot.green{background:#297b53}.entry-status-dot.purple{background:#7f4dab}.entry-status-dot.red{background:#b63e54}
+#clientStatusHelp{font-size:11px;color:#5a728e;line-height:1.6;margin-top:-11px;padding:0 2px}
+@media(max-width:600px){.client-status-filter{align-items:flex-start;flex-direction:column;gap:8px}.client-status-filter select{width:100%;min-width:0;flex:auto;font-size:13px}.status-filter-hint{font-size:10px}}
+@media(max-width:480px){.entry-status-dot{display:none}#clientStatus{font-size:16px}}

@@ -35,7 +35,7 @@ class CalendarHttpTest(unittest.TestCase):
         seed = """<?php
 require __DIR__.'/bootstrap.php';$p=soublu_pdo();
 $p->exec('CREATE TABLE users(id TEXT PRIMARY KEY,name TEXT,email TEXT,matricula TEXT,password TEXT,role TEXT,active INTEGER,admin_id TEXT)');
-$p->exec('CREATE TABLE calendar_events(id TEXT PRIMARY KEY,owner_id TEXT,title TEXT,notes TEXT,event_date TEXT,event_time TEXT,color TEXT,category_id TEXT,version INTEGER DEFAULT 1,created_at TEXT DEFAULT CURRENT_TIMESTAMP,updated_at TEXT DEFAULT CURRENT_TIMESTAMP,deleted_at TEXT)');
+$p->exec('CREATE TABLE calendar_events(id TEXT PRIMARY KEY,owner_id TEXT,title TEXT,notes TEXT,event_date TEXT,event_time TEXT,color TEXT,category_id TEXT,client_status TEXT,version INTEGER DEFAULT 1,created_at TEXT DEFAULT CURRENT_TIMESTAMP,updated_at TEXT DEFAULT CURRENT_TIMESTAMP,deleted_at TEXT)');
 $p->exec('CREATE TABLE calendar_categories(id TEXT PRIMARY KEY,owner_id TEXT,name TEXT,name_key TEXT,color TEXT,UNIQUE(owner_id,name_key))');
 $q=$p->prepare('INSERT INTO users VALUES (?,?,?,?,?,?,1,?)');
 foreach([['m','master',null],['s','supervisor','m'],['a','vendedor','s'],['b','vendedor','s'],['x','vendedor','m']] as $u)$q->execute([$u[0],$u[0],$u[0].'@example.test',$u[0],password_hash('fixture-password',PASSWORD_DEFAULT),$u[1],$u[2]]);
@@ -92,7 +92,7 @@ foreach([['m','master',null],['s','supervisor','m'],['a','vendedor','s'],['b','v
         auth = self.login(a, 'a')
         self.assertEqual([p['id'] for p in auth['people']], ['a'])
         self.assertEqual(self.call(a, 'events', owner='b', month='2026-12')[0], 403)
-        data = dict(title='HTTP test', notes='Fixture only', event_date='2026-12-02', event_time='09:00', color='blue')
+        data = dict(title='HTTP test', notes='Fixture only', event_date='2026-12-02', event_time='09:00', color='blue', client_status='aguardando_documentos')
         self.assertEqual(self.call(a, 'save', data)[0], 403)
         self.assertEqual(self.call(a, 'category_save', {'name': 'Filtro local', 'color': 'purple'})[0], 403)
         category_status, category = self.call(a, 'category_save', {'name': 'Filtro local', 'color': 'purple'}, auth['csrf'])
@@ -100,6 +100,10 @@ foreach([['m','master',null],['s','supervisor','m'],['a','vendedor','s'],['b','v
         data['category_id'] = category['id']
         status, saved = self.call(a, 'save', data, auth['csrf'])
         self.assertEqual(status, 200)
+        _, calendar = self.call(a, 'events', owner='a', month='2026-12')
+        self.assertEqual(len(calendar['statuses']), 7)
+        self.assertEqual(calendar['events'][0]['client_status'], 'aguardando_documentos')
+        self.assertEqual(self.call(a, 'save', dict(data, client_status='invalid'), auth['csrf'])[0], 400)
         boss = self.client()
         leader = self.login(boss, 's')
         self.assertEqual({p['id'] for p in leader['people']}, {'s', 'a', 'b'})
