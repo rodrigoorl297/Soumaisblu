@@ -2,6 +2,20 @@
 declare(strict_types=1);
 
 final class CalendarRules {
+    public const STATUSES = [
+        ['id'=>'aguardando_documentos','label'=>'Aguardando documentos','description'=>'Cliente ainda precisa encaminhar a documentação necessária.','tone'=>'orange'],
+        ['id'=>'aguardando_saldo','label'=>'Aguardando saldo chegar','description'=>'A operação aguarda a chegada ou atualização do saldo para prosseguir.','tone'=>'purple'],
+        ['id'=>'aguardando_boletos','label'=>'Aguardando boletos','description'=>'A operação aguarda a emissão ou disponibilização dos boletos.','tone'=>'orange'],
+        ['id'=>'proposta_digitada','label'=>'Proposta digitada','description'=>'A proposta já foi digitada no sistema.','tone'=>'blue'],
+        ['id'=>'aguardando_margem','label'=>'Aguardando liberação de margem','description'=>'A operação aguarda a liberação da margem para continuar.','tone'=>'purple'],
+        ['id'=>'contrato_pago','label'=>'Contrato pago','description'=>'O contrato teve o pagamento realizado.','tone'=>'green'],
+        ['id'=>'cliente_desistiu','label'=>'Cliente desistiu','description'=>'O cliente optou por não continuar com a operação.','tone'=>'red'],
+    ];
+    public static function status(mixed $value): ?string {
+        if($value===null||$value==='')return null;
+        if(!is_string($value)||!in_array($value,array_column(self::STATUSES,'id'),true))throw new RuntimeException('Selecione um status válido para o cliente.',400);
+        return $value;
+    }
     public static function role(array $u): string { return strtolower(trim((string)($u['role'] ?? ''))); }
     public static function scope(array $viewer,array $users): array {
         $id=(string)$viewer['id'];$index=array_column($users,null,'id');$visible=[$id=>true];
@@ -57,7 +71,7 @@ final class CalendarStore {
     }
     public function events(array $viewer,string $owner,string $month): array {
         $this->authorize($viewer,$owner);[$start,$end]=CalendarRules::month($month);
-        $q=$this->pdo->prepare('SELECT id,title,notes,event_date,event_time,color,category_id,version,updated_at FROM calendar_events WHERE owner_id=? AND event_date>=? AND event_date<? AND deleted_at IS NULL ORDER BY event_date,event_time,id');$q->execute([$owner,$start,$end]);return $q->fetchAll(PDO::FETCH_ASSOC);
+        $q=$this->pdo->prepare('SELECT id,title,notes,event_date,event_time,color,category_id,client_status,version,updated_at FROM calendar_events WHERE owner_id=? AND event_date>=? AND event_date<? AND deleted_at IS NULL ORDER BY event_date,event_time,id');$q->execute([$owner,$start,$end]);return $q->fetchAll(PDO::FETCH_ASSOC);
     }
     public function categories(array $viewer,string $owner): array {
         $this->authorize($viewer,$owner);$q=$this->pdo->prepare('SELECT id,name,color FROM calendar_categories WHERE owner_id=? ORDER BY name,id');$q->execute([$owner]);
@@ -83,11 +97,14 @@ final class CalendarStore {
             $e['color']=$found['color'];
         }
         $e['category_id']=$category?:null;
+        $status=$body['client_status'] ?? null;
+        if($id!==''&&!array_key_exists('client_status',$body)){$q=$this->pdo->prepare('SELECT client_status FROM calendar_events WHERE id=? AND owner_id=? AND deleted_at IS NULL');$q->execute([$id,$owner]);$status=$q->fetchColumn()?:null;}
+        $e['client_status']=CalendarRules::status($status);
         if($id==='') {
-            $id=bin2hex(random_bytes(16));$q=$this->pdo->prepare('INSERT INTO calendar_events(id,owner_id,title,notes,event_date,event_time,color,category_id) VALUES (?,?,?,?,?,?,?,?)');$q->execute([$id,$owner,...array_values($e)]);
+            $id=bin2hex(random_bytes(16));$q=$this->pdo->prepare('INSERT INTO calendar_events(id,owner_id,title,notes,event_date,event_time,color,category_id,client_status) VALUES (?,?,?,?,?,?,?,?,?)');$q->execute([$id,$owner,...array_values($e)]);
         }else{
             if(!preg_match('/^[a-f0-9]{32}$/D',$id))throw new RuntimeException('Anotação inválida.',400);
-            $q=$this->pdo->prepare('UPDATE calendar_events SET title=?,notes=?,event_date=?,event_time=?,color=?,category_id=?,version=version+1,updated_at=CURRENT_TIMESTAMP WHERE id=? AND owner_id=? AND version=? AND deleted_at IS NULL');$q->execute([...array_values($e),$id,$owner,(int)($body['version'] ?? 0)]);
+            $q=$this->pdo->prepare('UPDATE calendar_events SET title=?,notes=?,event_date=?,event_time=?,color=?,category_id=?,client_status=?,version=version+1,updated_at=CURRENT_TIMESTAMP WHERE id=? AND owner_id=? AND version=? AND deleted_at IS NULL');$q->execute([...array_values($e),$id,$owner,(int)($body['version'] ?? 0)]);
             if($q->rowCount()!==1)throw new RuntimeException('A anotação mudou ou não está disponível. Atualize o calendário.',409);
         }
         return $id;

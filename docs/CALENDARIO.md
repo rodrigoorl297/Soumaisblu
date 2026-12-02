@@ -70,3 +70,14 @@ Arquivos novos enviados pelo WebFTP autenticado; o publicador anterior não admi
 Backup e manifesto: C:/BLU/soublu-private/releases/calendar-preflight-1796221815. Evidências privadas: schema-before.json, schema-installed.json, package-manifest.json e published.json. Credenciais, configuração local, dados fictícios e banco de testes não foram enviados.
 
 Conferência em produção: novos assets HTML/CSS/JS iguais ao pacote, API sem autenticação retornando 401, página de login do Calendário aberta no site. Regras de leitura/escrita e persistência foram testadas localmente com PHP/HTTP e MariaDB; não foram criadas anotações reais nem assumidas identidades de outros usuários em produção. Para retorno, restaurar ui.js e os seis HTMLs do backup após verificar edições posteriores, retirar o link e preservar as tabelas/anotações.
+
+
+## Status dos clientes — 02/12/2026
+
+A anotação agora possui Status do cliente separado do Tipo de atividade. Opções: Aguardando documentos; Aguardando saldo chegar; Aguardando boletos; Proposta digitada; Aguardando liberação de margem; Contrato pago; Cliente desistiu. Cada opção traz a descrição solicitada, uma cor e um marcador na lista. O filtro por status combina com o tipo de atividade e mostra contagens do mês.
+
+Anotações anteriores permanecem Sem status. A seleção é manual e não modifica propostas, clientes ou regras financeiras. Payload antigo sem client_status preserva o valor; seleção vazia remove a classificação. O servidor rejeita valores desconhecidos e mantém as permissões por dono e a versão de concorrência.
+
+Migração separada: database/migrations/20261202_calendar_client_status.sql adiciona client_status VARCHAR(40) NULL e idx_calendar_client_status(owner_id,client_status,event_date). Conferir existência antes de aplicar. Plínio autorizou explicitamente neste chat: “Sim, publicar os status em produção”. Não exige UPDATE de anotações existentes. Para retorno, restaurar os cinco arquivos do módulo após conferir alterações posteriores, preservando a coluna e os dados.
+
+Validação local: testes PHP e HTTP com os sete status, rejeição de valor inválido, permissões, persistência e compatibilidade de payload; MariaDB isolado; gravação e recarga no navegador; desktop e celular de 390 px sem transbordamento horizontal. Publicação dos novos status ainda pendente nesta revisão.

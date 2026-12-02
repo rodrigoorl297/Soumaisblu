@@ -44,7 +44,7 @@ try {
     if($action==='logout'&&$method==='POST'){$_SESSION=[];session_destroy();calendar_reply(['ok'=>true]);}
     if(in_array($action,['session','login'],true))calendar_reply(['ok'=>true,'csrf'=>$_SESSION['calendar_csrf'],'user'=>['id'=>(string)$viewer['id'],'name'=>$viewer['name'],'role'=>$viewer['role']],'people'=>$store->people($viewer)]);
     if($action==='events'&&$method==='GET'){
-        $owner=(string)($_GET['owner'] ?? $viewer['id']);$events=$store->events($viewer,$owner,(string)($_GET['month'] ?? date('Y-m')));calendar_reply(['ok'=>true,'events'=>$events,'categories'=>$store->categories($viewer,$owner),'can_edit'=>$owner===(string)$viewer['id']]);
+        $owner=(string)($_GET['owner'] ?? $viewer['id']);$events=$store->events($viewer,$owner,(string)($_GET['month'] ?? date('Y-m')));calendar_reply(['ok'=>true,'events'=>$events,'statuses'=>CalendarRules::STATUSES,'categories'=>$store->categories($viewer,$owner),'can_edit'=>$owner===(string)$viewer['id']]);
     }
     if($action==='category_save'&&$method==='POST')calendar_reply(['ok'=>true,'id'=>$store->addCategory($viewer,$body)]);
     if($action==='save'&&$method==='POST')calendar_reply(['ok'=>true,'id'=>$store->save($viewer,$body)]);
