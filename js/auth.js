@@ -72,21 +72,14 @@ const Auth = {
   monitoramentoPageHref() { return this.monitoriaAtendimentoPageHref(); },
   monitoramentoPageHrefFresh() { return this.monitoriaAtendimentoPageHrefFresh(); },
 
-  /** Monitoria de Atendimento — departamento administrativo interno. */
+  /** Monitoria de Atendimento — painel desativado. */
   canAccessMonitoriaAtendimento() {
-    const s = this.getSession();
-    if (!s || window.PARTNER_ROOT_ID) return false;
-    const r = String(s.role || '').toLowerCase();
-    return ['master', 'fundador', 'desenvolvedor', 'gerente', 'supervisor', 'backoffice',
-      'operacional', 'sup_backoffice', 'rh', 'ouvidoria', 'admin', 'diretoria'].includes(r);
+    return false;
   },
 
-  /** Hub Jurídico (rh-manager com chrome jurídico). */
+  /** Hub Jurídico — desativado. */
   canAccessJuridicoHub() {
-    const s = this.getSession();
-    if (!s || window.PARTNER_ROOT_ID) return false;
-    const r = String(s.role || '').toLowerCase();
-    return ['juridico', 'master', 'fundador', 'rh', 'gerencia'].includes(r);
+    return false;
   },
   folhaPagamentoPageHref() { return this.pageHref('folha-pagamento.html'); },
   folhaPagamentoPageHrefFresh() { return this.pageHrefFresh('folha-pagamento.html'); },
@@ -142,7 +135,6 @@ const Auth = {
     if (!s) return this.loginPageHref();
     const role = String(s.role || '').toLowerCase();
     if (role === 'prestador') return this.pageHref('prestador.html');
-    if (role === 'juridico') return this.juridicoManagerPageHref();
     if (role === 'portaria' || this.usesAdminPanel(role)) return this.adminPageHref();
     return this.employeePageHref();
   },

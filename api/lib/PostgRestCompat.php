@@ -153,6 +153,9 @@ final class PostgRestCompat
         if ($table === 'proposals') {
             $this->ensureProposalsExtraColumns();
         }
+        if ($table === 'training_mural') {
+            $this->ensureTrainingMuralExtraColumns();
+        }
 
         $params = $this->parseQuery($queryString);
         $method = strtoupper($method);
@@ -303,6 +306,40 @@ final class PostgRestCompat
                 }
                 $this->pdo->exec('ALTER TABLE `vendor_pendencias` ADD COLUMN `' . $col . '` ' . $ddl);
                 unset($this->tableColumnsCache['vendor_pendencias']);
+            }
+        } catch (Throwable $e) {
+            /* ambiente sem permissão ALTER — segue sem bloquear a API */
+        }
+    }
+
+    /**
+     * ensureTrainingMuralExtraColumns — garante colunas usadas pelo Mural da Empresa.
+     */
+    private function ensureTrainingMuralExtraColumns(): void
+    {
+        static $done = false;
+        if ($done) {
+            return;
+        }
+        $done = true;
+        try {
+            $cols = $this->tableColumns('training_mural');
+            $need = [
+                'body' => 'LONGTEXT NULL',
+                'partner_root_id' => 'VARCHAR(64) NULL',
+                'created_by' => 'VARCHAR(64) NULL',
+                'mural_scope' => 'VARCHAR(64) NULL',
+                'author_department' => 'VARCHAR(128) NULL',
+                'channel' => 'VARCHAR(128) NULL',
+                'image_url' => 'VARCHAR(500) NULL',
+                'exige_ciencia' => 'TINYINT(1) NOT NULL DEFAULT 0',
+            ];
+            foreach ($need as $col => $ddl) {
+                if (in_array($col, $cols, true)) {
+                    continue;
+                }
+                $this->pdo->exec('ALTER TABLE `training_mural` ADD COLUMN `' . $col . '` ' . $ddl);
+                unset($this->tableColumnsCache['training_mural']);
             }
         } catch (Throwable $e) {
             /* ambiente sem permissão ALTER — segue sem bloquear a API */

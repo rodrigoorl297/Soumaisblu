@@ -385,27 +385,44 @@ async function renderProfile() {
       <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg>
     </span>`;
 
+    const quickActionsHtml = `
+      <div class="profile-quick-actions">
+        <button type="button" class="profile-action-pill" onclick="profileMenuAction('name')">${_PROFILE_MENU_SVG.user}<span>Alterar nome</span></button>
+        <button type="button" class="profile-action-pill" onclick="profileMenuAction('email')">${_PROFILE_MENU_SVG.mail}<span>Alterar e-mail</span></button>
+        <button type="button" class="profile-action-pill" onclick="profileMenuAction('password')">${_PROFILE_MENU_SVG.lock}<span>Alterar senha</span></button>
+        <button type="button" class="profile-action-pill" onclick="profileMenuAction('photo')">${_PROFILE_MENU_SVG.camera}<span>Alterar foto</span></button>
+      </div>`;
+
     profileHeader.innerHTML = `
-    ${_profileMenuHtml()}
-    <div style="position:relative;flex-shrink:0;">${photoHtml}${photoBadgeHtml}</div>
-    <div style="flex:1;min-width:0;">
-      <div class="profile-name">${currentUser.name}</div>
-      <div class="profile-meta">${metaLine}</div>
-      <div class="profile-meta">${currentUser.email}</div>
-      <input type="file" id="profilePhotoInput" accept="image/*" style="display:none" onchange="uploadProfilePhoto(this)">
-    </div>
-    <div class="profile-coins profile-wallet-bank">
-      <div class="profile-wallet-bank__top">
-        <span class="profile-wallet-bank__brand">SOU+BLU</span>
-        <span class="profile-wallet-bank__tag">Carteira digital</span>
+    <div class="profile-bento-top">
+      <div class="profile-identity-card">
+        <div class="profile-identity-head">
+          <div class="profile-avatar-box">${photoHtml}${photoBadgeHtml}</div>
+          <div class="profile-identity-info">
+            <div class="profile-name-row">
+              <div class="profile-name">${currentUser.name}</div>
+              ${roleLabel ? `<span class="profile-role-pill">${roleLabel}</span>` : ''}
+            </div>
+            <div class="profile-meta">${metaLine}</div>
+            <div class="profile-meta profile-meta--email">${currentUser.email || ''}</div>
+            <input type="file" id="profilePhotoInput" accept="image/*" style="display:none" onchange="uploadProfilePhoto(this)">
+          </div>
+        </div>
+        ${quickActionsHtml}
       </div>
-      <div class="big-points">${fmtBal}</div>
-      <p class="profile-wallet-bank__label">${walletLabel}</p>
-      <div class="profile-wallet-actions">
-        ${canSacar ? `<button type="button" class="btn btn-primary btn-sm" onclick="openWithdrawalModal()">Sacar via PIX</button>` : ''}
+      <div class="profile-wallet-card profile-coins profile-wallet-bank">
+        <div class="profile-wallet-bank__top">
+          <span class="profile-wallet-bank__brand">SOU+BLU</span>
+          <span class="profile-wallet-bank__tag">Carteira digital</span>
+        </div>
+        <div class="big-points">${fmtBal}</div>
+        <p class="profile-wallet-bank__label">${walletLabel}</p>
+        <div class="profile-wallet-actions">
+          ${canSacar ? `<button type="button" class="btn btn-primary btn-sm" onclick="openWithdrawalModal()">Sacar via PIX</button>` : ''}
+        </div>
+        ${canSacar ? '<p class="profile-wallet-hint">Transferência para sua chave PIX após aprovação Master e Financeiro.</p>' : ''}
+        ${partnerSacarBlockedHint ? `<p class="profile-wallet-hint">${partnerSacarBlockedHint}</p>` : ''}
       </div>
-      ${canSacar ? '<p class="profile-wallet-hint">Transferência para sua chave PIX após aprovação Master e Financeiro. O extrato abaixo mostra entradas e saídas da carteira.</p>' : ''}
-      ${partnerSacarBlockedHint ? `<p class="profile-wallet-hint">${partnerSacarBlockedHint}</p>` : ''}
     </div>`;
 
     let tierEl = document.getElementById('vendorTierProfileCard');
@@ -440,24 +457,37 @@ async function renderProfile() {
       toggleBlock.style.display = 'none';
     }
 
-    const txBox = document.getElementById('txList');
-    if (txBox) {
-      txBox.innerHTML = !(txs || []).length
-        ? '<div class="text-muted text-center" style="padding:20px;">Nenhuma movimentação.</div>'
-        : txList.map(t => {
-          const isCr = t.type === 'credit';
-          const txMetaLine = typeof formatTransactionMetaLine === 'function' ? formatTransactionMetaLine(t.meta) : '';
-          const fmtTx = formatCurrency(typeof txAmount === 'function' ? txAmount(t) : t.amount, currentUser);
-          return `<div class="tx-item"><div class="tx-icon ${isCr ? 'earn' : 'spend'}">${txTypeIcon(t.type)}</div><div class="tx-info"><div class="tx-title">${t.reason || '–'}</div>${txMetaLine ? `<div class="tx-date" style="font-size:12px;color:var(--color-text-muted);">${txMetaLine}</div>` : ''}<div class="tx-date">${formatDateTime(t.created_at || t.date)}</div></div><div class="tx-amount ${isCr ? 'earn' : 'spend'}">${isCr ? '+' : '−'}${fmtTx}</div></div>`;
-        }).join('');
+    window._profileTxCache = txList;
+    window._profileTxUser = currentUser;
+    if (!window._profileTxFilter) window._profileTxFilter = 'all';
+    if (typeof window._renderProfileTxList === 'function') {
+      window._renderProfileTxList();
     }
 
     const profileStats = document.getElementById('profileStats');
     if (profileStats) {
       profileStats.innerHTML = `
-    ${statCardHtml({ icon: 'trendUp', color: 'green', label: 'Total Recebido', value: formatCurrency(earned, currentUser), valueStyle: 'font-size:18px;' })}
-    ${statCardHtml({ icon: 'trendDown', color: 'orange', label: 'Total Utilizado', value: formatCurrency(spent, currentUser), valueStyle: 'font-size:18px;' })}
-    ${statCardHtml({ icon: 'orders', color: 'yellow', label: 'Pedidos', value: (orders || []).length, valueStyle: 'font-size:18px;' })}`;
+    <div class="profile-kpi-card">
+      <span class="profile-kpi-icon" aria-hidden="true"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="23 6 13.5 15.5 8.5 10.5 1 18"/><polyline points="17 6 23 6 23 12"/></svg></span>
+      <div class="profile-kpi-body">
+        <span class="profile-kpi-label">Total Recebido</span>
+        <strong class="profile-kpi-value">${formatCurrency(earned, currentUser)}</strong>
+      </div>
+    </div>
+    <div class="profile-kpi-card">
+      <span class="profile-kpi-icon profile-kpi-icon--muted" aria-hidden="true"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="23 18 13.5 8.5 8.5 13.5 1 6"/><polyline points="17 18 23 18 23 12"/></svg></span>
+      <div class="profile-kpi-body">
+        <span class="profile-kpi-label">Total Utilizado</span>
+        <strong class="profile-kpi-value">${formatCurrency(spent, currentUser)}</strong>
+      </div>
+    </div>
+    <div class="profile-kpi-card">
+      <span class="profile-kpi-icon" aria-hidden="true"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/><polyline points="3.27 6.96 12 12.01 20.73 6.96"/><line x1="12" y1="22.08" x2="12" y2="12"/></svg></span>
+      <div class="profile-kpi-body">
+        <span class="profile-kpi-label">Pedidos</span>
+        <strong class="profile-kpi-value">${(orders || []).length}</strong>
+      </div>
+    </div>`;
     }
 
     const propDash = document.getElementById('propDashboard');
@@ -759,3 +789,40 @@ async function saveProfilePassword() {
     hideLoading();
   }
 }
+
+function _renderProfileTxList() {
+  const txBox = document.getElementById('txList');
+  if (!txBox) return;
+  const all = Array.isArray(window._profileTxCache) ? window._profileTxCache : [];
+  const u = window._profileTxUser || currentUser;
+  const filter = window._profileTxFilter || 'all';
+  document.querySelectorAll('.profile-tx-filter').forEach((btn) => {
+    btn.classList.toggle('is-active', btn.dataset.txFilter === filter);
+  });
+  const filtered = all.filter((t) => {
+    const isCr = typeof txIsCredit === 'function' ? txIsCredit(t) : t.type === 'credit';
+    if (filter === 'credit') return isCr;
+    if (filter === 'debit') return !isCr;
+    return true;
+  });
+  if (!filtered.length) {
+    const msg = filter === 'credit'
+      ? 'Nenhuma entrada registrada.'
+      : (filter === 'debit' ? 'Nenhuma saída registrada.' : 'Nenhuma movimentação registrada ainda.');
+    txBox.innerHTML = `<div class="profile-tx-empty"><span class="profile-tx-empty__icon" aria-hidden="true"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="5" width="20" height="14" rx="3"/><line x1="2" y1="10" x2="22" y2="10"/></svg></span><strong>${msg}</strong><span>Quando houver créditos, saques ou resgates, o extrato aparece aqui.</span></div>`;
+    return;
+  }
+  txBox.innerHTML = filtered.map((t) => {
+    const isCr = typeof txIsCredit === 'function' ? txIsCredit(t) : t.type === 'credit';
+    const txMetaLine = typeof formatTransactionMetaLine === 'function' ? formatTransactionMetaLine(t.meta) : '';
+    const fmtTx = formatCurrency(typeof txAmount === 'function' ? txAmount(t) : t.amount, u);
+    return `<div class="tx-item"><div class="tx-icon ${isCr ? 'earn' : 'spend'}">${txTypeIcon(t.type)}</div><div class="tx-info"><div class="tx-title">${t.reason || '–'}</div>${txMetaLine ? `<div class="tx-date">${txMetaLine}</div>` : ''}<div class="tx-date">${formatDateTime(t.created_at || t.date)}</div></div><div class="tx-amount ${isCr ? 'earn' : 'spend'}">${isCr ? '+' : '−'}${fmtTx}</div></div>`;
+  }).join('');
+}
+
+function setProfileTxFilter(filter) {
+  window._profileTxFilter = ['all', 'credit', 'debit'].includes(filter) ? filter : 'all';
+  _renderProfileTxList();
+}
+window._renderProfileTxList = _renderProfileTxList;
+window.setProfileTxFilter = setProfileTxFilter;

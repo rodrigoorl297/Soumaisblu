@@ -20,15 +20,70 @@
    SOU + BLU – UI Utilities
    ============================================= */
 
-function showToast(msg, type='info', dur=3500) {
+const _TOAST_ICONS = {
+  success: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>',
+  error: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="15" y1="9" x2="9" y2="15"/><line x1="9" y1="9" x2="15" y2="15"/></svg>',
+  danger: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="15" y1="9" x2="9" y2="15"/><line x1="9" y1="9" x2="15" y2="15"/></svg>',
+  warning: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>',
+  info: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></svg>',
+};
+
+function showToast(msg, type = 'info', dur = 3500) {
   let c = document.getElementById('toastContainer');
-  if (!c) { c=document.createElement('div'); c.id='toastContainer'; document.body.appendChild(c); }
-  const t=document.createElement('div');
-  t.className=`toast toast-${type}`;
-  t.textContent = msg;
+  if (!c) {
+    c = document.createElement('div');
+    c.id = 'toastContainer';
+    c.className = 'toast-container';
+    c.setAttribute('aria-live', 'polite');
+    c.setAttribute('aria-atomic', 'false');
+    document.body.appendChild(c);
+  }
+  while (c.children.length >= 5) {
+    c.firstElementChild.remove();
+  }
+  const safeType = _TOAST_ICONS[type] ? type : 'info';
+  const durationMs = Math.max(800, Number(dur) || 3500);
+  const t = document.createElement('div');
+  t.className = `toast toast-${safeType}`;
+  t.setAttribute('role', safeType === 'error' || safeType === 'danger' ? 'alert' : 'status');
+  t.innerHTML = `
+    <span class="toast__icon" aria-hidden="true">${_TOAST_ICONS[safeType]}</span>
+    <div class="toast__body"></div>
+    <button type="button" class="toast__close" aria-label="Fechar">×</button>
+    <span class="toast__progress" style="animation-duration:${durationMs}ms;"></span>
+  `;
+  t.querySelector('.toast__body').textContent = String(msg ?? '');
   c.appendChild(t);
-  setTimeout(()=>{ t.style.cssText='opacity:0;transform:translateX(120%);transition:.4s ease'; setTimeout(()=>t.remove(),400); },dur);
+
+  let closed = false;
+  let timerId = null;
+  let remaining = durationMs;
+  let startedAt = Date.now();
+
+  const dismiss = () => {
+    if (closed) return;
+    closed = true;
+    clearTimeout(timerId);
+    t.classList.add('is-leaving');
+    setTimeout(() => t.remove(), 260);
+  };
+  const schedule = (ms) => {
+    clearTimeout(timerId);
+    startedAt = Date.now();
+    timerId = setTimeout(dismiss, Math.max(120, ms));
+  };
+  t.querySelector('.toast__close').addEventListener('click', dismiss);
+  t.addEventListener('mouseenter', () => {
+    clearTimeout(timerId);
+    remaining = Math.max(200, remaining - (Date.now() - startedAt));
+  });
+  t.addEventListener('mouseleave', () => {
+    if (!closed) schedule(remaining);
+  });
+  schedule(durationMs);
+  return t;
 }
+window.showToast = showToast;
 
 function openModal(id) {
   if (id === 'trainingModal' || id === 'muralModal' || id === 'trainingTakeModal') {
@@ -36,19 +91,27 @@ function openModal(id) {
       window.Trainings.ensureModals();
     }
   }
-  const el = document.getElementById(id);
+  const el = typeof id === 'string' ? document.getElementById(id) : id;
   if (!el) return;
   el.classList.add('open');
   el.style.display = 'flex';
   el.style.opacity = '1';
   el.style.visibility = 'visible';
-  el.style.zIndex = '999999';
+  el.style.zIndex = el.classList.contains('modal-stack-front') ? '13000' : '10050';
   el.style.pointerEvents = 'auto';
 
   const innerModal = el.querySelector('.modal');
   if (innerModal) {
     innerModal.style.display = 'block';
     innerModal.style.pointerEvents = 'auto';
+    if (!innerModal.getAttribute('role')) innerModal.setAttribute('role', 'dialog');
+    innerModal.setAttribute('aria-modal', 'true');
+    requestAnimationFrame(() => {
+      try {
+        const focusEl = innerModal.querySelector('input:not([type="hidden"]):not([disabled]), textarea:not([disabled]), select:not([disabled]), button:not([disabled]), [tabindex]:not([tabindex="-1"])');
+        if (focusEl && typeof focusEl.focus === 'function') focusEl.focus({ preventScroll: true });
+      } catch (_) { /* noop */ }
+    });
   }
 
   document.documentElement.classList.add('modal-open');
@@ -62,14 +125,20 @@ function _resetOverlayInline(el) {
   el.style.pointerEvents = '';
   el.style.zIndex = '';
 }
-function closeModal(id) {
-  const el = document.getElementById(id);
+function closeModal(idOrEl) {
+  const el = typeof idOrEl === 'string' ? document.getElementById(idOrEl) : idOrEl;
+  const resolvedId = el?.id || (typeof idOrEl === 'string' ? idOrEl : '');
   if (el) {
     el.classList.remove('open');
     _resetOverlayInline(el);
+    if (typeof el._onClose === 'function') {
+      const cb = el._onClose;
+      el._onClose = null;
+      try { cb(el); } catch (_) { /* noop */ }
+    }
   }
   // Fecha proposta: libera trava que impedia abrir outra sem F5
-  if (id === 'manageProposalModal' || id === 'employeeProposalModal') {
+  if (resolvedId === 'manageProposalModal' || resolvedId === 'employeeProposalModal') {
     try {
       if (window.Proposals) {
         window.Proposals._openModalBusy = false;
@@ -83,12 +152,122 @@ function closeModal(id) {
     document.body.classList.remove('modal-open');
   }
 }
+
+function showModal(opts = {}) {
+  const id = String(opts.id || 'jurisDynamicModal');
+  let overlay = document.getElementById(id);
+  if (!overlay) {
+    overlay = document.createElement('div');
+    overlay.id = id;
+    overlay.className = 'modal-overlay';
+    overlay.innerHTML = `
+      <div class="modal">
+        <div class="modal-header">
+          <h3 class="jr-modal-title"></h3>
+          <button type="button" class="modal-close" aria-label="Fechar"></button>
+        </div>
+        <div class="modal-body"></div>
+        <div class="modal-footer"></div>
+      </div>
+    `;
+    document.body.appendChild(overlay);
+  }
+  overlay.classList.toggle('modal-stack-front', !!opts.stackFront);
+  overlay.dataset.closeOnBackdrop = opts.closeOnBackdrop === false ? '0' : '1';
+  overlay._onClose = typeof opts.onClose === 'function' ? opts.onClose : null;
+
+  const dialog = overlay.querySelector('.modal');
+  if (dialog) {
+    dialog.classList.remove('modal--sm', 'modal--lg', 'modal--xl');
+    if (opts.size === 'sm' || opts.size === 'lg' || opts.size === 'xl') {
+      dialog.classList.add(`modal--${opts.size}`);
+    }
+    dialog.style.maxWidth = opts.maxWidth ? String(opts.maxWidth) : '';
+  }
+
+  const titleEl = overlay.querySelector('.modal-header h3');
+  if (titleEl) titleEl.textContent = String(opts.title || '');
+
+  const bodyEl = overlay.querySelector('.modal-body');
+  if (bodyEl) {
+    bodyEl.innerHTML = '';
+    if (opts.body instanceof Node) bodyEl.appendChild(opts.body);
+    else if (opts.body != null) bodyEl.innerHTML = String(opts.body);
+  }
+
+  const footerEl = overlay.querySelector('.modal-footer');
+  if (footerEl) {
+    footerEl.innerHTML = '';
+    if (opts.footer instanceof Node) {
+      footerEl.style.display = '';
+      footerEl.appendChild(opts.footer);
+    } else if (opts.footer) {
+      footerEl.style.display = '';
+      footerEl.innerHTML = String(opts.footer);
+    } else {
+      footerEl.style.display = 'none';
+    }
+  }
+
+  openModal(id);
+  return overlay;
+}
+
+function confirmModal(opts = {}) {
+  return new Promise((resolve) => {
+    let settled = false;
+    const finish = (val) => {
+      if (settled) return;
+      settled = true;
+      resolve(val);
+    };
+    const bodyEl = document.createElement('p');
+    bodyEl.style.margin = '0';
+    bodyEl.style.lineHeight = '1.55';
+    bodyEl.textContent = String(opts.message || 'Deseja confirmar esta ação?');
+
+    const footerEl = document.createElement('div');
+    footerEl.style.display = 'flex';
+    footerEl.style.gap = '10px';
+
+    const cancelBtn = document.createElement('button');
+    cancelBtn.type = 'button';
+    cancelBtn.className = 'btn btn-outline';
+    cancelBtn.textContent = String(opts.cancelText || 'Cancelar');
+
+    const okBtn = document.createElement('button');
+    okBtn.type = 'button';
+    okBtn.className = opts.danger ? 'btn btn-danger' : 'btn btn-primary';
+    okBtn.textContent = String(opts.confirmText || 'Confirmar');
+
+    cancelBtn.addEventListener('click', () => {
+      finish(false);
+      closeModal('jurisConfirmModal');
+    });
+    okBtn.addEventListener('click', () => {
+      finish(true);
+      closeModal('jurisConfirmModal');
+    });
+    footerEl.appendChild(cancelBtn);
+    footerEl.appendChild(okBtn);
+
+    showModal({
+      id: 'jurisConfirmModal',
+      title: String(opts.title || 'Confirmação'),
+      body: bodyEl,
+      footer: footerEl,
+      size: 'sm',
+      stackFront: true,
+      onClose: () => finish(false),
+    });
+  });
+}
+
 /** Fecha overlays/loaders fantasma que bloqueiam cliques no painel. */
 function unlockUiOverlays() {
   try { clearTimeout(window.__soubluLoaderTimer); } catch (_) { /* noop */ }
   document.querySelectorAll('.modal-overlay').forEach((el) => {
-    el.classList.remove('open');
-    _resetOverlayInline(el);
+    closeModal(el);
   });
   document.documentElement.classList.remove('modal-open');
   document.body.classList.remove('modal-open');
@@ -116,6 +295,8 @@ function unlockUiOverlays() {
 }
 window.openModal = openModal;
 window.closeModal = closeModal;
+window.showModal = showModal;
+window.confirmModal = confirmModal;
 window.unlockUiOverlays = unlockUiOverlays;
 
 /** Normaliza texto para busca: minúsculas + sem acento (JOÃO ≡ joao ≡ João). */
@@ -147,11 +328,25 @@ function textMatchesSearch(haystack, query) {
 }
 window.foldSearchText = foldSearchText;
 window.textMatchesSearch = textMatchesSearch;
-document.addEventListener('click', e => {
-  if (e.target.classList.contains('modal-overlay')) closeModal(e.target.id);
+document.addEventListener('click', (e) => {
+  if (e.target.classList?.contains('modal-overlay') && e.target.dataset.closeOnBackdrop !== '0') {
+    closeModal(e.target);
+    return;
+  }
+  const closeBtn = e.target.closest?.('.modal-close');
+  if (closeBtn && !closeBtn.getAttribute('onclick')) {
+    const ov = closeBtn.closest('.modal-overlay');
+    if (ov) closeModal(ov);
+  }
 });
 document.addEventListener('keydown', (e) => {
-  if (e.key === 'Escape') unlockUiOverlays();
+  if (e.key !== 'Escape') return;
+  const openModals = Array.from(document.querySelectorAll('.modal-overlay.open'));
+  if (openModals.length) {
+    closeModal(openModals[openModals.length - 1]);
+  } else {
+    unlockUiOverlays();
+  }
 });
 // Garante que a página nunca fica com overlay invisível engolindo cliques
 if (document.readyState === 'loading') {
@@ -1632,4 +1827,502 @@ body :is(#secManageProposals,#cdBoRoot) .credit-status-trigger,body #secManagePr
 @media(max-width:767px){body #secManageProposals .proposal-toolbar,body #cdBoRoot .cd-bo-toolbar{justify-content:flex-start!important;padding:12px!important;}body #secManageProposals .proposal-toolbar .search-bar,body #cdBoRoot .cd-bo-toolbar .search-bar{flex-basis:100%!important;max-width:none!important;}body :is(#secManageProposals,#cdBoRoot) .prop-date-filter__row{display:flex;flex-wrap:wrap;gap:12px;}body :is(#secManageProposals,#cdBoRoot) .prop-date-filter__field{flex:1 1 135px;min-width:0;}body :is(#secManageProposals,#cdBoRoot) .prop-date-filter__field input{width:100%;}body :is(#secManageProposals,#cdBoRoot) .prop-date-filter__actions{width:100%;display:flex;justify-content:flex-end;}}
 `;
   document.head.appendChild(style);
+})();
+
+/* ===== Skeleton Loader Helpers ===== */
+function skeletonHtml(preset = 'cards', count = 3) {
+  const n = Math.max(1, Math.min(12, Number(count) || 3));
+  if (preset === 'bento') {
+    return `
+      <div class="skeleton-bento" aria-busy="true" aria-label="Carregando conteúdo">
+        <div class="skeleton-bento-hero">
+          <div class="skeleton skeleton-line skeleton-line--sm skeleton-line--short"></div>
+          <div class="skeleton skeleton-title"></div>
+          <div class="skeleton skeleton-line skeleton-line--mid"></div>
+          <div class="skeleton-kpi-grid" style="margin-top:8px;">
+            <div class="skeleton-kpi"><div class="skeleton skeleton-line skeleton-line--lg skeleton-line--short"></div><div class="skeleton skeleton-line skeleton-line--sm skeleton-line--mid"></div></div>
+            <div class="skeleton-kpi"><div class="skeleton skeleton-line skeleton-line--lg skeleton-line--short"></div><div class="skeleton skeleton-line skeleton-line--sm skeleton-line--mid"></div></div>
+            <div class="skeleton-kpi"><div class="skeleton skeleton-line skeleton-line--lg skeleton-line--short"></div><div class="skeleton skeleton-line skeleton-line--sm skeleton-line--mid"></div></div>
+            <div class="skeleton-kpi"><div class="skeleton skeleton-line skeleton-line--lg skeleton-line--short"></div><div class="skeleton skeleton-line skeleton-line--sm skeleton-line--mid"></div></div>
+          </div>
+        </div>
+        <div class="skeleton-bento-grid">
+          <div class="skeleton-card">
+            <div class="skeleton skeleton-title"></div>
+            <div class="skeleton skeleton-line skeleton-line--mid"></div>
+            <div class="skeleton skeleton-line skeleton-line--full" style="height:120px;border-radius:16px;"></div>
+          </div>
+          <div class="skeleton-card">
+            <div class="skeleton skeleton-title"></div>
+            <div class="skeleton skeleton-note"></div>
+          </div>
+        </div>
+      </div>
+    `;
+  }
+  if (preset === 'kpis') {
+    const kn = Math.max(1, Math.min(12, Number(count) || 4));
+    return `<div class="skeleton-kpi-grid" aria-busy="true">${Array.from({ length: kn }, () => `
+      <div class="skeleton-kpi">
+        <div class="skeleton skeleton-avatar skeleton-avatar--sm"></div>
+        <div class="skeleton skeleton-line skeleton-line--short"></div>
+        <div class="skeleton skeleton-line skeleton-line--lg skeleton-line--mid"></div>
+      </div>
+    `).join('')}</div>`;
+  }
+  if (preset === 'table') {
+    const tn = Math.max(1, Math.min(12, Number(count) || 5));
+    return `<div class="skeleton-table" aria-busy="true">${Array.from({ length: tn }, () => `
+      <div class="skeleton-table-row">
+        <div class="skeleton skeleton-line skeleton-line--mid"></div>
+        <div class="skeleton skeleton-line skeleton-line--full"></div>
+        <div class="skeleton skeleton-pill"></div>
+        <div class="skeleton skeleton-line skeleton-line--short"></div>
+      </div>
+    `).join('')}</div>`;
+  }
+  if (preset === 'list') {
+    return `<div style="display:flex;flex-direction:column;gap:10px;" aria-busy="true">${Array.from({ length: n }, () => `
+      <div class="skeleton-card" style="flex-direction:row;align-items:center;padding:14px 18px;">
+        <div class="skeleton skeleton-avatar"></div>
+        <div style="flex:1;display:flex;flex-direction:column;gap:8px;">
+          <div class="skeleton skeleton-line skeleton-line--mid"></div>
+          <div class="skeleton skeleton-line skeleton-line--sm skeleton-line--short"></div>
+        </div>
+      </div>
+    `).join('')}</div>`;
+  }
+  if (preset === 'mural') {
+    return `<div class="mural-feed__list" aria-busy="true">${Array.from({ length: n }, () => `
+      <div class="skeleton-note" style="flex:1 1 240px;min-width:220px;"></div>
+    `).join('')}</div>`;
+  }
+  if (preset === 'profile') {
+    return `
+      <div class="skeleton-card" aria-busy="true">
+        <div style="display:flex;align-items:center;gap:14px;">
+          <div class="skeleton skeleton-avatar skeleton-avatar--lg"></div>
+          <div style="flex:1;display:flex;flex-direction:column;gap:8px;">
+            <div class="skeleton skeleton-title"></div>
+            <div class="skeleton skeleton-line skeleton-line--sm skeleton-line--short"></div>
+          </div>
+        </div>
+        <div class="skeleton skeleton-line skeleton-line--full"></div>
+        <div class="skeleton skeleton-line skeleton-line--mid"></div>
+        <div class="skeleton skeleton-line skeleton-line--full"></div>
+        <div class="skeleton skeleton-line skeleton-line--short"></div>
+      </div>
+    `;
+  }
+  return `<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:14px;" aria-busy="true">${Array.from({ length: n }, () => `
+    <div class="skeleton-card">
+      <div class="skeleton skeleton-title"></div>
+      <div class="skeleton skeleton-line skeleton-line--full"></div>
+      <div class="skeleton skeleton-line skeleton-line--mid"></div>
+      <div class="skeleton skeleton-btn"></div>
+    </div>
+  `).join('')}</div>`;
+}
+
+function renderSkeleton(target, preset = 'cards', count = 3) {
+  const el = typeof target === 'string' ? document.querySelector(target) : target;
+  if (!el) return null;
+  el.setAttribute('aria-busy', 'true');
+  el.innerHTML = skeletonHtml(preset, count);
+  return el;
+}
+
+function clearSkeleton(target) {
+  const el = typeof target === 'string' ? document.querySelector(target) : target;
+  if (!el) return;
+  el.removeAttribute('aria-busy');
+  if (el.querySelector(':scope > .skeleton-bento, :scope > .skeleton-kpi-grid, :scope > .skeleton-table, :scope > .skeleton-card, :scope > .skeleton-note')) {
+    el.innerHTML = '';
+  }
+}
+
+window.skeletonHtml = skeletonHtml;
+window.renderSkeleton = renderSkeleton;
+window.clearSkeleton = clearSkeleton;
+
+/* ===== Tooltip Manager (Juris) ===== */
+(function initJurisTooltip() {
+  let tipEl = null;
+  let activeTarget = null;
+
+  function ensureTip() {
+    if (!tipEl || !document.body.contains(tipEl)) {
+      tipEl = document.getElementById('jrTooltip');
+      if (!tipEl) {
+        tipEl = document.createElement('div');
+        tipEl.id = 'jrTooltip';
+        tipEl.setAttribute('role', 'tooltip');
+        tipEl.setAttribute('aria-hidden', 'true');
+        document.body.appendChild(tipEl);
+      }
+    }
+    return tipEl;
+  }
+
+  function resolveTarget(node) {
+    if (!(node instanceof Element)) return null;
+    const direct = node.closest('[data-tooltip], [title]');
+    if (direct) return direct;
+    const collapsedNav = node.closest('.sidebar.collapsed .nav-item');
+    if (collapsedNav) return collapsedNav;
+    return null;
+  }
+
+  function getTooltipText(el) {
+    if (!el) return '';
+    const nativeTitle = el.getAttribute('title');
+    if (nativeTitle) {
+      el.setAttribute('data-tooltip', nativeTitle);
+      if (!el.getAttribute('aria-label')) el.setAttribute('aria-label', nativeTitle);
+      el.removeAttribute('title');
+    }
+    const explicit = el.getAttribute('data-tooltip');
+    if (explicit) return explicit;
+    if (el.matches('.sidebar.collapsed .nav-item')) {
+      return el.querySelector('.nav-label')?.textContent?.trim() || '';
+    }
+    return '';
+  }
+
+  function positionTip(target, preferred) {
+    const tip = ensureTip();
+    const tr = target.getBoundingClientRect();
+    const gap = 10;
+    const pad = 8;
+    const vw = window.innerWidth;
+    const vh = window.innerHeight;
+
+    tip.style.left = '-9999px';
+    tip.style.top = '-9999px';
+    const br = tip.getBoundingClientRect();
+
+    let pos = preferred || (target.matches('.sidebar.collapsed .nav-item') ? 'right' : 'top');
+    if (pos === 'top' && tr.top - br.height - gap < pad) pos = 'bottom';
+    else if (pos === 'bottom' && tr.bottom + br.height + gap > vh - pad) pos = 'top';
+    else if (pos === 'left' && tr.left - br.width - gap < pad) pos = 'right';
+    else if (pos === 'right' && tr.right + br.width + gap > vw - pad) pos = 'left';
+
+    let top = 0;
+    let left = 0;
+    if (pos === 'bottom') {
+      top = tr.bottom + gap;
+      left = tr.left + (tr.width - br.width) / 2;
+    } else if (pos === 'left') {
+      top = tr.top + (tr.height - br.height) / 2;
+      left = tr.left - br.width - gap;
+    } else if (pos === 'right') {
+      top = tr.top + (tr.height - br.height) / 2;
+      left = tr.right + gap;
+    } else {
+      pos = 'top';
+      top = tr.top - br.height - gap;
+      left = tr.left + (tr.width - br.width) / 2;
+    }
+
+    left = Math.max(pad, Math.min(left, vw - br.width - pad));
+    top = Math.max(pad, Math.min(top, vh - br.height - pad));
+
+    tip.dataset.pos = pos;
+    tip.style.left = `${Math.round(left)}px`;
+    tip.style.top = `${Math.round(top)}px`;
+  }
+
+  function show(target, textOverride, preferredPos) {
+    if (!target || !document.body) return;
+    const txt = textOverride != null ? String(textOverride).trim() : getTooltipText(target);
+    if (!txt) {
+      hide();
+      return;
+    }
+    const tip = ensureTip();
+    activeTarget = target;
+    tip.textContent = txt;
+    positionTip(target, preferredPos || target.getAttribute('data-tooltip-pos'));
+    tip.setAttribute('aria-hidden', 'false');
+    tip.classList.add('is-visible');
+  }
+
+  function hide() {
+    activeTarget = null;
+    if (!tipEl) return;
+    tipEl.classList.remove('is-visible');
+    tipEl.setAttribute('aria-hidden', 'true');
+  }
+
+  function bind() {
+    document.addEventListener('mouseover', (e) => {
+      const target = resolveTarget(e.target);
+      if (!target) return;
+      if (target === activeTarget) return;
+      show(target);
+    });
+    document.addEventListener('mouseout', (e) => {
+      if (!activeTarget) return;
+      const related = e.relatedTarget;
+      if (related instanceof Node && activeTarget.contains(related)) return;
+      hide();
+    });
+    document.addEventListener('focusin', (e) => {
+      const target = resolveTarget(e.target);
+      if (target) show(target);
+    });
+    document.addEventListener('focusout', () => hide());
+    document.addEventListener('pointerdown', hide, { passive: true });
+    window.addEventListener('scroll', hide, { capture: true, passive: true });
+    window.addEventListener('resize', hide, { passive: true });
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape') hide();
+    });
+  }
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', bind, { once: true });
+  } else {
+    bind();
+  }
+
+  window.JurisTooltip = { show, hide };
+})();
+
+
+/* ===== Theme Switcher (Claro / Escuro / Clean) ===== */
+(function initJurisTheme() {
+  const KEY = 'soublu_ui_theme';
+  const VALID = ['light', 'dark', 'clean'];
+  const LABELS = {
+    light: 'Claro',
+    dark: 'Escuro',
+    clean: 'Clean',
+  };
+  const ICONS = {
+    light: '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><line x1="12" y1="2" x2="12" y2="4"/><line x1="12" y1="20" x2="12" y2="22"/><line x1="4.93" y1="4.93" x2="6.34" y2="6.34"/><line x1="17.66" y1="17.66" x2="19.07" y2="19.07"/><line x1="2" y1="12" x2="4" y2="12"/><line x1="20" y1="12" x2="22" y2="12"/><line x1="6.34" y1="17.66" x2="4.93" y2="19.07"/><line x1="19.07" y1="4.93" x2="17.66" y2="6.34"/></svg>',
+    dark: '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>',
+    clean: '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l1.9 4.7L18.5 9.5l-4.6 1.8L12 16l-1.9-4.7L5.5 9.5l4.6-1.8L12 3z"/><path d="M19 15l.9 2.1L22 18l-2.1.9L19 21l-.9-2.1L16 18l2.1-.9L19 15z"/></svg>',
+  };
+
+  let _animTimer = null;
+  let _transTimer = null;
+
+  function readSaved() {
+    try {
+      const saved = localStorage.getItem(KEY);
+      if (VALID.includes(saved)) return saved;
+    } catch (_) { /* noop */ }
+    return 'light';
+  }
+
+  function nextOf(theme) {
+    const idx = VALID.indexOf(theme);
+    return VALID[(idx + 1) % VALID.length];
+  }
+
+  function updateButton(theme, animate) {
+    const btn = document.getElementById('jurisThemeSwitcher');
+    if (!btn) return;
+    const nextMode = nextOf(theme);
+    const tip = `Tema: ${LABELS[theme]} (clique para ${LABELS[nextMode]})`;
+    btn.dataset.themeMode = theme;
+    btn.setAttribute('aria-label', tip);
+    btn.setAttribute('data-tooltip', tip);
+
+    const iconEl = btn.querySelector('.theme-toggle-btn__icon');
+    if (iconEl) iconEl.innerHTML = ICONS[theme];
+
+    if (animate) {
+      clearTimeout(_animTimer);
+      btn.classList.remove('is-animating');
+      void btn.offsetWidth;
+      btn.classList.add('is-animating');
+      _animTimer = setTimeout(() => btn.classList.remove('is-animating'), 440);
+    }
+
+    if (btn.matches(':hover') && window.JurisTooltip && typeof window.JurisTooltip.show === 'function') {
+      window.JurisTooltip.show(btn, tip);
+    }
+  }
+
+  function applyTheme(theme, { notify = false, persist = true, animate = false } = {}) {
+    const next = VALID.includes(theme) ? theme : 'light';
+    if (animate) {
+      clearTimeout(_transTimer);
+      document.documentElement.classList.add('theme-transitioning');
+      _transTimer = setTimeout(() => document.documentElement.classList.remove('theme-transitioning'), 280);
+    }
+    document.documentElement.setAttribute('data-theme', next);
+    if (persist) {
+      try { localStorage.setItem(KEY, next); } catch (_) { /* noop */ }
+    }
+    updateButton(next, animate);
+    if (notify && typeof window.showToast === 'function') {
+      window.showToast(`Tema ${LABELS[next]} ativado`, 'info', 2000);
+    }
+    return next;
+  }
+
+  // Aplica imediatamente para evitar flash antes do DOMContentLoaded
+  applyTheme(readSaved(), { notify: false, persist: false, animate: false });
+
+  function mountSwitcher() {
+    if (document.getElementById('jurisThemeSwitcher')) {
+      updateButton(readSaved(), false);
+      return;
+    }
+    const topbar = document.querySelector('.topbar');
+    if (!topbar) return;
+    let host = topbar.querySelector('.topbar-actions, .topbar-right');
+    if (!host) {
+      host = document.createElement('div');
+      host.className = 'topbar-actions';
+      topbar.appendChild(host);
+    }
+
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.id = 'jurisThemeSwitcher';
+    btn.className = 'theme-toggle-btn';
+    btn.innerHTML = '<span class="theme-toggle-btn__icon" aria-hidden="true"></span>';
+    btn.addEventListener('click', () => {
+      const cur = window.JurisTheme.get();
+      applyTheme(nextOf(cur), { notify: true, persist: true, animate: true });
+    });
+
+    host.insertBefore(btn, host.firstChild);
+    updateButton(readSaved(), false);
+  }
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', mountSwitcher, { once: true });
+  } else {
+    mountSwitcher();
+  }
+
+  window.addEventListener('storage', (e) => {
+    if (e.key === KEY && VALID.includes(e.newValue)) {
+      applyTheme(e.newValue, { notify: false, persist: false, animate: true });
+    }
+  });
+
+  window.JurisTheme = {
+    get: () => document.documentElement.getAttribute('data-theme') || readSaved(),
+    set: (mode) => applyTheme(mode, { notify: true, persist: true, animate: true }),
+    cycle: () => {
+      const cur = window.JurisTheme.get();
+      return applyTheme(nextOf(cur), { notify: true, persist: true, animate: true });
+    },
+  };
+})();
+
+
+/* ===== Sidebar Animated Scroll FX (sem scrollbar nativo + inércia fluida) ===== */
+(function initSidebarScrollFx() {
+  function attach() {
+    const sidebar = document.querySelector('.sidebar');
+    const nav = sidebar?.querySelector('.sidebar-nav');
+    if (!sidebar || !nav || sidebar.dataset.scrollFxBound) return;
+    sidebar.dataset.scrollFxBound = '1';
+
+    const rail = document.createElement('div');
+    rail.className = 'sidebar-scroll-rail';
+    rail.setAttribute('aria-hidden', 'true');
+    const thumb = document.createElement('div');
+    thumb.className = 'sidebar-scroll-thumb';
+    rail.appendChild(thumb);
+    sidebar.appendChild(rail);
+
+    const hint = document.createElement('button');
+    hint.type = 'button';
+    hint.className = 'sidebar-scroll-hint';
+    hint.setAttribute('aria-label', 'Rolar menu para baixo');
+    hint.setAttribute('data-tooltip', 'Mais itens abaixo');
+    hint.setAttribute('data-tooltip-pos', 'right');
+    hint.innerHTML = '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg>';
+    sidebar.appendChild(hint);
+
+    let scrollHideTimer = null;
+    let targetTop = nav.scrollTop;
+    let rafId = null;
+
+    function maxScrollOf() {
+      return Math.max(0, nav.scrollHeight - nav.clientHeight);
+    }
+
+    function sync(showRail) {
+      const sh = nav.scrollHeight;
+      const ch = nav.clientHeight;
+      const st = nav.scrollTop;
+      const maxScroll = Math.max(0, sh - ch);
+      const canScroll = maxScroll > 6;
+
+      nav.classList.toggle('has-scroll-top', canScroll && st > 8);
+      nav.classList.toggle('has-scroll-bottom', canScroll && st < maxScroll - 8);
+      hint.classList.toggle('is-visible', canScroll && st < maxScroll - 14);
+
+      if (canScroll) {
+        const railH = rail.clientHeight || Math.max(120, ch - 24);
+        const thumbH = Math.max(24, Math.min(42, (ch / sh) * railH * 0.28));
+        const ratio = maxScroll > 0 ? st / maxScroll : 0;
+        const y = Math.round(ratio * (railH - thumbH));
+        thumb.style.height = `${Math.round(thumbH)}px`;
+        thumb.style.transform = `translate3d(0, ${y}px, 0)`;
+      }
+
+      if (showRail && canScroll) {
+        sidebar.classList.add('is-nav-scrolling');
+        clearTimeout(scrollHideTimer);
+        scrollHideTimer = setTimeout(() => {
+          sidebar.classList.remove('is-nav-scrolling');
+        }, 700);
+      }
+    }
+
+    function stepSmoothScroll() {
+      const maxScroll = maxScrollOf();
+      targetTop = Math.max(0, Math.min(maxScroll, targetTop));
+      const diff = targetTop - nav.scrollTop;
+      if (Math.abs(diff) < 0.5) {
+        nav.scrollTop = targetTop;
+        rafId = null;
+        sync(true);
+        return;
+      }
+      nav.scrollTop += diff * 0.16;
+      sync(true);
+      rafId = requestAnimationFrame(stepSmoothScroll);
+    }
+
+    function glideBy(delta) {
+      if (!rafId) targetTop = nav.scrollTop;
+      targetTop = Math.max(0, Math.min(maxScrollOf(), targetTop + delta));
+      if (!rafId) rafId = requestAnimationFrame(stepSmoothScroll);
+    }
+
+    nav.addEventListener('wheel', (e) => {
+      if (maxScrollOf() <= 6) return;
+      e.preventDefault();
+      const delta = e.deltaMode === 1 ? e.deltaY * 28 : e.deltaY * 0.85;
+      glideBy(delta);
+    }, { passive: false });
+
+    hint.addEventListener('click', () => glideBy(160));
+    nav.addEventListener('scroll', () => {
+      if (!rafId) targetTop = nav.scrollTop;
+      sync(true);
+    }, { passive: true });
+    window.addEventListener('resize', () => sync(false), { passive: true });
+    const mo = new MutationObserver(() => requestAnimationFrame(() => sync(false)));
+    mo.observe(nav, { childList: true, subtree: true, attributes: true, attributeFilter: ['style', 'class'] });
+    requestAnimationFrame(() => sync(false));
+    setTimeout(() => sync(false), 350);
+  }
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', attach, { once: true });
+  } else {
+    attach();
+  }
 })();

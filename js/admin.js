@@ -85,7 +85,6 @@ async function ensureSectionScripts(sec) {
     secStore: ['../js/store-shop.js'],
     secProducts: ['../js/store-shop.js'],
     secOrders: ['../js/store-shop.js'],
-    secMeetings: ['../js/meetings.js?v=meet-all1'],
     secSimulacao: ['../js/simulacao.js'],
     secTimIndicacao: ['../js/tim.js'],
     secTimEsteira: ['../js/tim.js'],
@@ -558,7 +557,7 @@ function _applyAdminNavVisibility(cfg) {
     el.style.display = cfg.canSupervisorPanel ? '' : 'none';
   });
   document.querySelectorAll('.meetings-nav').forEach(el => {
-    el.style.display = (cfg._inPartnerOrg || cfg.canMeetings === false) ? 'none' : '';
+    el.style.display = 'none';
   });
   document.querySelectorAll('.rh-financial-only').forEach(el => {
     el.style.display = (cfg.canCadFunc && !employeesManagedInRhHub()) ? '' : 'none';
@@ -787,61 +786,13 @@ function _applyAdminNavVisibility(cfg) {
 
   /* ── MONITORIA DE ATENDIMENTO (Administrativo) ── */
   (function _injectMonitoriaNav() {
-    const canMon = cfg.canMonitoriaAtendimento;
     document.getElementById('navMonitoramentoHub')?.remove();
-    let btn = document.getElementById('navMonitoriaAtendimento');
-    if (!btn) {
-      btn = document.createElement('button');
-      btn.id = 'navMonitoriaAtendimento';
-      btn.type = 'button';
-      btn.className = 'nav-item monitoria-atendimento-nav';
-      btn.innerHTML = `<span class="nav-icon"><svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg></span><span class="nav-label">Monitoria</span>`;
-      btn.onclick = () => {
-        const href = typeof Auth !== 'undefined' && Auth.monitoriaAtendimentoPageHrefFresh
-          ? Auth.monitoriaAtendimentoPageHrefFresh()
-          : (typeof Auth !== 'undefined' && Auth.monitoriaAtendimentoPageHref
-            ? Auth.monitoriaAtendimentoPageHref()
-            : 'pages/monitoria-atendimento.html');
-        _navigateToHub(href);
-      };
-      const sidebarNav = document.querySelector('.sidebar-nav');
-      const refBtn = document.getElementById('navRHManager') || document.getElementById('navFinanceiroHub');
-      if (refBtn && refBtn.nextSibling && sidebarNav) {
-        sidebarNav.insertBefore(btn, refBtn.nextSibling);
-      } else if (sidebarNav) {
-        sidebarNav.appendChild(btn);
-      }
-    }
-    btn.style.display = canMon ? '' : 'none';
+    document.getElementById('navMonitoriaAtendimento')?.remove();
   })();
 
-  /* ── JURÍDICO (hub rh-manager — contestação, punição, demissão, chamados) ── */
+  /* ── JURÍDICO (removido) ── */
   (function _injectJuridicoHubNav() {
-    const canJur = cfg.canJuridicoHub;
-    let btn = document.getElementById('navJuridicoHub');
-    if (!btn) {
-      btn = document.createElement('button');
-      btn.id = 'navJuridicoHub';
-      btn.type = 'button';
-      btn.className = 'nav-item';
-      btn.innerHTML = `<span class="nav-icon"><svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v18"/><path d="M5 10h14"/><path d="M5 14h14"/></svg></span><span class="nav-label">Jurídico</span>`;
-      btn.onclick = () => {
-        const href = typeof Auth !== 'undefined' && Auth.juridicoManagerPageHrefFresh
-          ? Auth.juridicoManagerPageHrefFresh()
-          : (typeof Auth !== 'undefined' && Auth.juridicoManagerPageHref
-            ? Auth.juridicoManagerPageHref()
-            : 'pages/rh-manager.html');
-        _navigateToHub(href);
-      };
-      const sidebarNav = document.querySelector('.sidebar-nav');
-      const refBtn = document.getElementById('navMonitoriaAtendimento') || document.getElementById('navRHManager');
-      if (refBtn && refBtn.nextSibling && sidebarNav) {
-        sidebarNav.insertBefore(btn, refBtn.nextSibling);
-      } else if (sidebarNav) {
-        sidebarNav.appendChild(btn);
-      }
-    }
-    btn.style.display = canJur ? '' : 'none';
+    document.getElementById('navJuridicoHub')?.remove();
   })();
 
   if (window.Tim && typeof Tim.applyNavVisibility === 'function') Tim.applyNavVisibility(cfg);
@@ -1501,10 +1452,8 @@ document.addEventListener('DOMContentLoaded', async () => {
         || ['vendedor', 'backoffice', 'operacional', 'sup_backoffice'].includes(s.role)));
     const canFinanceiroHub = p.canFinanceiroHub !== undefined ? !!p.canFinanceiroHub
       : (!_inPartnerOrg && (IS_MASTER || IS_FUNDA || IS_FINANCIAL || IS_DESENVOLVEDOR));
-    const canMonitoriaAtendimento = p.canMonitoriaAtendimento !== undefined ? !!p.canMonitoriaAtendimento
-      : (!_inPartnerOrg && typeof Auth.canAccessMonitoriaAtendimento === 'function' && Auth.canAccessMonitoriaAtendimento());
-    const canJuridicoHub = p.canJuridicoHub !== undefined ? !!p.canJuridicoHub
-      : (!_inPartnerOrg && typeof Auth.canAccessJuridicoHub === 'function' && Auth.canAccessJuridicoHub());
+    const canMonitoriaAtendimento = false;
+    const canJuridicoHub = false;
     const canWhatsApp = p.canWhatsApp !== undefined ? !!p.canWhatsApp : (
       _inPartnerOrg ? partnerOrgCan('chat_whatsapp') : true
     );
@@ -1514,7 +1463,7 @@ document.addEventListener('DOMContentLoaded', async () => {
       canPartnerDashboard, canTeamBillingChart, canLeadsManager, canTreinamentos, canTimIndicacao, canTimEsteira,
       canContestacao, canFiscalParceiro, canMarketplaceBlu, canFornecedorFinanceiro, canContaCorrente,
       canFinanceiroHub, canMonitoriaAtendimento, canJuridicoHub, canWhatsApp,
-      canMeetings: !_inPartnerOrg,
+      canMeetings: false,
     };
     if (IS_PORTARIA) {
       Object.assign(_adminNavCfg, {
@@ -1538,14 +1487,14 @@ document.addEventListener('DOMContentLoaded', async () => {
       PainelSonhos.applyAdminNav(s.role);
     }
     if (!_explicitLanding) {
-      if (canMasterPanel || canPartnerDashboard) {
-        landingSection = 'secDashboard';
-      } else if (window.PainelSonhos && PainelSonhos.shouldLandOnInicio(s.role, {
+      if (window.PainelSonhos && PainelSonhos.shouldLandOnInicio(s.role, {
         partnerOrg: !!PARTNER_ROOT_ID,
         partnerLanding: !!PARTNER_ROOT_ID,
         canMasterPanel,
         canPartnerDashboard,
       })) {
+        landingSection = 'secInicio';
+      } else {
         landingSection = 'secInicio';
       }
     }
@@ -1560,18 +1509,6 @@ document.addEventListener('DOMContentLoaded', async () => {
     if (employeesManagedInRhHub() && landingSection === 'secEmployees') {
       goToRhFuncionarios();
       return;
-    }
-
-    if (IS_JURIDICO && !window.SOUBLU_SKIP_JURIDICO_REDIRECT) {
-      const hash = String(window.location.hash || '').replace(/^#/, '');
-      const stayOnAdmin = ['secContestacao', 'secManageTickets', 'secMeetings', 'secMyProfile'];
-      if (!hash || !stayOnAdmin.includes(hash)) {
-        const jurHref = typeof Auth !== 'undefined' && Auth.juridicoManagerPageHrefFresh
-          ? Auth.juridicoManagerPageHrefFresh()
-          : 'pages/rh-manager.html';
-        window.location.replace(jurHref);
-        return;
-      }
     }
 
     /* Financeiro mantém Painel Master no admin (hub Financeiro via nav). Sem redirect forçado. */
@@ -1589,7 +1526,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     if (window.RouletteUI) RouletteUI.ensureRouletteDOM();
 
     if (canMasterPanel) {
-      landingSection = 'secDashboard';
+      if (!_explicitLanding) landingSection = 'secInicio';
       _bootShowLanding(landingSection);
       const criticalTasks = [
         _bootRace(renderDashboard(), 45000, 'Dashboard'),
@@ -1599,7 +1536,6 @@ document.addEventListener('DOMContentLoaded', async () => {
       const deferredTasks = [
         renderTeamBillingChart(),
         renderMasterPanel(),
-        typeof renderMeetingsAdmin === 'function' ? renderMeetingsAdmin() : Promise.resolve(),
         renderBalanceHistory(),
         populateBalanceSelect(),
         renderProductsTable(),
@@ -1610,31 +1546,19 @@ document.addEventListener('DOMContentLoaded', async () => {
       await _bootSettle(criticalTasks, 50000);
       void _bootSettle(deferredTasks, 45000);
       try { updatePendingBadge(); } catch (_) { /* noop */ }
-      try { if (typeof updateMeetingsBadge === 'function') updateMeetingsBadge(); } catch (_) { /* noop */ }
       if (canSaques) { try { updateWithdrawalsBadge(); } catch (_) { /* noop */ } }
       _startAdminLiveRefresh();
 
     } else if (IS_PARCEIRO || IS_PARTNER_STAFF) {
       const _staffRole = s.role;
       const _canPropPartner = partnerOrgCan('visualizar_propostas') || partnerOrgCan('cadastrar_proposta');
-      if (IS_PARCEIRO) {
-        landingSection = _canPropPartner ? 'secManageProposals'
-          : (canManagePartnerTeam() ? 'secEmployees' : (canChamados ? 'secManageTickets' : 'secMyProfile'));
-      } else if (_canPropPartner) {
-        landingSection = 'secManageProposals';
-      } else if (canChamados) {
-        landingSection = 'secManageTickets';
-      } else if (CAN_EMPLOYEES_PANEL) {
-        landingSection = 'secEmployees';
-      } else {
-        landingSection = 'secMyProfile';
-      }
+      if (!_explicitLanding) landingSection = 'secInicio';
       const bootTasks = [];
       if (CAN_EMPLOYEES_PANEL) bootTasks.push(renderEmployeesTable());
       if (landingSection === 'secDashboard') {
         bootTasks.push(renderDashboard().catch(e => console.warn('[dashboard boot]', e)));
       }
-      if (landingSection === 'secManageProposals' && window.Proposals) {
+      if ((_canPropPartner || landingSection === 'secManageProposals') && window.Proposals) {
         bootTasks.push(Proposals.renderAdminList().catch(e => console.warn('[proposals boot]', e)));
       }
       if (landingSection === 'secManageTickets' && window.Tickets) {
@@ -1643,10 +1567,10 @@ document.addEventListener('DOMContentLoaded', async () => {
       await _bootSettle(bootTasks);
 
     } else if (IS_SUPERVISOR || IS_OUVIDORIA) {
-      landingSection = (IS_SUPERVISOR && !IS_SUP_BACKOFFICE) || (IS_SUP_BACKOFFICE && canProposta) ? 'secManageProposals' : 'secMeetings';
-      const bootTasks = [typeof renderMeetingsAdmin === 'function' ? renderMeetingsAdmin() : Promise.resolve()];
+      if (!_explicitLanding) landingSection = 'secInicio';
+      const bootTasks = [];
       if (CAN_EMPLOYEES_PANEL) bootTasks.unshift(renderEmployeesTable());
-      if (landingSection === 'secManageProposals' && window.Proposals) {
+      if ((canProposta || landingSection === 'secManageProposals') && window.Proposals) {
         bootTasks.push(Proposals.renderAdminList().catch(e => console.warn('[proposals boot]', e)));
       }
       if (canTeamBillingChart) {
@@ -1657,20 +1581,17 @@ document.addEventListener('DOMContentLoaded', async () => {
         bootTasks.push(renderAdminRanking().catch(e => console.warn('[ranking boot]', e)));
       }
       await _bootSettle(bootTasks);
-      try { if (typeof updateMeetingsBadge === 'function') updateMeetingsBadge(); } catch (_) { /* noop */ }
 
     } else if (IS_BACKOFFICE) {
-      landingSection = 'secManageProposals';
+      if (!_explicitLanding) landingSection = 'secInicio';
       if (window.Proposals) await Proposals.renderAdminList().catch(e => console.warn('[proposals boot]', e));
-      try { if (typeof updateMeetingsBadge === 'function') updateMeetingsBadge(); } catch (_) { /* noop */ }
 
     } else if (IS_OPERACIONAL) {
-      landingSection = 'secManageProposals';
+      if (!_explicitLanding) landingSection = 'secInicio';
       if (window.Proposals) await Proposals.renderAdminList().catch(e => console.warn('[proposals boot]', e));
-      try { if (typeof updateMeetingsBadge === 'function') updateMeetingsBadge(); } catch (_) { /* noop */ }
 
     } else if (IS_VENDEDOR_ADM) {
-      landingSection = 'secManageProposals';
+      if (!_explicitLanding) landingSection = 'secInicio';
       await _bootSettle([renderEmployeesTable(), window.Proposals ? Proposals.renderAdminList() : Promise.resolve()]);
 
     } else if (IS_PORTARIA) {
@@ -1680,7 +1601,7 @@ document.addEventListener('DOMContentLoaded', async () => {
       ]);
 
     } else {
-      landingSection = employeesManagedInRhHub() ? 'secDashboard' : 'secEmployees';
+      if (!_explicitLanding) landingSection = 'secInicio';
       _bootShowLanding(landingSection);
       const _tailTasks = [employeesManagedInRhHub() ? Promise.resolve() : renderEmployeesTable()];
       if (landingSection === 'secDashboard') _tailTasks.push(renderDashboard().catch(e => console.warn('[dashboard boot]', e)));
@@ -1776,7 +1697,6 @@ document.addEventListener('DOMContentLoaded', async () => {
         if (sec==='secPartnerOps') { if (window.PartnerOps) await PartnerOps.renderPanel(); }
         if (sec==='secSimulacao') { if (window.SimulacaoTroco) SimulacaoTroco.init(); }
         if (sec==='secManageTickets')   { if(window.Tickets) await Tickets.renderAdminList(); }
-        if (sec==='secMeetings')       { if (typeof renderMeetingsAdmin === 'function') await renderMeetingsAdmin(); }
         if (sec==='secStore')          { if (typeof renderAdminPrizeStore === 'function') await renderAdminPrizeStore(); }
         if (sec==='secRoleta' && window.RouletteUI) await RouletteUI.renderRoulettePage();
         if (sec==='secTimIndicacao' && window.Tim) await Tim.renderIndicacao();
@@ -1919,12 +1839,7 @@ document.addEventListener('DOMContentLoaded', async () => {
           ? (_cfg.canPartnerDashboard ? 'secDashboard' : (_cfg.canProposta ? 'secManageProposals' : 'secMyProfile'))
           : 'secInicio';
       }
-      if (!_explicitLanding && window.PainelSonhos && PainelSonhos.shouldLandOnInicio(_sess?.role, {
-        partnerOrg: !!PARTNER_ROOT_ID,
-        partnerLanding: !!PARTNER_ROOT_ID,
-        canMasterPanel: !!window.__ADMIN_NAV_CFG__?.canMasterPanel,
-        canPartnerDashboard: !!window.__ADMIN_NAV_CFG__?.canPartnerDashboard,
-      })) {
+      if (!_explicitLanding) {
         landingSection = 'secInicio';
       }
       if (landingSection === 'secContestacao' && window.Contestacao) {
@@ -3070,7 +2985,6 @@ function _startAdminLiveRefresh() {
     pollBusy = true;
     try {
     const jobs = [];
-    jobs.push(typeof updateMeetingsBadge === 'function' ? updateMeetingsBadge() : Promise.resolve());
     if (window.Trainings && typeof window.Trainings.updateBadge === 'function') {
       jobs.push(window.Trainings.updateBadge());
     }
