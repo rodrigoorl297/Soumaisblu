@@ -1,4 +1,7 @@
 # SOU+BLU
+
+> **Documentação completa do projeto:** [guia principal e capítulos técnicos](docs/PROJETO.md), revisados em 03/12/2026. Incluem instalação, módulos, banco, APIs, segurança, testes e publicação. Para limites do legado e diferenças do README histórico, consulte o guia.
+
 CRM e painel operacional da **SOU+BLU** (consignado / crédito): leads, propostas, esteiras, simulação, WhatsApp, financeiro, RH e clube de benefícios.
 **Produção:** [www.soumaisblu.com.br](https://www.soumaisblu.com.br)  
 **Repositório:** [rodrigoorl297/Soumaisblu](https://github.com/rodrigoorl297/Soumaisblu)
