@@ -4730,6 +4730,17 @@ delete parsed[k];
     return this._isSupervisorOrAbove(role);
   },
 
+  _keepsCreditPersonalGross: function(proposal) {
+    if (!this._isGestaoCreditoProposal(proposal)) return false;
+    let payload = proposal.creditoEsteira || proposal.credito_esteira;
+    if (typeof payload === 'string') {
+      try { payload = JSON.parse(payload); } catch (_) { payload = null; }
+    }
+    const product = String(payload?.produto || proposal.product || proposal.produto || '')
+      .normalize('NFD').replace(/[\u0300-\u036f]/g, '').trim().toUpperCase();
+    return product === 'CREDITO PESSOAL' || product === 'CP';
+  },
+
   /**
    * _applyTabelaToProposal — aplica tabela e recalcula valorFinal/desconto.
    * Evita proposta “PAGO” com comissão no valor bruto quando a tabela está vazia/errada.
@@ -4737,8 +4748,8 @@ delete parsed[k];
   _applyTabelaToProposal: function(proposal, tabelaCode) {
     if (!proposal) return;
     const code = String(tabelaCode || '').trim();
-    if (!code) {
-      proposal.tabela = '';
+    if (!code || this._keepsCreditPersonalGross(proposal)) {
+      proposal.tabela = code;
       proposal.valorFinal = Number(proposal.valor) || 0;
       proposal.desconto = 0;
       return;
@@ -5534,6 +5545,14 @@ delete parsed[k];
     const fmtR = v => 'R$ ' + parseFloat(v || 0).toLocaleString('pt-BR', { minimumFractionDigits: 2 });
     const parsed = this._readManageValorInput();
     const bruto = (!isNaN(parsed) && parsed >= 0) ? parsed : 0;
+    const context = this._adminEditCache[document.getElementById('managePropId')?.value];
+    if (this._keepsCreditPersonalGross(context)) {
+      const calc = document.getElementById('managePropValorFinalCalc');
+      const info = document.getElementById('managePropTabelaInfo');
+      if (calc) calc.value = !isNaN(parsed) && parsed >= 0 ? fmtR(bruto) : '';
+      if (info) info.textContent = 'Crédito Pessoal: o valor final acompanha o valor da proposta.';
+      return;
+    }
     const tabela = document.getElementById('managePropTabela')?.value || '';
     const pct    = tabela ? (this._tabelaPct[tabela] ?? 1) : null;
     const finalV = pct !== null ? parseFloat((bruto * pct).toFixed(2)) : null;
