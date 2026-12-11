@@ -137,7 +137,8 @@ document.addEventListener('DOMContentLoaded', async () => {
       if (window.__SOUBLU_LOGIN_SUBMITTED__) return;
       if (!user || user.active === false || user.active === 0) { Auth._clear(); return; }
       Auth._writeSession(Auth._sessionFromUser(user, session.loginAt));
-      window.location.replace(Auth.defaultAppHref());
+      if (typeof Auth.go === 'function') Auth.go(Auth.defaultAppHref());
+      else window.location.href = Auth.defaultAppHref();
     } finally { clearTimeout(timer); }
   } catch (error) {
     console.warn('[Login] Validação inicial indisponível; formulário continua disponível.');
@@ -212,9 +213,11 @@ function setupLoginForm() {
 
       } else {
 
-        _dbgLogin('login.js:submit-ok', 'auth login ok', { role: r.user?.role, target: Auth.defaultAppHref() }, 'login-auth');
+        const dest = Auth.defaultAppHref();
+        _dbgLogin('login.js:submit-ok', 'auth login ok', { role: r.user?.role, target: dest }, 'login-auth');
 
-        window.location.replace(Auth.defaultAppHref());
+        if (typeof Auth.go === 'function') Auth.go(dest);
+        else window.location.href = dest;
 
         return; 
 

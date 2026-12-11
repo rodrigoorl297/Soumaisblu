@@ -669,14 +669,22 @@ option.cc-opt-inactive { color: #b45309; }
       const box = document.getElementById('ccGestaoExtrato');
       if (!box || !this.gestaoStmt) return;
       const stmt = this.gestaoStmt;
-      const lines = stmt.lines || [];
+      let lines = stmt.lines || [];
+      const ft = this.gestaoFilter || 'all';
+      if (ft === 'in') {
+        lines = lines.filter(ln => ln.type === 'credit' || isAdiantamentoLine(ln));
+      } else if (ft === 'out') {
+        lines = lines.filter(ln => ln.type === 'debit' && ln.kind !== 'withdrawal' && !isAdiantamentoLine(ln));
+      } else if (ft === 'pix') {
+        lines = lines.filter(ln => ln.kind === 'withdrawal');
+      }
       box.classList.toggle('select-mode', !!this.selectMode);
+      const toolsEl = document.getElementById('ccGestaoExtratoTools');
+      if (toolsEl) toolsEl.classList.toggle('select-mode', !!this.selectMode);
       const countEl = document.getElementById('ccGestaoExtratoCount');
       if (countEl) {
         const n = this.selectMode ? this.selectedIds.size : lines.length;
-        countEl.textContent = this.selectMode
-          ? `${n} selecionado${n === 1 ? '' : 's'}`
-          : `${lines.length} lançamento${lines.length === 1 ? '' : 's'}`;
+        countEl.textContent = String(n);
       }
       const delBtn = document.getElementById('ccGestaoDelBtn');
       if (delBtn) delBtn.disabled = !this.selectedIds.size;
@@ -817,39 +825,140 @@ option.cc-opt-inactive { color: #b45309; }
         ? this.gestaoUserId
         : (employees[0]?.id || '');
       this.gestaoUserId = selId;
-
-      const movBtns = [];
-      if (canMovementKind('credito_proposta')) {
-        movBtns.push(`<button type="button" class="btn btn-success btn-sm" onclick="ContaCorrente.openMovement('credito_proposta')">Crédito</button>`);
-      }
-      if (canMovementKind('debito_proposta')) {
-        movBtns.push(`<button type="button" class="btn btn-ghost btn-sm" onclick="ContaCorrente.openMovement('debito_proposta')">Débito</button>`);
-      }
+      this._gestaoEmployees = employees;
+      const selUser = employees.find((e) => e.id === selId) || employees[0];
+      const selName = selUser ? (typeof fixMojibake === 'function' ? fixMojibake(selUser.name) : selUser.name) : 'Selecionar';
+      const selRole = selUser?.role || '—';
+      const selOn = selUser ? isCcMoneyActive(selUser) : true;
+      const initials = (str) => String(str || '?').trim().split(/\s+/).slice(0, 2).map(w => w[0] || '').join('').toUpperCase() || '?';
 
       root.innerHTML = `
-        <div class="section-header">
-          <div><h2>Gestão de conta corrente</h2>
-            <p class="text-muted">Lançar crédito/débito de proposta.</p></div>
-        </div>
-        <div class="card card-padded" style="margin-bottom:16px;">
-          <div class="form-row" style="align-items:flex-end;">
-            <div class="form-group" style="flex:1;">
-              <label>Vendedor / parceiro</label>
-              <select id="ccGestaoSelect" class="form-control" onchange="ContaCorrente.onGestaoSelect(this.value)">
-                ${employees.map(e => {
-                  const nm = typeof fixMojibake === 'function' ? fixMojibake(e.name) : e.name;
-                  const on = isCcMoneyActive(e);
-                  const label = `${nm || 'Sem nome'} (${e.role || '—'})${on ? '' : ' — CC INATIVA'}`;
-                  return `<option class="${on ? '' : 'cc-opt-inactive'}" value="${esc(e.id)}" ${e.id === selId ? 'selected' : ''}>${esc(label)}</option>`;
-                }).join('')}
-              </select>
+        <div class="ccg-header">
+          <div class="ccg-header__text">
+            <h2>Conta corrente</h2>
+            <p class="text-muted">Acompanhe saldo, extrato e lançamentos de colaboradores e parceiros.</p>
+          </div>
+          <div class="ccg-header__controls">
+            <div class="ccg-picker" id="ccgPicker">
+              <input type="hidden" id="ccGestaoSelect" value="${esc(selId)}"/>
+              <button type="button" class="ccg-picker__trigger" id="ccgPickerBtn" aria-expanded="false" aria-haspopup="listbox" onclick="ContaCorrente.toggleGestaoPicker(event)">
+                <span class="ccg-picker__avatar" id="ccgPickerAvatar">${selUser?.photo_url ? `<img src="${esc(selUser.photo_url)}" alt=""/>` : esc(initials(selName))}</span>
+                <span class="ccg-picker__meta">
+                  <span class="ccg-picker__name" id="ccgPickerName">${esc(selName || 'Sem nome')}</span>
+                  <span class="ccg-picker__sub-role" id="ccgPickerRole">${esc(selRole)}${selOn ? '' : ' · CC Inativa'}</span>
+                </span>
+                <svg class="ccg-picker__chev" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg>
+              </button>
+              <div class="ccg-picker__menu" id="ccgPickerMenu" role="listbox">
+                <div class="ccg-picker__search-wrap">
+                  <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+                  <input type="text" id="ccgPickerSearch" class="ccg-picker__search" placeholder="Buscar por nome, cargo ou e-mail..." autocomplete="off" oninput="ContaCorrente.filterGestaoPicker(this.value)"/>
+                </div>
+                <div class="ccg-picker__list" id="ccgPickerList"></div>
+              </div>
             </div>
-            <div style="display:flex;gap:8px;flex-wrap:wrap;">${movBtns.join('')}</div>
+            ${canMovementKind('credito_proposta') ? `<button type="button" class="btn btn-primary btn-sm ccg-top-btn" onclick="ContaCorrente.openMovement('credito_proposta')"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>Crédito</button>` : ''}
+            ${canMovementKind('debito_proposta') ? `<button type="button" class="btn btn-outline btn-sm ccg-top-btn" onclick="ContaCorrente.openMovement('debito_proposta')"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><line x1="5" y1="12" x2="19" y2="12"/></svg>Débito</button>` : ''}
           </div>
         </div>
         <div id="ccGestaoPreview"></div>`;
 
+      this._renderGestaoPickerList('');
+      if (!this._pickerDocBound) {
+        this._pickerDocBound = true;
+        document.addEventListener('click', (ev) => {
+          const pk = document.getElementById('ccgPicker');
+          if (pk && !pk.contains(ev.target)) this.closeGestaoPicker();
+          const more = document.getElementById('ccgMoreMenuWrap');
+          if (more && !more.contains(ev.target)) more.classList.remove('is-open');
+        });
+        document.addEventListener('keydown', (ev) => {
+          if (ev.key === 'Escape') {
+            this.closeGestaoPicker();
+            document.getElementById('ccgMoreMenuWrap')?.classList.remove('is-open');
+          }
+        });
+      }
+
       if (selId) await this._renderGestaoPreview(selId);
+    },
+
+    _renderGestaoPickerList(query) {
+      const listEl = document.getElementById('ccgPickerList');
+      if (!listEl) return;
+      const q = String(query || '').trim().toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+      const emps = this._gestaoEmployees || [];
+      const initials = (str) => String(str || '?').trim().split(/\s+/).slice(0, 2).map(w => w[0] || '').join('').toUpperCase() || '?';
+      const filtered = emps.filter((e) => {
+        if (!q) return true;
+        const nm = (typeof fixMojibake === 'function' ? fixMojibake(e.name) : e.name) || '';
+        const hay = `${nm} ${e.role || ''} ${e.email || ''}`.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+        return hay.includes(q);
+      });
+      if (!filtered.length) {
+        listEl.innerHTML = '<div class="ccg-picker__empty">Nenhum vendedor ou parceiro encontrado.</div>';
+        return;
+      }
+      listEl.innerHTML = filtered.map((e) => {
+        const nm = (typeof fixMojibake === 'function' ? fixMojibake(e.name) : e.name) || 'Sem nome';
+        const on = isCcMoneyActive(e);
+        const isSel = String(e.id) === String(this.gestaoUserId);
+        return `<button type="button" class="ccg-picker__item${isSel ? ' is-selected' : ''}${on ? '' : ' is-inactive'}" role="option" aria-selected="${isSel}" onclick="ContaCorrente.pickGestaoUser('${esc(e.id)}')">
+          <span class="ccg-picker__item-av">${e.photo_url ? `<img src="${esc(e.photo_url)}" alt=""/>` : esc(initials(nm))}</span>
+          <span class="ccg-picker__item-body">
+            <span class="ccg-picker__item-name">${esc(nm)}</span>
+            <span class="ccg-picker__item-sub">${esc(e.role || '—')}${e.email ? ` · ${esc(e.email)}` : ''}</span>
+          </span>
+          ${on ? '' : '<span class="ccg-picker__off">Inativa</span>'}
+          ${isSel ? '<svg class="ccg-picker__check" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>' : ''}
+        </button>`;
+      }).join('');
+    },
+
+    toggleGestaoPicker(ev) {
+      if (ev) ev.stopPropagation();
+      const pk = document.getElementById('ccgPicker');
+      const btn = document.getElementById('ccgPickerBtn');
+      if (!pk) return;
+      const open = pk.classList.toggle('is-open');
+      if (btn) btn.setAttribute('aria-expanded', open ? 'true' : 'false');
+      if (open) {
+        const inp = document.getElementById('ccgPickerSearch');
+        if (inp) {
+          inp.value = '';
+          this._renderGestaoPickerList('');
+          setTimeout(() => inp.focus(), 30);
+        }
+      }
+    },
+
+    closeGestaoPicker() {
+      const pk = document.getElementById('ccgPicker');
+      const btn = document.getElementById('ccgPickerBtn');
+      if (pk) pk.classList.remove('is-open');
+      if (btn) btn.setAttribute('aria-expanded', 'false');
+    },
+
+    filterGestaoPicker(val) {
+      this._renderGestaoPickerList(val);
+    },
+
+    async pickGestaoUser(id) {
+      this.closeGestaoPicker();
+      const hid = document.getElementById('ccGestaoSelect');
+      if (hid) hid.value = id;
+      const emp = (this._gestaoEmployees || []).find((e) => String(e.id) === String(id));
+      if (emp) {
+        const nm = (typeof fixMojibake === 'function' ? fixMojibake(emp.name) : emp.name) || 'Sem nome';
+        const initials = (str) => String(str || '?').trim().split(/\s+/).slice(0, 2).map(w => w[0] || '').join('').toUpperCase() || '?';
+        const avEl = document.getElementById('ccgPickerAvatar');
+        const nmEl = document.getElementById('ccgPickerName');
+        const rlEl = document.getElementById('ccgPickerRole');
+        if (avEl) avEl.innerHTML = emp.photo_url ? `<img src="${esc(emp.photo_url)}" alt=""/>` : esc(initials(nm));
+        if (nmEl) nmEl.textContent = nm;
+        if (rlEl) rlEl.textContent = emp.role || '—';
+      }
+      await this.onGestaoSelect(id);
     },
 
     async onGestaoSelect(id) {
@@ -927,7 +1036,7 @@ option.cc-opt-inactive { color: #b45309; }
           openDebHtml = `<div class="card card-padded" style="margin-bottom:12px;border:1px solid rgba(185,28,28,.35);background:rgba(220,38,38,.06);">
             <div style="font-size:13px;font-weight:700;color:#b91c1c;margin-bottom:6px;">Débitos em aberto · ${fmtBal(openDeb.total, stmt.money, u)}</div>
             <ul style="margin:0;padding-left:18px;font-size:12px;color:var(--color-text-secondary);">${items}</ul>
-            <p style="margin:8px 0 0;font-size:11px;color:var(--color-text-muted);">No saque o colaborador pode optar por descontar esses valores dos pontos.</p>
+            <p style="margin:8px 0 0;font-size:11px;color:var(--color-text-muted);">No saque o colaborador pode optar por descontar esses valores do saldo.</p>
           </div>`;
         }
       } catch (e) {
@@ -937,20 +1046,6 @@ option.cc-opt-inactive { color: #b45309; }
       const irpfPct = (typeof WithdrawalRules !== 'undefined' && WithdrawalRules.getIrpfRatePct)
         ? WithdrawalRules.getIrpfRatePct()
         : 1.89;
-      const irpfCfgHtml = canManageMovements()
-        ? `<div class="card card-padded" style="margin-bottom:12px;">
-            <div style="font-size:13px;font-weight:700;margin-bottom:8px;">Parametrizar saque — IRPF funcionário</div>
-            <div class="form-row" style="align-items:flex-end;gap:10px;flex-wrap:wrap;">
-              <div class="form-group" style="margin:0;min-width:140px;">
-                <label style="font-size:12px;">IRPF (%)</label>
-                <input type="number" id="ccIrpfPct" class="form-control" min="0" max="99" step="0.01" value="${esc(String(irpfPct))}"/>
-              </div>
-              <button type="button" class="btn btn-primary btn-sm" onclick="ContaCorrente.saveIrpfRate()">Salvar taxa</button>
-              <span style="font-size:11px;color:var(--color-text-muted);">Parceiro permanece manual (taxa/IRPJ). Default planilha: 1,89%.</span>
-            </div>
-          </div>`
-        : '';
-
       let futurosDb = [];
       try {
         await this._migrateLocalFuturos(empId);
@@ -961,46 +1056,144 @@ option.cc-opt-inactive { color: #b45309; }
         console.warn('[ContaCorrente] futuros:', e);
         futurosDb = this._loadFuturos(empId);
       }
+      const totalIn = (lines || []).filter(ln => ln.type === 'credit' || isAdiantamentoLine(ln))
+        .reduce((s, ln) => s + (Number(ln.amount) || 0), 0);
+      const countIn = (lines || []).filter(ln => ln.type === 'credit' || isAdiantamentoLine(ln)).length;
+      const totalOut = (lines || []).filter(ln => ln.type === 'debit' && !isAdiantamentoLine(ln))
+        .reduce((s, ln) => s + (Number(ln.amount) || 0), 0);
+      const countOut = (lines || []).filter(ln => ln.type === 'debit' && !isAdiantamentoLine(ln)).length;
+      const futCount = (Array.isArray(futurosDb) ? futurosDb.length : 0) + (openDeb?.itens?.length || 0);
       const futurosHtml = this._renderFuturosSection(empId, openDeb, futurosDb, stmt.money, u);
 
+      this.gestaoFilter = 'all';
+      this.gestaoLedgerTab = this.gestaoLedgerTab === 'futuros' ? 'futuros' : 'extrato';
+      const statusText = !active ? 'CC Inativa' : accountBlocked ? `Bloqueio ${blockCode || ''}` : 'Conta ativa';
+      const statusCls = !active ? 'is-off' : accountBlocked ? 'is-blocked' : 'is-ok';
+
       box.innerHTML = `
-        <div class="cc-card ${neg ? 'negative' : ''}" style="margin-bottom:12px;height:auto;min-height:160px;">
-          <div class="cc-card__top">
-            <span class="cc-card__brand">Prévia</span>
-            <div class="cc-card__top-actions">
-              <span class="cc-card__name">${esc(name)}${active ? '' : '<span class="cc-card__badge-off">CC INATIVA</span>'}${accountBlocked ? `<span class="cc-card__badge-off" style="background:#b91c1c;">BLOQUEIO ${esc(blockCode || '')}</span>` : ''}</span>
-              ${activeBtn}
+        <div class="ccg-kpis">
+          <div class="ccg-kpi ccg-kpi--primary ${neg ? 'is-negative' : ''}">
+            <div class="ccg-kpi__top">
+              <span class="ccg-kpi__label">Saldo disponível</span>
+              <span class="ccg-status-pill ${statusCls}">${esc(statusText)}</span>
+            </div>
+            <div class="ccg-kpi__value">${fmtBal(stmt.balance, stmt.money, u)}</div>
+            <div class="ccg-kpi__foot">
+              <span class="ccg-kpi__sub">${accountBlocked ? 'Saque bloqueado · propostas liberadas' : 'Pronto para saque ou lançamento'}</span>
+              ${canManageMovements() ? `
+                <div class="ccg-more-wrap" id="ccgMoreMenuWrap">
+                  <button type="button" class="ccg-more-btn" title="Opções da conta e IRPF" onclick="event.stopPropagation();document.getElementById('ccgMoreMenuWrap')?.classList.toggle('is-open')">
+                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/><circle cx="5" cy="12" r="1"/></svg>
+                    <span>Gerenciar</span>
+                  </button>
+                  <div class="ccg-more-menu" onclick="event.stopPropagation()">
+                    <div class="ccg-more-menu__section">Conta</div>
+                    <button type="button" class="ccg-more-item" onclick="ContaCorrente.toggleAccountActive('${esc(empId)}', ${active ? 'false' : 'true'})">
+                      ${active ? 'Inativar conta corrente' : 'Ativar conta corrente'}
+                    </button>
+                    ${!accountBlocked ? `<button type="button" class="ccg-more-item is-danger" onclick="document.getElementById('ccgMoreMenuWrap')?.classList.remove('is-open');ContaCorrente.openAccountBlockModal('${esc(empId)}')">Bloquear saque da conta</button>` : ''}
+                    <div class="ccg-more-menu__divider"></div>
+                    <div class="ccg-more-menu__section">IRPF funcionário (saque)</div>
+                    <div class="ccg-more-irpf">
+                      <input type="number" id="ccIrpfPct" class="form-control" min="0" max="99" step="0.01" value="${esc(String(irpfPct))}" aria-label="IRPF (%)"/>
+                      <button type="button" class="btn btn-primary btn-sm" onclick="ContaCorrente.saveIrpfRate()">Salvar</button>
+                    </div>
+                    <div class="ccg-more-menu__hint">Parceiro permanece manual. Padrão: 1,89%.</div>
+                  </div>
+                </div>` : ''}
             </div>
           </div>
-          <div class="cc-card__balance" style="margin-top:14px;">${fmtBal(stmt.balance, stmt.money, u)}</div>
+
+          <div class="ccg-kpi">
+            <div class="ccg-kpi__top">
+              <span class="ccg-kpi__label">Entradas no período</span>
+              <span class="ccg-kpi__icon is-in">↓</span>
+            </div>
+            <div class="ccg-kpi__value is-in">${fmtBal(totalIn, stmt.money, u)}</div>
+            <div class="ccg-kpi__sub">${countIn} ${countIn === 1 ? 'crédito registrado' : 'créditos registrados'}</div>
+          </div>
+
+          <div class="ccg-kpi">
+            <div class="ccg-kpi__top">
+              <span class="ccg-kpi__label">Saídas e saques</span>
+              <span class="ccg-kpi__icon is-out">↑</span>
+            </div>
+            <div class="ccg-kpi__value is-out">${fmtBal(totalOut, stmt.money, u)}</div>
+            <div class="ccg-kpi__sub">${countOut} ${countOut === 1 ? 'débito / saque' : 'débitos / saques'}</div>
+          </div>
         </div>
-        ${blockActionRow}
+
         ${blockBanner}
-        ${irpfCfgHtml}
         ${openDebHtml}
-        ${futurosHtml}
-        <div class="cc-extrato${selCls}" id="ccGestaoExtrato">
-          <div class="cc-extrato__head">
-            <span class="cc-extrato__title">Histórico</span>
-            <div class="cc-extrato__head-right">
-              <span class="cc-extrato__count" id="ccGestaoExtratoCount">${countTxt}</span>
-              <button type="button" class="cc-extrato__trash" title="Apagar histórico"
-                onclick="ContaCorrente.enterSelectMode()" aria-label="Apagar histórico">
-                ${this._trashSvg()}
+
+        <div class="ccg-ledger">
+          <div class="ccg-ledger__bar">
+            <div class="ccg-ledger__tabs" role="tablist">
+              <button type="button" class="ccg-ledger__tab${this.gestaoLedgerTab === 'extrato' ? ' is-active' : ''}" onclick="ContaCorrente.switchGestaoLedgerTab('extrato')">
+                Extrato <span class="ccg-ledger__count" id="ccGestaoExtratoCount">${lines.length}</span>
               </button>
-              <div class="cc-extrato__sel-actions">
-                <button type="button" class="btn btn-ghost btn-sm" onclick="ContaCorrente.exitSelectMode()">Cancelar</button>
-                <button type="button" class="btn btn-danger btn-sm" id="ccGestaoDelBtn"
-                  ${this.selectedIds.size ? '' : 'disabled '}
-                  onclick="ContaCorrente.requestDeleteSelected()">Excluir</button>
+              <button type="button" class="ccg-ledger__tab${this.gestaoLedgerTab === 'futuros' ? ' is-active' : ''}" onclick="ContaCorrente.switchGestaoLedgerTab('futuros')">
+                Lançamentos futuros <span class="ccg-ledger__count">${futCount}</span>
+              </button>
+            </div>
+            <div class="ccg-ledger__right">
+              <div class="ccg-ledger__extrato-tools" id="ccGestaoExtratoTools" style="${this.gestaoLedgerTab === 'extrato' ? '' : 'display:none;'}">
+                <div class="ccg-ledger__filters" id="ccGestaoFilters">
+                  <button type="button" class="cc-filter-btn active" onclick="ContaCorrente.setGestaoFilter('all', this)">Todos</button>
+                  <button type="button" class="cc-filter-btn" onclick="ContaCorrente.setGestaoFilter('in', this)">Entradas</button>
+                  <button type="button" class="cc-filter-btn" onclick="ContaCorrente.setGestaoFilter('out', this)">Saídas</button>
+                  <button type="button" class="cc-filter-btn" onclick="ContaCorrente.setGestaoFilter('pix', this)">Saques PIX</button>
+                </div>
+                <button type="button" class="cc-extrato__trash" title="Apagar histórico"
+                  onclick="ContaCorrente.enterSelectMode()" aria-label="Apagar histórico">
+                  ${this._trashSvg()}
+                </button>
+                <div class="cc-extrato__sel-actions">
+                  <button type="button" class="btn btn-ghost btn-sm" onclick="ContaCorrente.exitSelectMode()">Cancelar</button>
+                  <button type="button" class="btn btn-danger btn-sm" id="ccGestaoDelBtn"
+                    ${this.selectedIds.size ? '' : 'disabled '}
+                    onclick="ContaCorrente.requestDeleteSelected()">Excluir</button>
+                </div>
+              </div>
+              <div class="ccg-ledger__futuros-tools" id="ccGestaoFuturosTools" style="${this.gestaoLedgerTab === 'futuros' ? '' : 'display:none;'}">
+                ${canManageMovements() ? `<button type="button" class="btn btn-primary btn-sm" onclick="ContaCorrente.openFuturoModal('${esc(empId)}')">+ Agendar futuro</button>` : ''}
               </div>
             </div>
           </div>
-          <div id="ccGestaoExtratoBody">${this._renderLinesGrouped(lines, u, stmt.money, {
-            allowMovementUnlock: !!accountBlocked && canManageMovements(),
-            empId,
-          })}</div>
+
+          <div class="cc-extrato ccg-ledger__pane${selCls}" id="ccGestaoExtrato" style="${this.gestaoLedgerTab === 'extrato' ? '' : 'display:none;'}">
+            <div id="ccGestaoExtratoBody">${this._renderLinesGrouped(lines, u, stmt.money, {
+              allowMovementUnlock: !!accountBlocked && canManageMovements(),
+              empId,
+            })}</div>
+          </div>
+
+          <div class="ccg-ledger__pane" id="ccGestaoFuturosPane" style="${this.gestaoLedgerTab === 'futuros' ? '' : 'display:none;'}">
+            ${futurosHtml}
+          </div>
         </div>`;
+    },
+
+    switchGestaoLedgerTab(tab) {
+      this.gestaoLedgerTab = tab === 'futuros' ? 'futuros' : 'extrato';
+      document.querySelectorAll('.ccg-ledger__tab').forEach((b, i) => {
+        b.classList.toggle('is-active', (i === 0 && this.gestaoLedgerTab === 'extrato') || (i === 1 && this.gestaoLedgerTab === 'futuros'));
+      });
+      const exPane = document.getElementById('ccGestaoExtrato');
+      const fuPane = document.getElementById('ccGestaoFuturosPane');
+      const exTools = document.getElementById('ccGestaoExtratoTools');
+      const fuTools = document.getElementById('ccGestaoFuturosTools');
+      if (exPane) exPane.style.display = this.gestaoLedgerTab === 'extrato' ? '' : 'none';
+      if (fuPane) fuPane.style.display = this.gestaoLedgerTab === 'futuros' ? '' : 'none';
+      if (exTools) exTools.style.display = this.gestaoLedgerTab === 'extrato' ? '' : 'none';
+      if (fuTools) fuTools.style.display = this.gestaoLedgerTab === 'futuros' ? '' : 'none';
+    },
+
+    setGestaoFilter(filterType, btn) {
+      this.gestaoFilter = filterType || 'all';
+      document.querySelectorAll('#ccGestaoFilters .cc-filter-btn').forEach(b => b.classList.remove('active'));
+      if (btn) btn.classList.add('active');
+      this._refreshGestaoExtratoUi();
     },
 
     _fillAccountBlockSelect(selId, kind, defaultCode) {
@@ -1244,40 +1437,33 @@ option.cc-opt-inactive { color: #b45309; }
 
       const bodyRows = rows.length
         ? rows.map((r) => `<tr>
-            <td style="padding:8px 10px;font-size:12px;">${esc(r.tipo)}</td>
-            <td style="padding:8px 10px;font-size:12px;white-space:nowrap;">${esc(this._fmtFutDate(r.date))}</td>
-            <td style="padding:8px 10px;font-size:12px;color:#15803d;">${r.credit !== '' ? esc(fmtMoney(r.credit)) : '—'}</td>
-            <td style="padding:8px 10px;font-size:12px;color:#b91c1c;">${r.debit !== '' ? esc(fmtMoney(r.debit)) : '—'}</td>
-            <td style="padding:8px 10px;font-size:11px;color:var(--color-text-muted);">${esc(r.label || '')}</td>
-            <td style="padding:8px 6px;text-align:right;">${canRemove(r)
-              ? `<button type="button" class="btn btn-ghost btn-sm" style="font-size:11px;padding:2px 8px;"
+            <td>${esc(r.tipo)}</td>
+            <td style="white-space:nowrap;">${esc(this._fmtFutDate(r.date))}</td>
+            <td class="ccg-fut-in">${r.credit !== '' ? esc(fmtMoney(r.credit)) : '—'}</td>
+            <td class="ccg-fut-out">${r.debit !== '' ? esc(fmtMoney(r.debit)) : '—'}</td>
+            <td class="text-muted">${esc(r.label || '—')}</td>
+            <td style="text-align:right;">${canRemove(r)
+              ? `<button type="button" class="btn btn-ghost btn-sm" style="font-size:11.5px;padding:4px 10px;"
                   onclick="ContaCorrente.removeFuturo('${esc(empId)}','${esc(r.id)}')">Remover</button>`
-              : '<span style="font-size:10px;color:var(--color-text-muted);">aberto</span>'}</td>
+              : '<span class="badge badge-muted">aberto</span>'}</td>
           </tr>`).join('')
-        : `<tr><td colspan="6" style="padding:14px;text-align:center;color:var(--color-text-muted);font-size:12px;">Nenhum lançamento futuro.</td></tr>`;
+        : `<tr><td colspan="6" class="ccg-fut-empty">Nenhum lançamento futuro agendado.</td></tr>`;
 
       const addBtn = canManageMovements()
-        ? `<button type="button" class="btn btn-outline btn-sm" onclick="ContaCorrente.openFuturoModal('${esc(empId)}')">Adicionar</button>`
+        ? `<button type="button" class="btn btn-outline btn-sm" onclick="ContaCorrente.openFuturoModal('${esc(empId)}')">+ Adicionar</button>`
         : '';
 
-      return `<div class="card card-padded" style="margin-bottom:12px;" id="ccFuturosBox">
-        <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:10px;flex-wrap:wrap;">
-          <div>
-            <div style="font-size:13px;font-weight:700;">Lançamentos futuros</div>
-            <div style="font-size:11px;color:var(--color-text-muted);margin-top:2px;">Créditos a receber e débitos a efetuar com data — não alteram o saldo até lançar no histórico.</div>
-          </div>
-          ${addBtn}
-        </div>
-        <div style="overflow-x:auto;">
-          <table style="width:100%;border-collapse:collapse;">
+      return `<div id="ccFuturosBox">
+        <div class="table-wrap ccg-panel__table">
+          <table class="data-table">
             <thead>
-              <tr style="background:var(--color-surface-2);text-align:left;">
-                <th style="padding:8px 10px;font-size:11px;font-weight:700;">TIPO</th>
-                <th style="padding:8px 10px;font-size:11px;font-weight:700;">DATA</th>
-                <th style="padding:8px 10px;font-size:11px;font-weight:700;">CRÉDITO</th>
-                <th style="padding:8px 10px;font-size:11px;font-weight:700;">DÉBITO</th>
-                <th style="padding:8px 10px;font-size:11px;font-weight:700;">OBS.</th>
-                <th style="padding:8px 6px;"></th>
+              <tr>
+                <th>Tipo</th>
+                <th>Data</th>
+                <th>Crédito</th>
+                <th>Débito</th>
+                <th>Obs.</th>
+                <th></th>
               </tr>
             </thead>
             <tbody>${bodyRows}</tbody>

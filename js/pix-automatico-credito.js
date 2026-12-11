@@ -218,9 +218,9 @@
     const conf = cmp.conferencia || {};
     const ok = conf.tudo_bate;
     const pendente = conf.pendente_envio && !cmp.efi_respondeu;
-    const bg = ok ? '#ecfdf5' : pendente ? '#fffbeb' : '#fef2f2';
-    const border = ok ? '#6ee7b7' : pendente ? '#fcd34d' : '#fecaca';
-    const icon = ok ? '✓' : pendente ? '⏳' : '⚠';
+    const bg = ok ? 'var(--blue-soft,#ebf2ff)' : pendente ? 'var(--color-warning-light,#fffbeb)' : 'var(--color-danger-light,#fef2f2)';
+    const border = ok ? '#c9dafc' : pendente ? '#fcd34d' : '#fecaca';
+    const icon = ok ? '✓' : pendente ? '•' : '!';
     const titulo = ok
       ? 'Conferência de conta (bate com a Efi)'
       : pendente
@@ -283,7 +283,7 @@
           : ' Ele autoriza no app do banco ou colando o código Pix.'}
         Depois da aprovação, as <strong>${esc(parcelas || '—')} parcelas</strong> de <strong>${esc(fmtMoney(pa.valor_rec))}</strong> são agendadas automaticamente.
       </p>
-      <div style="font-size:12px;margin:0 0 12px;padding:10px 12px;background:${fluxoOk ? '#ecfdf5' : '#fffbeb'};border:1px solid ${fluxoOk ? '#6ee7b7' : '#fcd34d'};border-radius:8px;line-height:1.6;">
+      <div style="font-size:12px;margin:0 0 12px;padding:10px 12px;background:${fluxoOk ? 'var(--blue-soft,#ebf2ff)' : 'var(--color-warning-light,#fffbeb)'};border:1px solid ${fluxoOk ? '#c9dafc' : '#fcd34d'};border-left:4px solid ${fluxoOk ? 'var(--blue,#1d56c2)' : '#f59e0b'};border-radius:10px;line-height:1.6;">
         <strong>Etapa atual:</strong> ${esc(_faseLabel(fase))}
         ${aguardando ? '<br><span class="text-muted">Atualizando automaticamente a cada 20 segundos…</span>' : ''}
       </div>

@@ -1,0 +1,1635 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width,initial-scale=1.0"/>
+  <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate"/>
+  <meta http-equiv="Pragma" content="no-cache"/>
+  <meta http-equiv="Expires" content="0"/>
+  <script>
+    window.SOUBLU_TREINAMENTOS_PAGE = true;
+    window.SOUBLU_SKIP_BACK_TRAP = true;
+    window.SOUBLU_TRN_EMBED = (function () {
+      try {
+        return new URLSearchParams(window.location.search).get('embed') === '1' || window.self !== window.top;
+      } catch (_) { return false; }
+    })();
+    (function _syncTrnTheme() {
+      function apply(th) {
+        if (th === 'dark' || th === 'light') {
+          document.documentElement.setAttribute('data-theme', th);
+        }
+      }
+      try {
+        if (window.self !== window.top && window.parent && window.parent.document) {
+          const pRoot = window.parent.document.documentElement;
+          const pTheme = pRoot.getAttribute('data-theme');
+          if (pTheme) apply(pTheme);
+          new MutationObserver(() => apply(pRoot.getAttribute('data-theme'))).observe(pRoot, {
+            attributes: true,
+            attributeFilter: ['data-theme'],
+          });
+        }
+      } catch (_) { /* cross-origin fallback */ }
+      window.addEventListener('storage', (ev) => {
+        if (ev.key && /theme/i.test(ev.key) && ev.newValue) apply(ev.newValue);
+      });
+    })();
+  </script>
+  <script charset="UTF-8" src="./js/base-path.js?v=trn20261211a"></script>
+  <script charset="UTF-8" src="./js/db-connect.js?v=mob20261211a"></script>
+  <title>Treinamentos · SOU+BLU</title>
+  <meta name="description" content="Plataforma de Treinamentos - SOU+BLU"/>
+  <link rel="icon" href="./images/logo.png?v=blu1" type="image/png" sizes="32x32"/>
+  <link rel="apple-touch-icon" href="./images/logo.png?v=blu1"/>
+  <link rel="preconnect" href="https://fonts.googleapis.com"/>
+  <link rel="stylesheet" href="./css/juris-app.css?v=mob20261211a"/>
+  <link rel="stylesheet" href="./css/trainings.css?v=trn20261211a"/>
+  <link rel="stylesheet" href="./css/training-tracks.css?v=trn20261211a"/>
+</head>
+<body class="treinamentos-app trn-no-sidebar">
+  <script>
+    if (window.SOUBLU_TRN_EMBED) document.body.classList.add('trn-embedded');
+  </script>
+
+  <!-- Loader -->
+  <div id="globalLoader" class="loader-overlay">
+    <div class="loader-spinner"></div>
+    <p class="loader-text">Carregando Treinamentos...</p>
+  </div>
+
+  <!-- Hidden compat elements for legacy JS references -->
+  <span id="pageTitle" style="display:none;"></span>
+  <button id="menuToggle" style="display:none;"></button>
+
+  <div class="app-layout" id="appLayout" style="display:none;">
+    <div class="main-area" id="mainArea">
+
+      <!-- ── Topbar (somente modo standalone; oculto automaticamente em ?embed=1) ── -->
+      <header class="topbar trn-topbar">
+        <div class="trn-topbar-left">
+          <button type="button" class="btn btn-outline btn-sm" onclick="navigateBack()" title="Voltar ao painel">
+            <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="margin-right:4px;vertical-align:middle;"><line x1="19" y1="12" x2="5" y2="12"/><polyline points="12 19 5 12 12 5"/></svg>Painel
+          </button>
+          <span class="trn-topbar-brand">Treinamentos</span>
+          <span class="trn-topbar-section" id="trnTopbarSection">Catálogo</span>
+        </div>
+        <div class="topbar-actions">
+          <button type="button" class="btn btn-ghost btn-sm" onclick="Auth.logout()">
+            <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="margin-right:4px;vertical-align:middle;"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>Sair
+          </button>
+        </div>
+      </header>
+
+      <!-- ── Page content ── -->
+      <main class="page-content" id="trnPageContent">
+
+        <!-- ── Sub-navegação Editorial (visível em Desktop, Mobile e Embed) ── -->
+        <div class="trn-subnav-bar" id="trnSubnavBar">
+          <div class="trn-subnav-title">
+            <h1 id="trnHeaderTitle">Treinamentos</h1>
+            <p id="trnHeaderSub">Cursos obrigatórios, trilhas de formação, provas e acompanhamento de progresso.</p>
+          </div>
+          <nav class="trn-tabs" role="tablist" aria-label="Seções de Treinamentos">
+            <button type="button" class="trn-tab-btn is-active" id="trnNavCatalogo" onclick="trnGoTab('tab-catalog')">
+              <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg>
+              <span>Catálogo</span>
+            </button>
+            <button type="button" class="trn-tab-btn" id="trnNavTrilhas" onclick="trnGoTab('tab-trilhas')">
+              <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="22 7 13.5 15.5 8.5 10.5 2 17"/><polyline points="16 7 22 7 22 13"/></svg>
+              <span>Trilhas</span>
+            </button>
+            <button type="button" class="trn-tab-btn trainings-manage-nav" id="trnNavGestao" onclick="trnGoTab('tab-gestao')" style="display:none;">
+              <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/></svg>
+              <span>Gestão</span>
+            </button>
+            <button type="button" class="trn-tab-btn trainings-rh-nav" id="trnNavNotas" onclick="trnGoTab('tab-notas')" style="display:none;">
+              <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/><rect x="8" y="2" width="8" height="4" rx="1"/><path d="m9 14 2 2 4-4"/></svg>
+              <span>Notas RH</span>
+            </button>
+          </nav>
+        </div>
+
+        <!-- ═══ TAB: Catálogo de Cursos ═══ -->
+        <div class="tab-content active" id="tab-catalog">
+          <div id="catalogRoot">
+            <div class="lms-empty"><div class="lms-empty-text">Carregando cursos...</div></div>
+          </div>
+        </div>
+
+        <!-- ═══ TAB: Universidade / Trilhas ═══ -->
+        <div class="tab-content" id="tab-trilhas" style="display:none;">
+          <div id="tracksRoot">
+            <div class="lms-empty"><div class="lms-empty-text">Carregando trilhas...</div></div>
+          </div>
+        </div>
+
+        <!-- ═══ TAB: Gestão de Cursos ═══ -->
+        <div class="tab-content" id="tab-gestao" style="display:none;">
+          <div id="gestaoRoot">
+            <div id="trainingsAdminRoot"></div>
+          </div>
+        </div>
+
+        <!-- ═══ TAB: Notas do RH ═══ -->
+        <div class="tab-content" id="tab-notas" style="display:none;">
+          <div id="notasRoot">
+            <div id="trainingsRhRoot"></div>
+          </div>
+        </div>
+
+        <!-- ═══ PLAYER DE CURSO (oculto inicialmente) ═══ -->
+        <div id="coursePlayerRoot" style="display:none;"></div>
+
+      </main>
+    </div>
+  </div>
+
+  <!-- Scripts -->
+  <script charset="UTF-8" src="./js/security-guard.js?v=mob20261211a"></script>
+  <script charset="UTF-8" src="./js/config.js?v=storage-20261110"></script>
+  <script charset="UTF-8" src="./js/ui.js?v=mob20261211a"></script>
+  <script charset="UTF-8" src="./js/db.js?v=dbg-guard1"></script>
+  <script charset="UTF-8" src="./js/auth.js?v=trn20261211a"></script>
+  <script charset="UTF-8" src="./js/trainings.js?v=trn20261211a"></script>
+  <script charset="UTF-8" src="./js/training-tracks.js?v=trn20261211a"></script>
+  <script>
+    const _TAB_META = {
+      'tab-catalog': {
+        section: 'Catálogo',
+        title: 'Treinamentos',
+        sub: 'Cursos obrigatórios, materiais técnicos, provas e progresso salvo automaticamente.',
+      },
+      'tab-trilhas': {
+        section: 'Trilhas',
+        title: 'Trilhas de Formação',
+        sub: 'Jornadas estruturadas por setor e nível com emissão de certificado ao concluir.',
+      },
+      'tab-gestao': {
+        section: 'Gestão',
+        title: 'Gestão de Treinamentos',
+        sub: 'Cadastro de cursos, módulos, provas, trilhas e comunicados do mural.',
+      },
+      'tab-notas': {
+        section: 'Notas RH',
+        title: 'Notas e Aproveitamento · RH',
+        sub: 'Controle de aprovações, médias, prazos e histórico de avaliações por colaborador.',
+      },
+    };
+
+    const _TAB_NAV_IDS = {
+      'tab-catalog': 'trnNavCatalogo',
+      'tab-meus':    'trnNavCatalogo',
+      'tab-trilhas': 'trnNavTrilhas',
+      'tab-gestao':  'trnNavGestao',
+      'tab-notas':   'trnNavNotas',
+    };
+
+    function switchTab(tabId) {
+      if (tabId === 'tab-meus' || !_TAB_META[tabId]) tabId = 'tab-catalog';
+
+      const player = document.getElementById('coursePlayerRoot');
+      if (player) player.style.display = 'none';
+      const subnav = document.getElementById('trnSubnavBar');
+      if (subnav) subnav.style.display = '';
+
+      document.querySelectorAll('.tab-content').forEach(el => {
+        el.classList.remove('active');
+        el.style.display = 'none';
+      });
+      const target = document.getElementById(tabId);
+      if (target) {
+        target.classList.add('active');
+        target.style.display = '';
+      }
+
+      const meta = _TAB_META[tabId] || _TAB_META['tab-catalog'];
+      const sec = document.getElementById('trnTopbarSection');
+      if (sec) sec.textContent = meta.section;
+      const hTitle = document.getElementById('trnHeaderTitle');
+      if (hTitle) hTitle.textContent = meta.title;
+      const hSub = document.getElementById('trnHeaderSub');
+      if (hSub) hSub.textContent = meta.sub;
+
+      Object.values(_TAB_NAV_IDS).forEach(id => {
+        const el = document.getElementById(id);
+        if (el) el.classList.remove('is-active');
+      });
+      const activeNav = document.getElementById(_TAB_NAV_IDS[tabId]);
+      if (activeNav) activeNav.classList.add('is-active');
+
+      if (tabId === 'tab-catalog') LMS.renderCatalog();
+      if (tabId === 'tab-trilhas' && window.TrainingTracks) TrainingTracks.renderTracks('tracksRoot');
+      if (tabId === 'tab-gestao' && window.Trainings) Trainings.renderAdminManage();
+      if (tabId === 'tab-notas' && window.Trainings) Trainings.renderRhReport();
+    }
+
+    function trnGoTab(tabId) {
+      switchTab(tabId);
+    }
+
+    function navigateBack() {
+      const role = String(Auth.getSession?.()?.role || '').trim().toLowerCase();
+      if (role === 'vendedor' || role === 'employee') {
+        const empHref = Auth.employeePageHref ? Auth.employeePageHref() : 'employee.html';
+        window.location.replace(empHref);
+        return;
+      }
+      if (role === 'rh') {
+        const rhHref = Auth.rhManagerPageHrefFresh ? Auth.rhManagerPageHrefFresh() : 'rh-manager.html';
+        window.location.replace(rhHref);
+        return;
+      }
+      const href = Auth.adminPageHrefFresh
+        ? Auth.adminPageHrefFresh()
+        : (Auth.adminPageHref ? Auth.adminPageHref() : 'admin.html');
+      window.location.replace(href);
+    }
+
+    async function _refreshTrainingsAfterBfcache() {
+      const loader = document.getElementById('globalLoader');
+      const layout = document.getElementById('appLayout');
+      try {
+        if (typeof DB !== 'undefined' && DB.init) await DB.init();
+        if (typeof Auth !== 'undefined' && Auth.syncSessionFromDb) await Auth.syncSessionFromDb();
+        if (!Auth.getSession?.()) {
+          window.location.replace(Auth.loginPageHref());
+          return;
+        }
+        const activeTab = document.querySelector('.tab-content.active')?.id || 'tab-catalog';
+        if ((activeTab === 'tab-catalog' || activeTab === 'tab-meus') && window.LMS) await LMS.renderCatalog();
+        else if (activeTab === 'tab-trilhas' && window.TrainingTracks) await TrainingTracks.renderTracks('tracksRoot');
+        else if (activeTab === 'tab-gestao' && window.Trainings) await Trainings.renderAdminManage();
+        else if (activeTab === 'tab-notas' && window.Trainings) await Trainings.renderRhReport();
+      } catch (e) {
+        console.warn('[Treinamentos] bfcache refresh:', e);
+        location.reload();
+        return;
+      }
+      if (loader) loader.style.display = 'none';
+      if (layout) layout.style.display = '';
+    }
+
+    window.addEventListener('pageshow', (ev) => {
+      if (!window.SOUBLU_TREINAMENTOS_PAGE || !ev.persisted) return;
+      _refreshTrainingsAfterBfcache();
+    });
+
+    function filterMeusTreinamentos() {}
+    function filterGestaoColab() {}
+    function filterRhNotas() {}
+    function filterProducts() {}
+    function toggleSidebar() {}
+    function openNovoTreinamentoModal() {
+      if (window.Trainings) Trainings.openEditor();
+    }
+
+    /* ══════════════════════════════════════════════
+       LMS — Catálogo, progresso e player
+       ══════════════════════════════════════════════ */
+    const LMS = {
+      _currentCategory: 'all',
+      _searchQuery: '',
+      _allCache: [],
+      _userCache: null,
+      _courseData: null,
+      _currentTraining: null,
+      _currentLessonIdx: 0,
+      _currentModuleIdx: 0,
+      _playerView: 'lesson',
+      _quizModuleIdx: null,
+      _userId: null,
+      _attemptsByTraining: new Map(),
+      _migratedKeys: new Set(),
+
+      _CATEGORY_COLORS: {
+        obrigatorio: 'trn-hub-obrigatorio',
+        video_vendas: 'trn-hub-vendas',
+        curso_institucional: 'trn-hub-institucional',
+        regimento: 'trn-hub-regimento',
+      },
+      _CATEGORY_LABELS: {
+        obrigatorio: 'Obrigatório',
+        video_vendas: 'Vendas',
+        curso_institucional: 'Institucional',
+        regimento: 'Regimento',
+      },
+      _categorySvg(cat) {
+        const common = 'xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"';
+        if (cat === 'obrigatorio') {
+          return `<svg ${common}><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>`;
+        }
+        if (cat === 'video_vendas') {
+          return `<svg ${common}><polygon points="5 3 19 12 5 21 5 3"/></svg>`;
+        }
+        if (cat === 'regimento') {
+          return `<svg ${common}><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>`;
+        }
+        return `<svg ${common}><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg>`;
+      },
+
+      _progressKey(trainingId, userId) {
+        return `lms_progress_v3_${trainingId}_${userId}`;
+      },
+      _clearLegacyLocalProgress(trainingId, userId) {
+        try {
+          localStorage.removeItem(`lms_progress_${trainingId}_${userId}`);
+          localStorage.removeItem(`lms_progress_v2_${trainingId}_${userId}`);
+        } catch { /* noop */ }
+      },
+      _localProgress(trainingId, userId) {
+        try {
+          return JSON.parse(localStorage.getItem(this._progressKey(trainingId, userId)) || '{}');
+        } catch { return {}; }
+      },
+      _writeLocalProgress(trainingId, userId, p) {
+        try {
+          localStorage.setItem(this._progressKey(trainingId, userId), JSON.stringify(p || {}));
+        } catch { /* noop */ }
+      },
+      _progressFromAttempt(att) {
+        const lp = att?.lesson_progress;
+        if (lp && typeof lp === 'object') {
+          let completed = lp.completed;
+          if (Array.isArray(completed)) completed = {};
+          if (!completed || typeof completed !== 'object') completed = {};
+          let scores = lp.module_quiz_scores;
+          if (Array.isArray(scores)) scores = {};
+          if (!scores || typeof scores !== 'object') scores = {};
+          return {
+            completed: { ...completed },
+            percent: lp.percent,
+            module_quiz_scores: { ...scores },
+          };
+        }
+        return { completed: {}, module_quiz_scores: {} };
+      },
+      getProgress(trainingId, userId) {
+        const att = this._attemptsByTraining.get(String(trainingId));
+        const fromDb = this._progressFromAttempt(att);
+        const fromLocal = this._localProgress(trainingId, userId);
+        const dbKeys = Object.keys(fromDb.completed || {});
+        const localKeys = Object.keys(fromLocal.completed || {});
+        if (att?.lesson_progress && typeof att.lesson_progress === 'object'
+          && (att.status === 'pending' || att.status == null) && !att.passed
+          && dbKeys.length === 0
+          && Number(att.lesson_progress.percent) === 0
+          && (att.score == null || att.score === '')) {
+          this._writeLocalProgress(trainingId, userId, { completed: {}, percent: 0, module_quiz_scores: {} });
+          return { completed: {}, percent: 0, module_quiz_scores: {} };
+        }
+        if (!dbKeys.length && !localKeys.length) return { completed: {}, module_quiz_scores: {} };
+        if (!dbKeys.length) return fromLocal;
+        if (!localKeys.length) return fromDb;
+        return {
+          completed: { ...fromLocal.completed, ...fromDb.completed },
+          percent: fromDb.percent != null ? fromDb.percent : fromLocal.percent,
+          module_quiz_scores: { ...(fromLocal.module_quiz_scores || {}), ...(fromDb.module_quiz_scores || {}) },
+        };
+      },
+      setLessonComplete(trainingId, userId, moduleIdx, lessonIdx) {
+        const p = this.getProgress(trainingId, userId);
+        if (!p.completed) p.completed = {};
+        p.completed[`${moduleIdx}_${lessonIdx}`] = true;
+        this._writeLocalProgress(trainingId, userId, p);
+        const att = this._attemptsByTraining.get(String(trainingId)) || {};
+        att.lesson_progress = {
+          completed: { ...p.completed },
+          percent: p.percent,
+          module_quiz_scores: { ...(p.module_quiz_scores || {}) },
+        };
+        this._attemptsByTraining.set(String(trainingId), att);
+        return p;
+      },
+      setModuleQuizComplete(trainingId, userId, moduleIdx, score) {
+        const p = this.getProgress(trainingId, userId);
+        if (!p.completed) p.completed = {};
+        p.completed[`quiz_${moduleIdx}`] = true;
+        if (!p.module_quiz_scores) p.module_quiz_scores = {};
+        p.module_quiz_scores[String(moduleIdx)] = score;
+        this._writeLocalProgress(trainingId, userId, p);
+        const att = this._attemptsByTraining.get(String(trainingId)) || {};
+        att.lesson_progress = {
+          completed: { ...p.completed },
+          percent: p.percent,
+          module_quiz_scores: { ...p.module_quiz_scores },
+        };
+        this._attemptsByTraining.set(String(trainingId), att);
+        return p;
+      },
+      isLessonComplete(trainingId, userId, moduleIdx, lessonIdx) {
+        const p = this.getProgress(trainingId, userId);
+        return !!(p.completed && p.completed[`${moduleIdx}_${lessonIdx}`]);
+      },
+      getCourseProgress(training, userId) {
+        const modules = this._getModules(training);
+        if (!modules.length) return { total: 0, done: 0, pct: 0 };
+        let total = 0, done = 0;
+        modules.forEach((m, mi) => {
+          (m.lessons || []).forEach((_, li) => {
+            total++;
+            if (this.isLessonComplete(training.id, userId, mi, li)) done++;
+          });
+        });
+        return { total, done, pct: total ? Math.round((done / total) * 100) : 0 };
+      },
+
+      async _loadAttemptsForUser(userId) {
+        this._attemptsByTraining = new Map();
+        if (!userId || typeof DB === 'undefined') return;
+        try {
+          const rows = await DB.getTrainingAttempts({ userId, limit: 2000 });
+          for (const r of rows || []) {
+            if (r?.training_id) this._attemptsByTraining.set(String(r.training_id), r);
+          }
+        } catch (e) {
+          console.warn('[LMS] load attempts:', e);
+        }
+      },
+
+      async _migrateLocalProgress(trainingId, userId) {
+        const key = `${trainingId}_${userId}`;
+        if (this._migratedKeys.has(key)) return;
+        this._migratedKeys.add(key);
+        const local = this._localProgress(trainingId, userId);
+        const localDone = local?.completed && Object.keys(local.completed).length;
+        if (!localDone) return;
+        const att = this._attemptsByTraining.get(String(trainingId));
+        const rawCompleted = att?.lesson_progress?.completed;
+        const dbCompleted = Array.isArray(rawCompleted) ? {} : (rawCompleted && typeof rawCompleted === 'object' ? rawCompleted : {});
+        const dbDone = Object.keys(dbCompleted).length > 0;
+        const serverReset = !!(att?.lesson_progress && typeof att.lesson_progress === 'object'
+          && (att.status === 'pending' || att.status == null) && !att.passed
+          && Number(att.lesson_progress.percent) === 0
+          && !dbDone
+          && (att.score == null || att.score === ''));
+        if (serverReset) {
+          this._writeLocalProgress(trainingId, userId, { completed: {}, percent: 0, module_quiz_scores: {} });
+          return;
+        }
+        if (dbDone) {
+          this._writeLocalProgress(trainingId, userId, this._progressFromAttempt(att));
+          return;
+        }
+        try {
+          const saved = await DB.saveTrainingLessonProgress(trainingId, userId, {
+            completed: local.completed,
+            percent: local.percent,
+          });
+          if (saved) this._attemptsByTraining.set(String(trainingId), saved);
+        } catch (e) {
+          console.warn('[LMS] migrate progress:', e);
+        }
+      },
+
+      async _persistLessonProgress(trainingId, userId) {
+        const progress = this.getCourseProgress(
+          this._currentTraining || { id: trainingId },
+          userId
+        );
+        const p = this.getProgress(trainingId, userId);
+        const payload = {
+          completed: p.completed || {},
+          percent: progress.pct,
+          module_quiz_scores: p.module_quiz_scores || {},
+        };
+        this._writeLocalProgress(trainingId, userId, payload);
+        try {
+          const saved = await DB.saveTrainingLessonProgress(trainingId, userId, payload);
+          if (saved) this._attemptsByTraining.set(String(trainingId), saved);
+        } catch (e) {
+          console.warn('[LMS] save progress:', e);
+        }
+      },
+
+      _getAttempt(trainingId) {
+        return this._attemptsByTraining.get(String(trainingId)) || null;
+      },
+
+      _statusForCourse(att, progress) {
+        if (att?.passed || att?.status === 'passed') {
+          return { text: 'Aprovado', kind: 'ok', go: 'Rever conteúdo' };
+        }
+        if (att?.status === 'penalized') {
+          return { text: 'Penalizado', kind: 'bad', go: 'Continuar curso' };
+        }
+        if (att?.status === 'failed' || (att?.score != null && !att.passed)) {
+          return { text: 'Reprovado', kind: 'bad', go: 'Refazer avaliação' };
+        }
+        if (progress.done > 0) {
+          return { text: 'Em andamento', kind: 'progress', go: 'Continuar curso' };
+        }
+        return { text: 'Pendente', kind: 'pending', go: 'Iniciar curso' };
+      },
+
+      _parseCourse(training) {
+        if (!training) return null;
+        try {
+          let raw = training.content_body;
+          if (raw && typeof raw === 'object') {
+            return (raw.type === 'course' && Array.isArray(raw.modules)) ? raw : null;
+          }
+          if (typeof raw === 'string' && raw.trim()) {
+            const parsed = JSON.parse(raw);
+            if (parsed && parsed.type === 'course' && Array.isArray(parsed.modules)) return parsed;
+          }
+        } catch { /* noop */ }
+        return null;
+      },
+
+      _getModules(training) {
+        const course = this._parseCourse(training);
+        if (course) return course.modules;
+        const lessons = [];
+        if (training.video_url) lessons.push({ id: 'v1', title: training.title || 'Vídeo', type: 'video', url: training.video_url });
+        if (training.resource_url) lessons.push({ id: 'r1', title: 'Material de apoio', type: 'pdf', url: training.resource_url });
+        if (training.content_body && !this._isJson(training.content_body)) {
+          lessons.push({ id: 't1', title: 'Conteúdo', type: 'text', content: training.content_body });
+        }
+        if (!lessons.length) return [];
+        return [{ title: training.title || 'Conteúdo', lessons }];
+      },
+      _isJson(str) {
+        try { const p = JSON.parse(str); return p && typeof p === 'object'; } catch { return false; }
+      },
+
+      _getFinalQuestions(tr) {
+        const course = this._parseCourse(tr);
+        const fromCourse = course?.final_quiz?.questions || course?.final_questions || [];
+        const fromRow = Array.isArray(tr?.questions) ? tr.questions : [];
+        const raw = (fromCourse && fromCourse.length) ? fromCourse : fromRow;
+        return (raw || []).map((q) => this._normQuestion(q)).filter(Boolean);
+      },
+
+      _finalQuizTitle(tr) {
+        const course = this._parseCourse(tr);
+        return course?.final_quiz?.title || 'Prova Final';
+      },
+
+      _isFinalQuizComplete(tr, userId) {
+        const p = this.getProgress(tr.id, userId);
+        return !!(p.completed && p.completed.quiz_final);
+      },
+
+      _finalQuizScore(tr, userId) {
+        const p = this.getProgress(tr.id, userId);
+        const score = p.module_quiz_scores?.final;
+        return score != null ? Number(score) : null;
+      },
+
+      _allModuleQuizzesDone(tr, userId) {
+        const modules = this._getModules(tr);
+        for (let i = 0; i < modules.length; i++) {
+          const qs = this._getModuleQuestions(tr, i, modules[i], modules);
+          if (!qs.length) continue;
+          if (!this._isModuleQuizComplete(tr, userId, i)) return false;
+        }
+        return true;
+      },
+
+      _isFinalQuizUnlocked(tr, userId) {
+        const modules = this._getModules(tr);
+        const lessonsDone = modules.every((_, i) => this._isModuleLessonsComplete(tr, userId, i));
+        return lessonsDone && this._allModuleQuizzesDone(tr, userId);
+      },
+
+      _resolveMediaUrl(url) {
+        const raw = String(url || '').trim();
+        if (!raw) return '';
+        if (/^data:/i.test(raw)) return raw;
+        if (typeof resolvePhotoUrl === 'function') return resolvePhotoUrl(raw);
+        if (typeof resolveFileUrl === 'function') return resolveFileUrl(raw);
+        const base = String((window.SOUBLU_CONFIG && window.SOUBLU_CONFIG.SITE_URL) || window.location.origin || '').replace(/\/+$/, '');
+        if (/^https?:\/\//i.test(raw)) {
+          if (/supabase\.co\/storage/i.test(raw)) {
+            const m = raw.match(/\/storage\/v1\/object\/(?:public|sign|authenticated)\/([^/?#]+)\/([^?#]+)/i);
+            if (m) return `${base}/api/file.php?path=${encodeURIComponent(m[1] + '/' + m[2])}`;
+          }
+          return raw;
+        }
+        if (/^(?:\/)?api\/file\.php/i.test(raw)) {
+          return `${base}${raw.startsWith('/') ? raw : '/' + raw}`;
+        }
+        const rel = raw.replace(/^\.\//, '').replace(/^\//, '');
+        const storageBuckets = 'docs|profile-photos|product-images|partner-docs|ticket-docs|sonhos|misc|proposal-attachments|finance-docs|rh-docs|mural';
+        if (new RegExp(`^(${storageBuckets})/`, 'i').test(rel) || /^uploads\//i.test(rel)) {
+          const path = rel.replace(/^uploads\//i, '');
+          return `${base}/api/file.php?path=${encodeURIComponent(path)}`;
+        }
+        return `${base}/${rel}`;
+      },
+
+      _normQuestion(item) {
+        if (!item || typeof item !== 'object') return null;
+        const q = String(item.q || item.question || '').trim();
+        const options = (item.options || []).map(o => String(o ?? '').trim()).filter(Boolean);
+        if (!q || options.length < 2) return null;
+        let correct = parseInt(item.correct ?? item.correctIndex ?? 0, 10);
+        if (!Number.isFinite(correct) || correct < 0 || correct >= options.length) correct = 0;
+        return { q, options, correct };
+      },
+
+      _getModuleQuestions(tr, modIdx, module) {
+        return (module?.questions || []).map(q => this._normQuestion(q)).filter(Boolean);
+      },
+
+      _courseHasQuizzes(tr, modules) {
+        const mods = modules || this._getModules(tr);
+        if (this._getFinalQuestions(tr).length) return true;
+        return mods.some((m) => (m.questions || []).length > 0);
+      },
+
+      _driveFileId(url) {
+        const u = String(url || '');
+        const m = u.match(/\/d\/([\w-]+)/) || u.match(/[?&]id=([\w-]+)/);
+        return m ? m[1] : '';
+      },
+
+      _mediaFallback(url, label) {
+        const u = String(url || '').trim();
+        const safe = this._esc(u);
+        return `<div class="lms-media-fallback">
+          <div class="lms-media-fallback__icon" aria-hidden="true">
+            <svg xmlns="http://www.w3.org/2000/svg" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="5 3 19 12 5 21 5 3"/></svg>
+          </div>
+          <p class="lms-media-fallback__title">${this._esc(label || 'Não foi possível embutir o conteúdo')}</p>
+          <p class="lms-media-fallback__hint">Abra em uma nova aba ou confira o link do material na aba Gestão.</p>
+          ${u ? `<a class="lms-media-fallback__btn" href="${safe}" target="_blank" rel="noopener">Abrir conteúdo</a>` : ''}
+        </div>`;
+      },
+
+      _lessonMediaHtml(lesson) {
+        if (!lesson) return this._mediaFallback('', 'Aula sem conteúdo');
+        const rawUrl = String(lesson.url || '').trim();
+        let type = String(lesson.type || 'text').toLowerCase();
+        if (rawUrl) {
+          if (/\.(pptx?|docx?|xlsx?)(\?|#|$)/i.test(rawUrl)) type = 'office';
+          else if (/\.pdf(\?|#|$)/i.test(rawUrl)) type = 'pdf';
+          else if (/\.(mp4|webm|ogg|mov)(\?|#|$)/i.test(rawUrl)) type = 'video';
+          else if (/(youtube\.com|youtu\.be|vimeo\.com)/i.test(rawUrl)) type = 'video';
+        }
+        if (type === 'video') {
+          if (!rawUrl) return this._mediaFallback('', 'Vídeo sem URL cadastrada');
+          return this._embedVideo(rawUrl) || this._mediaFallback(rawUrl, 'Vídeo indisponível');
+        }
+        if (type === 'office') {
+          if (!rawUrl) return this._mediaFallback('', 'Material sem URL cadastrada');
+          return this._embedOffice(rawUrl);
+        }
+        if (type === 'pdf') {
+          if (!rawUrl) return this._mediaFallback('', 'PDF sem URL cadastrada');
+          return this._embedPdf(rawUrl) || this._mediaFallback(rawUrl, 'PDF indisponível');
+        }
+        if (type === 'text' || lesson.content) {
+          return `<div class="lms-text-content">${this._esc(lesson.content || '')}</div>`;
+        }
+        if (rawUrl) return this._embedVideo(rawUrl) || this._mediaFallback(rawUrl, 'Conteúdo indisponível');
+        return this._mediaFallback('', 'Aula sem conteúdo');
+      },
+
+      _isModuleLessonsComplete(tr, userId, modIdx) {
+        const lessons = this._getModules(tr)[modIdx]?.lessons || [];
+        if (!lessons.length) return true;
+        return lessons.every((_, lIdx) => this.isLessonComplete(tr.id, userId, modIdx, lIdx));
+      },
+
+      _isModuleQuizComplete(tr, userId, modIdx) {
+        const p = this.getProgress(tr.id, userId);
+        return !!(p.completed && p.completed[`quiz_${modIdx}`]);
+      },
+
+      _moduleQuizScore(tr, userId, modIdx) {
+        const p = this.getProgress(tr.id, userId);
+        const score = p.module_quiz_scores?.[String(modIdx)];
+        return score != null ? Number(score) : null;
+      },
+
+      _findResumePosition(tr, userId) {
+        const modules = this._getModules(tr);
+        for (let mi = 0; mi < modules.length; mi++) {
+          const lessons = modules[mi].lessons || [];
+          for (let li = 0; li < lessons.length; li++) {
+            if (!this.isLessonComplete(tr.id, userId, mi, li)) {
+              return { view: 'lesson', moduleIdx: mi, lessonIdx: li, quizModuleIdx: null };
+            }
+          }
+          const qs = this._getModuleQuestions(tr, mi, modules[mi], modules);
+          if (qs.length && !this._isModuleQuizComplete(tr, userId, mi)) {
+            return {
+              view: 'quiz',
+              moduleIdx: mi,
+              lessonIdx: Math.max(0, lessons.length - 1),
+              quizModuleIdx: mi,
+            };
+          }
+        }
+        const finalQs = this._getFinalQuestions(tr);
+        if (finalQs.length && this._isFinalQuizUnlocked(tr, userId) && !this._isFinalQuizComplete(tr, userId)) {
+          const lastMi = Math.max(0, modules.length - 1);
+          const lastLi = Math.max(0, (modules[lastMi]?.lessons?.length || 1) - 1);
+          return { view: 'quiz', moduleIdx: lastMi, lessonIdx: lastLi, quizModuleIdx: 'final' };
+        }
+        return { view: 'lesson', moduleIdx: 0, lessonIdx: 0, quizModuleIdx: null };
+      },
+
+      _hasMoreLearningAhead(tr, userId, mi, li) {
+        const modules = this._getModules(tr);
+        const lessons = modules[mi]?.lessons || [];
+        if (li < lessons.length - 1) return true;
+        const qs = this._getModuleQuestions(tr, mi, modules[mi], modules);
+        if (qs.length && !this._isModuleQuizComplete(tr, userId, mi)) return true;
+        for (let m = mi + 1; m < modules.length; m++) {
+          const modLessons = modules[m].lessons || [];
+          if (modLessons.some((_, lIdx) => !this.isLessonComplete(tr.id, userId, m, lIdx))) return true;
+          const mqs = this._getModuleQuestions(tr, m, modules[m], modules);
+          if (mqs.length && !this._isModuleQuizComplete(tr, userId, m)) return true;
+        }
+        const finalQs = this._getFinalQuestions(tr);
+        return !!(finalQs.length && this._isFinalQuizUnlocked(tr, userId) && !this._isFinalQuizComplete(tr, userId));
+      },
+
+      _advanceFromCurrentLesson(opts = {}) {
+        const tr = this._currentTraining;
+        if (!tr || !this._userId) return;
+        const modules = this._getModules(tr);
+        const mi = this._currentModuleIdx;
+        const li = this._currentLessonIdx;
+        const lessons = modules[mi]?.lessons || [];
+
+        if (li < lessons.length - 1) {
+          this._goToLesson(mi, li + 1);
+          return;
+        }
+
+        const qs = this._getModuleQuestions(tr, mi, modules[mi], modules);
+        if (qs.length && !this._isModuleQuizComplete(tr, this._userId, mi)) {
+          if (typeof showToast === 'function' && opts.toastQuiz) {
+            showToast('Responda a prova deste módulo para continuar.', 'info', 5000);
+          }
+          this._openModuleQuiz(mi);
+          return;
+        }
+
+        if (mi + 1 < modules.length) {
+          this._goToLesson(mi + 1, 0);
+          return;
+        }
+
+        const finalQs = this._getFinalQuestions(tr);
+        if (finalQs.length && this._isFinalQuizUnlocked(tr, this._userId) && !this._isFinalQuizComplete(tr, this._userId)) {
+          if (typeof showToast === 'function' && opts.toastQuiz) {
+            showToast('Responda a prova final para concluir o curso.', 'info', 5000);
+          }
+          this._openFinalQuiz();
+          return;
+        }
+
+        this._renderPlayer();
+        if (typeof showToast === 'function' && opts.toastQuiz) {
+          showToast('Aula concluída.', 'success');
+        }
+      },
+
+      _esc(s) {
+        return String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;');
+      },
+
+      /* ══════════════════════════
+         CATALOG RENDERING
+         ══════════════════════════ */
+      async renderCatalog() {
+        const root = document.getElementById('catalogRoot');
+        if (!root) return;
+        const user = await this._getUser();
+        if (!user) return;
+
+        const all = await this._getAllTrainingsForUser(user);
+        await this._loadAttemptsForUser(user.id);
+        for (const tr of all) {
+          this._clearLegacyLocalProgress(tr.id, user.id);
+          const att = this._getAttempt(tr.id);
+          const lp = att?.lesson_progress;
+          const completed = lp?.completed;
+          const emptyCompleted = !completed || (typeof completed === 'object' && Object.keys(Array.isArray(completed) ? {} : completed).length === 0)
+            || (Array.isArray(completed) && completed.length === 0);
+          if (att && emptyCompleted && Number(lp?.percent) === 0 && (att.status === 'pending' || !att.score)) {
+            this._writeLocalProgress(tr.id, user.id, { completed: {}, percent: 0, module_quiz_scores: {} });
+          }
+        }
+        await Promise.all(all.map(tr => this._migrateLocalProgress(tr.id, user.id).catch(() => null)));
+
+        this._allCache = all;
+        this._userCache = user;
+        this._drawCatalogUI();
+      },
+
+      _drawCatalogUI() {
+        const root = document.getElementById('catalogRoot');
+        const user = this._userCache;
+        const all = this._allCache || [];
+        if (!root || !user) return;
+
+        const cat = this._currentCategory === 'mural' ? 'all' : this._currentCategory;
+        this._currentCategory = cat;
+        const q = String(this._searchQuery || '').trim().toLowerCase();
+
+        const filtered = all.filter(t => {
+          if (cat !== 'all' && t.category !== cat) return false;
+          if (!q) return true;
+          const hay = `${t.title || ''} ${t.description || ''} ${this._CATEGORY_LABELS[t.category] || ''}`.toLowerCase();
+          return hay.includes(q);
+        });
+
+        let totalCourses = all.length, completed = 0, inProgress = 0, pending = 0;
+        for (const tr of all) {
+          const att = this._getAttempt(tr.id);
+          const progress = this.getCourseProgress(tr, user.id);
+          if (att?.passed || att?.status === 'passed') completed++;
+          else if (progress.done > 0) inProgress++;
+          else pending++;
+        }
+
+        let html = `
+          <div class="trn-catalog">
+            <div class="trn-metrics" aria-label="Resumo do progresso">
+              <div class="trn-metric is-primary">
+                <div class="trn-metric-label">Cursos disponíveis</div>
+                <div class="trn-metric-value">${totalCourses}</div>
+                <div class="trn-metric-sub">Liberados para seu perfil</div>
+              </div>
+              <div class="trn-metric is-progress">
+                <div class="trn-metric-label">Em andamento</div>
+                <div class="trn-metric-value">${inProgress}</div>
+                <div class="trn-metric-sub">Aulas iniciadas</div>
+              </div>
+              <div class="trn-metric is-ok">
+                <div class="trn-metric-label">Concluídos</div>
+                <div class="trn-metric-value">${completed}</div>
+                <div class="trn-metric-sub">Aprovados</div>
+              </div>
+              <div class="trn-metric is-pending">
+                <div class="trn-metric-label">Pendentes</div>
+                <div class="trn-metric-value">${pending}</div>
+                <div class="trn-metric-sub">Aguardando início</div>
+              </div>
+            </div>
+
+            <div class="trn-toolbar">
+              <div class="trn-filters" role="tablist" aria-label="Categorias">
+                <button type="button" class="trn-filter ${cat === 'all' ? 'active' : ''}" onclick="LMS.filterCategory('all')">Todos (${totalCourses})</button>
+                <button type="button" class="trn-filter ${cat === 'obrigatorio' ? 'active' : ''}" onclick="LMS.filterCategory('obrigatorio')">Obrigatórios</button>
+                <button type="button" class="trn-filter ${cat === 'video_vendas' ? 'active' : ''}" onclick="LMS.filterCategory('video_vendas')">Vendas</button>
+                <button type="button" class="trn-filter ${cat === 'curso_institucional' ? 'active' : ''}" onclick="LMS.filterCategory('curso_institucional')">Institucionais</button>
+                <button type="button" class="trn-filter ${cat === 'regimento' ? 'active' : ''}" onclick="LMS.filterCategory('regimento')">Regimento</button>
+              </div>
+              <div class="trn-search-box">
+                <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+                <input type="search" id="trnCatalogSearch" value="${this._esc(this._searchQuery)}" placeholder="Buscar curso..." oninput="LMS.onSearchInput(this.value)"/>
+              </div>
+            </div>
+
+            <div id="trnCatalogGridHost">${this._buildCatalogGridHtml(filtered, user)}</div>
+          </div>`;
+
+        root.innerHTML = html;
+      },
+
+      _buildCatalogGridHtml(filtered, user) {
+        if (!filtered.length) {
+          return '<div class="trn-empty"><p>Nenhum curso encontrado para este filtro.</p></div>';
+        }
+        let html = '<div class="trn-hub" aria-label="Catálogo de cursos">';
+        for (const tr of filtered) {
+          html += this._renderCourseCard(tr, user);
+        }
+        html += '</div>';
+        return html;
+      },
+
+      onSearchInput(val) {
+        this._searchQuery = String(val || '');
+        const host = document.getElementById('trnCatalogGridHost');
+        const user = this._userCache;
+        if (!host || !user) return;
+        const cat = this._currentCategory;
+        const q = this._searchQuery.trim().toLowerCase();
+        const filtered = (this._allCache || []).filter(t => {
+          if (cat !== 'all' && t.category !== cat) return false;
+          if (!q) return true;
+          const hay = `${t.title || ''} ${t.description || ''} ${this._CATEGORY_LABELS[t.category] || ''}`.toLowerCase();
+          return hay.includes(q);
+        });
+        host.innerHTML = this._buildCatalogGridHtml(filtered, user);
+      },
+
+      _renderCourseCard(tr, user) {
+        const att = this._getAttempt(tr.id);
+        const modules = this._getModules(tr);
+        const progress = this.getCourseProgress(tr, user.id);
+        const tileClass = this._CATEGORY_COLORS[tr.category] || 'trn-hub-institucional';
+        const catLabel = this._CATEGORY_LABELS[tr.category] || tr.category || 'Curso';
+        const totalLessons = modules.reduce((sum, m) => sum + (m.lessons?.length || 0), 0);
+        const id = this._esc(tr.id);
+        const status = this._statusForCourse(att, progress);
+        const notaText = att?.score != null ? `${att.score}%` : '—';
+        const prazoText = tr.deadline_at ? this._fmtDt(tr.deadline_at).split(',')[0] : 'Sem prazo';
+        const lessonsHint = totalLessons
+          ? `${progress.done}/${totalLessons} aula${totalLessons !== 1 ? 's' : ''}`
+          : (tr.description ? String(tr.description).slice(0, 72) : 'Conteúdo direto');
+
+        return `
+          <button type="button" class="trn-hub-tile ${tileClass}" onclick="LMS.openCourse('${id}')">
+            <span class="trn-hub-top">
+              <span class="trn-hub-icon" aria-hidden="true">${this._categorySvg(tr.category)}</span>
+              <span class="trn-hub-badges">
+                <span class="trn-hub-cat">${this._esc(catLabel)}</span>
+                <span class="trn-hub-status is-${status.kind}">${this._esc(status.text)}</span>
+              </span>
+            </span>
+            <span class="trn-hub-copy">
+              <strong>${this._esc(tr.title)}</strong>
+              <small>${this._esc(lessonsHint)}</small>
+            </span>
+            <span class="trn-hub-facts" aria-label="Prazo e nota">
+              <span class="trn-hub-fact"><span class="trn-hub-fact-label">Prazo</span><span class="trn-hub-fact-value">${this._esc(prazoText)}</span></span>
+              <span class="trn-hub-fact"><span class="trn-hub-fact-label">Nota</span><span class="trn-hub-fact-value">${this._esc(notaText)}</span></span>
+            </span>
+            <span class="trn-hub-meta" aria-label="Progresso">
+              <span class="trn-hub-progress">
+                <span class="trn-hub-progress-bar" role="progressbar" aria-valuenow="${progress.pct}" aria-valuemin="0" aria-valuemax="100">
+                  <span class="trn-hub-progress-fill" style="width:${progress.pct}%"></span>
+                </span>
+                <span class="trn-hub-progress-pct">${progress.pct}%</span>
+              </span>
+            </span>
+            <span class="trn-hub-go">${this._esc(status.go)}</span>
+          </button>`;
+      },
+
+      async renderProgress() {
+        return this.renderCatalog();
+      },
+
+      /* ══════════════════════════
+         COURSE PLAYER
+         ══════════════════════════ */
+      async openCourse(trainingId) {
+        const tr = await DB.getTraining(trainingId, { bypassCache: true });
+        if (!tr) return;
+        const user = await this._getUser();
+        if (!user) return;
+
+        if (!this._attemptsByTraining.has(String(trainingId))) {
+          try {
+            const att = await DB.getTrainingAttempt(trainingId, user.id);
+            if (att) this._attemptsByTraining.set(String(trainingId), att);
+          } catch { /* noop */ }
+        }
+        await this._migrateLocalProgress(trainingId, user.id);
+
+        const modules = this._getModules(tr);
+        if (!modules.length) {
+          if (window.Trainings) Trainings.openTake(trainingId);
+          return;
+        }
+
+        this._currentTraining = tr;
+        this._userId = user.id;
+        const resume = this._findResumePosition(tr, user.id);
+        this._currentModuleIdx = resume.moduleIdx;
+        this._currentLessonIdx = resume.lessonIdx;
+        this._playerView = resume.view;
+        this._quizModuleIdx = resume.quizModuleIdx;
+
+        this._renderPlayer();
+      },
+
+      _renderPlayer() {
+        const tr = this._currentTraining;
+        if (!tr) return;
+        const modules = this._getModules(tr);
+        const userId = this._userId;
+        const mi = this._currentModuleIdx;
+        const li = this._currentLessonIdx;
+        const inFinalQuiz = this._playerView === 'quiz' && this._quizModuleIdx === 'final';
+        const inQuiz = this._playerView === 'quiz' && this._quizModuleIdx != null;
+        const lesson = inQuiz ? null : modules[mi]?.lessons?.[li];
+        const progress = this.getCourseProgress(tr, userId);
+        const finalQuestions = this._getFinalQuestions(tr);
+
+        document.querySelectorAll('.tab-content').forEach(el => { el.classList.remove('active'); el.style.display = 'none'; });
+        const subnav = document.getElementById('trnSubnavBar');
+        if (subnav) subnav.style.display = 'none';
+        const playerRoot = document.getElementById('coursePlayerRoot');
+        playerRoot.style.display = '';
+
+        let contentHtml = '';
+        let lessonTitle = 'Aula';
+        let lessonDesc = tr.description || '';
+        let navHtml = '';
+
+        if (inFinalQuiz) {
+          lessonTitle = this._finalQuizTitle(tr);
+          lessonDesc = 'Avaliação geral do curso — responda todas as questões abaixo.';
+          contentHtml = this._renderQuizForm(finalQuestions, 'final');
+          navHtml = `
+            <button type="button" class="lms-nav-btn" onclick="LMS._exitQuiz()">Voltar às aulas</button>
+            <button type="button" class="lms-nav-btn btn-next" onclick="LMS._submitFinalQuiz()">Enviar prova final</button>`;
+        } else if (inQuiz) {
+          const modIdx = this._quizModuleIdx;
+          const mod = modules[modIdx] || {};
+          const modQuestions = this._getModuleQuestions(tr, modIdx, mod, modules);
+          lessonTitle = `Prova — ${mod.title || 'Módulo ' + (modIdx + 1)}`;
+          lessonDesc = 'Responda as questões abaixo para concluir este módulo.';
+          contentHtml = this._renderQuizForm(modQuestions, modIdx);
+          navHtml = `
+            <button type="button" class="lms-nav-btn" onclick="LMS._exitQuiz()">Voltar às aulas</button>
+            <button type="button" class="lms-nav-btn btn-next" onclick="LMS._submitModuleQuiz()">Enviar prova</button>`;
+        } else {
+          contentHtml = this._lessonMediaHtml(lesson);
+          lessonTitle = lesson?.title || 'Aula';
+          lessonDesc = lesson?.description || tr.description || '';
+
+          const hasMore = this._hasMoreLearningAhead(tr, userId, mi, li);
+          const isFirst = mi === 0 && li === 0;
+          const isComplete = this.isLessonComplete(tr.id, userId, mi, li);
+          navHtml = `
+            <button type="button" class="lms-nav-btn" onclick="LMS._prevLesson()" ${isFirst ? 'disabled style="opacity:.45;cursor:not-allowed;"' : ''}>Anterior</button>
+            <button type="button" class="lms-nav-btn btn-next" onclick="LMS._nextLesson()" ${hasMore ? '' : 'disabled style="opacity:.45;cursor:not-allowed;"'}>Próxima</button>
+            <button type="button" class="lms-nav-btn btn-complete ${isComplete ? 'completed' : ''}" onclick="LMS._markComplete()">
+              ${isComplete ? 'Aula concluída' : 'Marcar como concluída'}
+            </button>`;
+        }
+
+        const showModuleQuizzes = this._courseHasQuizzes(tr, modules);
+        let sidebarHtml = '';
+        modules.forEach((mod, modIdx) => {
+          const lessons = mod.lessons || [];
+          const doneLessons = lessons.filter((_, lIdx) => this.isLessonComplete(tr.id, userId, modIdx, lIdx)).length;
+          const modQuestions = this._getModuleQuestions(tr, modIdx, mod, modules);
+          const hasModQuiz = modQuestions.length > 0;
+          const quizDone = hasModQuiz && this._isModuleQuizComplete(tr, userId, modIdx);
+          const modTotal = lessons.length + (hasModQuiz ? 1 : 0);
+          const modDone = doneLessons + (quizDone ? 1 : 0);
+          const isOpen = inFinalQuiz ? false : (inQuiz ? modIdx === this._quizModuleIdx : modIdx === mi);
+          sidebarHtml += `
+            <div class="lms-module ${isOpen ? 'open' : ''}" data-module="${modIdx}">
+              <div class="lms-module-header" onclick="LMS._toggleModule(${modIdx})">
+                <span class="lms-module-chevron">▸</span>
+                <span class="lms-module-name">${this._esc(mod.title || 'Módulo ' + (modIdx + 1))}</span>
+                <span class="lms-module-progress">${modDone}/${modTotal}</span>
+              </div>
+              <div class="lms-lessons-list">
+                ${lessons.map((l, lIdx) => {
+                  const active = !inQuiz && modIdx === mi && lIdx === li;
+                  const completed = this.isLessonComplete(tr.id, userId, modIdx, lIdx);
+                  const url = String(l.url || '');
+                  let typeLabel = 'Texto';
+                  if (l.type === 'video' || /(youtube|youtu\.be|vimeo)/i.test(url)) typeLabel = 'Vídeo';
+                  else if (/\.(pptx?|docx?|xlsx?)(\?|#|$)/i.test(url)) typeLabel = 'Material';
+                  else if (l.type === 'pdf' || /\.pdf(\?|#|$)/i.test(url)) typeLabel = 'PDF';
+                  return `
+                    <div class="lms-lesson-item ${active ? 'active' : ''} ${completed ? 'completed' : ''}" onclick="LMS._goToLesson(${modIdx}, ${lIdx})">
+                      <div class="lms-lesson-check">${completed ? '✓' : ''}</div>
+                      <span class="lms-lesson-type-icon" title="${typeLabel}">${typeLabel.charAt(0)}</span>
+                      <span class="lms-lesson-name">${this._esc(l.title || 'Aula')}</span>
+                      ${l.duration ? `<span class="lms-lesson-duration">${this._esc(l.duration)}</span>` : ''}
+                    </div>`;
+                }).join('')}
+                ${showModuleQuizzes && modQuestions.length ? (() => {
+                  const quizUnlocked = this._isModuleLessonsComplete(tr, userId, modIdx);
+                  const quizActive = inQuiz && !inFinalQuiz && this._quizModuleIdx === modIdx;
+                  const quizScore = this._moduleQuizScore(tr, userId, modIdx);
+                  const statusLabel = quizDone
+                    ? (quizScore != null ? `${quizScore}%` : 'Concluída')
+                    : (quizUnlocked ? 'Liberada' : 'Bloqueada');
+                  return `
+                    <div class="lms-lesson-item lms-quiz-item ${quizActive ? 'active' : ''} ${quizDone ? 'completed' : ''} ${quizUnlocked ? '' : 'is-locked'}"
+                      onclick="LMS._openModuleQuiz(${modIdx})">
+                      <div class="lms-lesson-check">${quizDone ? '✓' : ''}</div>
+                      <span class="lms-lesson-type-icon" title="Prova">P</span>
+                      <span class="lms-lesson-name">Prova — ${this._esc(mod.title || 'Módulo ' + (modIdx + 1))}</span>
+                      <span class="lms-lesson-duration">${this._esc(statusLabel)}</span>
+                    </div>`;
+                })() : ''}
+              </div>
+            </div>`;
+        });
+
+        if (finalQuestions.length) {
+          const unlocked = this._isFinalQuizUnlocked(tr, userId);
+          const done = this._isFinalQuizComplete(tr, userId);
+          const score = this._finalQuizScore(tr, userId);
+          const statusLabel = done ? (score != null ? `${score}%` : 'Concluída') : (unlocked ? 'Liberada' : 'Bloqueada');
+          sidebarHtml += `
+            <div class="lms-module ${inFinalQuiz ? 'open' : ''}">
+              <div class="lms-module-header" style="cursor:default;">
+                <span class="lms-module-chevron">▸</span>
+                <span class="lms-module-name">${this._esc(this._finalQuizTitle(tr))}</span>
+                <span class="lms-module-progress">${statusLabel}</span>
+              </div>
+              <div class="lms-lessons-list" style="display:block;">
+                <div class="lms-lesson-item lms-quiz-item ${inFinalQuiz ? 'active' : ''} ${done ? 'completed' : ''} ${unlocked ? '' : 'is-locked'}"
+                  onclick="LMS._openFinalQuiz()">
+                  <div class="lms-lesson-check">${done ? '✓' : ''}</div>
+                  <span class="lms-lesson-type-icon" title="Prova final">P</span>
+                  <span class="lms-lesson-name">${this._esc(this._finalQuizTitle(tr))}</span>
+                  <span class="lms-lesson-duration">${this._esc(statusLabel)}</span>
+                </div>
+              </div>
+            </div>`;
+        }
+
+        playerRoot.innerHTML = `
+          <div class="lms-player">
+            <div class="lms-player-main">
+              <div class="lms-player-topbar">
+                <button type="button" class="lms-player-back" onclick="LMS._closePlayer()" title="Voltar ao catálogo">
+                  <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="19" y1="12" x2="5" y2="12"/><polyline points="12 19 5 12 12 5"/></svg>
+                  <span>Catálogo</span>
+                </button>
+                <div class="lms-player-course-title">${this._esc(tr.title)}</div>
+                <div class="lms-player-progress-mini">
+                  <div class="mini-bar"><div class="mini-bar-fill" style="width:${progress.pct}%"></div></div>
+                  <span>${progress.pct}%</span>
+                </div>
+              </div>
+              <div class="lms-video-area">${contentHtml}</div>
+              <div class="lms-lesson-info">
+                <h2 class="lms-lesson-title">${this._esc(lessonTitle)}</h2>
+                ${lessonDesc ? `<p class="lms-lesson-desc">${this._esc(lessonDesc)}</p>` : ''}
+              </div>
+              <div class="lms-lesson-nav">${navHtml}</div>
+            </div>
+            <div class="lms-player-sidebar">
+              <div class="lms-sidebar-header">
+                <div class="lms-sidebar-title">Conteúdo do curso</div>
+                <div class="lms-sidebar-subtitle">${progress.done} de ${progress.total} aulas concluídas${finalQuestions.length ? ' · + Prova Final' : ''}</div>
+              </div>
+              <div class="lms-modules-list">${sidebarHtml}</div>
+            </div>
+          </div>`;
+      },
+
+      _renderQuizForm(questions, modIdx) {
+        if (!questions.length) {
+          return '<div class="lms-text-content">Nenhuma questão cadastrada para este treinamento.</div>';
+        }
+        return `<div class="lms-quiz-form">
+          ${questions.map((item, i) => {
+            const opts = (item.options || []).map((o, j) =>
+              `<label>
+                <input type="radio" name="lmsQ_${modIdx}_${i}" value="${j}"/>
+                <span>${this._esc(o)}</span>
+              </label>`
+            ).join('');
+            return `<div class="lms-quiz-question">
+              <div class="lms-quiz-question-title">${i + 1}. ${this._esc(item.q)}</div>
+              ${opts}
+            </div>`;
+          }).join('')}
+        </div>`;
+      },
+
+      _toggleModule(modIdx) {
+        const el = document.querySelector(`.lms-module[data-module="${modIdx}"]`);
+        if (el) el.classList.toggle('open');
+      },
+
+      _goToLesson(modIdx, lessonIdx) {
+        this._playerView = 'lesson';
+        this._quizModuleIdx = null;
+        this._currentModuleIdx = modIdx;
+        this._currentLessonIdx = lessonIdx;
+        this._renderPlayer();
+      },
+
+      _prevLesson() {
+        const modules = this._getModules(this._currentTraining);
+        let mi = this._currentModuleIdx, li = this._currentLessonIdx;
+        li--;
+        if (li < 0) {
+          mi--;
+          if (mi < 0) return;
+          li = (modules[mi]?.lessons?.length || 1) - 1;
+        }
+        this._goToLesson(mi, li);
+      },
+
+      _nextLesson() {
+        const modules = this._getModules(this._currentTraining);
+        let mi = this._currentModuleIdx, li = this._currentLessonIdx;
+        const lessons = modules[mi]?.lessons || [];
+        if (li < lessons.length - 1) {
+          this._goToLesson(mi, li + 1);
+          return;
+        }
+        this._advanceFromCurrentLesson({ toastQuiz: true });
+      },
+
+      _markComplete() {
+        const tr = this._currentTraining;
+        if (!tr || !this._userId) return;
+        const mi = this._currentModuleIdx;
+        const li = this._currentLessonIdx;
+        const wasComplete = this.isLessonComplete(tr.id, this._userId, mi, li);
+        this.setLessonComplete(tr.id, this._userId, mi, li);
+        this._persistLessonProgress(tr.id, this._userId).then(() => {
+          this._checkCourseCompletion(tr, this._userId);
+        }).catch(() => {});
+        if (!wasComplete) {
+          this._advanceFromCurrentLesson({ toastQuiz: true });
+        } else {
+          this._renderPlayer();
+        }
+      },
+
+      _openModuleQuiz(modIdx) {
+        const tr = this._currentTraining;
+        if (!tr || !this._userId) return;
+        if (!this._isModuleLessonsComplete(tr, this._userId, modIdx)) {
+          if (typeof showToast === 'function') showToast('Conclua todas as aulas deste módulo antes da prova.', 'warning');
+          return;
+        }
+        this._playerView = 'quiz';
+        this._quizModuleIdx = modIdx;
+        this._renderPlayer();
+      },
+
+      _exitQuiz() {
+        this._playerView = 'lesson';
+        this._quizModuleIdx = null;
+        this._renderPlayer();
+      },
+
+      async _submitModuleQuiz() {
+        const tr = this._currentTraining;
+        const userId = this._userId;
+        const modIdx = this._quizModuleIdx;
+        if (!tr || !userId || modIdx == null) return;
+        if (modIdx === 'final') return this._submitFinalQuiz();
+        const modules = this._getModules(tr);
+        const mod = modules[modIdx] || {};
+        const questions = this._getModuleQuestions(tr, modIdx, mod, modules);
+        if (!questions.length) return;
+
+        let correct = 0;
+        const answers = [];
+        for (let i = 0; i < questions.length; i++) {
+          const picked = document.querySelector(`input[name="lmsQ_${modIdx}_${i}"]:checked`);
+          const idx = picked ? parseInt(picked.value, 10) : -1;
+          answers.push({ picked: idx, moduleIdx: modIdx, qIndex: i });
+          if (idx === questions[i].correct) correct++;
+        }
+        const unanswered = answers.filter(a => a.picked < 0).length;
+        if (unanswered > 0) {
+          if (typeof showToast === 'function') showToast(`Responda todas as ${questions.length} questões antes de enviar.`, 'warning');
+          return;
+        }
+
+        const score = Math.round((correct / questions.length) * 100);
+        const passing = tr.passing_score || 70;
+        this.setModuleQuizComplete(tr.id, userId, modIdx, score);
+        await this._persistLessonProgress(tr.id, userId);
+
+        if (score >= passing) {
+          if (typeof showToast === 'function') showToast(`Prova aprovada! Nota: ${score}%`, 'success');
+          await this._checkCourseCompletion(tr, userId);
+          this._playerView = 'lesson';
+          this._quizModuleIdx = null;
+          const nextMod = modIdx + 1;
+          if (nextMod < modules.length) {
+            this._currentModuleIdx = nextMod;
+            this._currentLessonIdx = 0;
+          } else {
+            const finalQs = this._getFinalQuestions(tr);
+            if (finalQs.length && this._isFinalQuizUnlocked(tr, userId) && !this._isFinalQuizComplete(tr, userId)) {
+              this._playerView = 'quiz';
+              this._quizModuleIdx = 'final';
+            }
+          }
+          this._renderPlayer();
+          return;
+        } else {
+          if (typeof showToast === 'function') showToast(`Nota: ${score}% — mínimo ${passing}%. Você pode tentar novamente.`, 'warning');
+          const p = this.getProgress(tr.id, userId);
+          if (p.completed) delete p.completed[`quiz_${modIdx}`];
+          this._writeLocalProgress(tr.id, userId, p);
+          await this._persistLessonProgress(tr.id, userId);
+          this._renderPlayer();
+        }
+      },
+
+      _openFinalQuiz() {
+        const tr = this._currentTraining;
+        if (!tr || !this._userId) return;
+        const qs = this._getFinalQuestions(tr);
+        if (!qs.length) {
+          if (typeof showToast === 'function') showToast('Prova final ainda não cadastrada.', 'warning');
+          return;
+        }
+        if (!this._isFinalQuizUnlocked(tr, this._userId)) {
+          if (typeof showToast === 'function') showToast('Conclua todas as aulas e provas dos módulos antes da prova final.', 'warning');
+          return;
+        }
+        this._playerView = 'quiz';
+        this._quizModuleIdx = 'final';
+        this._renderPlayer();
+      },
+
+      async _submitFinalQuiz() {
+        const tr = this._currentTraining;
+        const userId = this._userId;
+        if (!tr || !userId) return;
+        const questions = this._getFinalQuestions(tr);
+        if (!questions.length) return;
+
+        let correct = 0;
+        const answers = [];
+        for (let i = 0; i < questions.length; i++) {
+          const picked = document.querySelector(`input[name="lmsQ_final_${i}"]:checked`);
+          const idx = picked ? parseInt(picked.value, 10) : -1;
+          answers.push({ picked: idx, qIndex: i });
+          if (idx === questions[i].correct) correct++;
+        }
+        const unanswered = answers.filter(a => a.picked < 0).length;
+        if (unanswered > 0) {
+          if (typeof showToast === 'function') showToast(`Responda todas as ${questions.length} questões antes de enviar.`, 'warning');
+          return;
+        }
+
+        const score = Math.round((correct / questions.length) * 100);
+        const passing = tr.passing_score || 70;
+        this.setModuleQuizComplete(tr.id, userId, 'final', score);
+        await this._persistLessonProgress(tr.id, userId);
+
+        if (score >= passing) {
+          if (typeof showToast === 'function') showToast(`Prova final aprovada! Nota: ${score}%`, 'success');
+        } else {
+          if (typeof showToast === 'function') showToast(`Nota: ${score}% — mínimo ${passing}%. Você pode tentar novamente.`, 'warning');
+          const p = this.getProgress(tr.id, userId);
+          if (p.completed) delete p.completed.quiz_final;
+          this._writeLocalProgress(tr.id, userId, p);
+          await this._persistLessonProgress(tr.id, userId);
+          this._renderPlayer();
+          return;
+        }
+
+        await this._checkCourseCompletion(tr, userId);
+        this._playerView = 'lesson';
+        this._quizModuleIdx = null;
+        this._renderPlayer();
+      },
+
+      async _checkCourseCompletion(tr, userId) {
+        const modules = this._getModules(tr);
+        const progress = this.getCourseProgress(tr, userId);
+        if (progress.pct < 100) return;
+
+        let quizCount = 0;
+        let totalScore = 0;
+        for (let i = 0; i < modules.length; i++) {
+          const qs = this._getModuleQuestions(tr, i, modules[i], modules);
+          if (!qs.length) continue;
+          quizCount++;
+          if (!this._isModuleQuizComplete(tr, userId, i)) return;
+          totalScore += this._moduleQuizScore(tr, userId, i) || 0;
+        }
+
+        const finalQs = this._getFinalQuestions(tr);
+        if (finalQs.length) {
+          if (!this._isFinalQuizComplete(tr, userId)) return;
+          quizCount++;
+          totalScore += this._finalQuizScore(tr, userId) || 0;
+        }
+
+        const avgScore = quizCount ? Math.round(totalScore / quizCount) : 100;
+        const passed = avgScore >= (tr.passing_score || 70);
+        try {
+          const saved = await DB.saveTrainingAttempt({
+            training_id: tr.id,
+            user_id: userId,
+            score: avgScore,
+            passed,
+            status: passed ? 'passed' : 'failed',
+            completed_at: new Date().toISOString(),
+          });
+          if (saved) this._attemptsByTraining.set(String(tr.id), saved);
+          if (passed && typeof showToast === 'function') {
+            showToast(`Curso concluído! Nota final: ${avgScore}%`, 'success', 6000);
+          }
+        } catch (e) {
+          console.warn('[LMS] save attempt:', e);
+        }
+      },
+
+      _openQuiz() {
+        const tr = this._currentTraining;
+        if (!tr) return;
+        const modules = this._getModules(tr);
+        for (let i = 0; i < modules.length; i++) {
+          if (this._getModuleQuestions(tr, i, modules[i], modules).length) {
+            this._openModuleQuiz(i);
+            return;
+          }
+        }
+        this._closePlayer();
+        if (window.Trainings) Trainings.openTake(tr.id);
+      },
+
+      _closePlayer() {
+        const playerRoot = document.getElementById('coursePlayerRoot');
+        if (playerRoot) playerRoot.style.display = 'none';
+        const subnav = document.getElementById('trnSubnavBar');
+        if (subnav) subnav.style.display = '';
+        switchTab('tab-catalog');
+      },
+
+      _embedVideo(url) {
+        const resolved = this._resolveMediaUrl(url);
+        const u = resolved || String(url || '').trim();
+        if (!u) return '';
+
+        const driveId = this._driveFileId(u) || this._driveFileId(url);
+        if (driveId) {
+          return `<iframe class="lms-pdf-viewer" src="https://drive.google.com/file/d/${driveId}/preview" allow="autoplay" allowfullscreen></iframe>
+            <div class="lms-media-link-bar"><a href="https://drive.google.com/file/d/${driveId}/view" target="_blank" rel="noopener">Abrir vídeo no Google Drive</a></div>`;
+        }
+
+        let embed = u;
+        const yt = u.match(/(?:youtube\.com\/watch\?v=|youtu\.be\/|youtube\.com\/embed\/|youtube\.com\/shorts\/)([\w-]+)/i);
+        if (yt) embed = `https://www.youtube-nocookie.com/embed/${yt[1]}?rel=0`;
+        else {
+          const vm = u.match(/vimeo\.com\/(?:video\/)?(\d+)/i);
+          if (vm) embed = `https://player.vimeo.com/video/${vm[1]}`;
+        }
+        if (/youtube\.com\/embed|youtube-nocookie\.com\/embed|player\.vimeo\.com/.test(embed)) {
+          return `<div class="lms-video-frame"><iframe src="${this._esc(embed)}" title="Vídeo" allowfullscreen loading="lazy" referrerpolicy="strict-origin-when-cross-origin" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" style="width:100%;aspect-ratio:16/9;border:0;display:block;background:#000;"></iframe></div>
+            <div class="lms-media-link-bar"><a href="${this._esc(u)}" target="_blank" rel="noopener">Abrir vídeo externo em nova aba</a></div>`;
+        }
+
+        return `
+          <video controls playsinline controlsList="nodownload" style="width:100%;max-height:65vh;background:#000;margin:0 auto;display:block;">
+            <source src="${this._esc(u)}">
+          </video>
+          <div class="lms-media-link-bar"><a href="${this._esc(u)}" target="_blank" rel="noopener">Abrir vídeo em nova aba</a></div>
+        `;
+      },
+
+      _embedOffice(url) {
+        const resolved = this._resolveMediaUrl(url);
+        const u = resolved || String(url || '').trim();
+        if (!u) return this._mediaFallback('', 'Material indisponível');
+        if (/\.pdf(\?|#|$)/i.test(u) || /file\.php/i.test(u)) {
+          return this._embedPdf(u);
+        }
+        return this._mediaFallback(u, 'Abra o material em nova aba para navegar os slides');
+      },
+
+      _embedPdf(url) {
+        const resolved = this._resolveMediaUrl(url);
+        let u = resolved || String(url || '').trim();
+        if (!u) return '';
+
+        if (/\.(pptx?|docx?|xlsx?)(\?|#|$)/i.test(u) || /\.(pptx?|docx?|xlsx?)(\?|#|$)/i.test(url)) {
+          return this._mediaFallback(u, 'Material em formato antigo — solicite atualização em PDF');
+        }
+
+        const driveId = this._driveFileId(u) || this._driveFileId(url);
+        if (driveId) {
+          return `<iframe class="lms-pdf-viewer" src="https://drive.google.com/file/d/${driveId}/preview" allowfullscreen></iframe>`;
+        }
+
+        const mountId = `lmsPdf_${Date.now()}_${Math.floor(Math.random() * 1e6)}`;
+        const cleanUrl = u.split('#')[0];
+        setTimeout(() => { try { this._hydratePdfViewer(mountId, cleanUrl); } catch (_) {} }, 0);
+        return `<div id="${mountId}" class="lms-pdf-mount">
+          <div class="lms-media-fallback"><p class="lms-media-fallback__title">Carregando documento...</p></div>
+        </div>`;
+      },
+
+      async _hydratePdfViewer(mountId, url) {
+        const el = document.getElementById(mountId);
+        if (!el) return;
+        try {
+          const bust = url.includes('?') ? `&_cb=${Date.now()}` : `?_cb=${Date.now()}`;
+          const fetchUrl = url.split('#')[0] + bust;
+          const res = await fetch(fetchUrl, { credentials: 'same-origin', cache: 'no-store' });
+          if (!res.ok) throw new Error('HTTP ' + res.status);
+          const buf = await res.arrayBuffer();
+          const head = new Uint8Array(buf.slice(0, 5));
+          const sig = String.fromCharCode(...head);
+          const blobUrl = URL.createObjectURL(new Blob([buf], { type: 'application/pdf' }));
+          if (sig !== '%PDF-') throw new Error('Arquivo não é PDF válido');
+          el.innerHTML = `<iframe class="lms-pdf-viewer" src="${blobUrl}#toolbar=1&navpanes=0&view=FitH" title="Documento do treinamento"></iframe>
+            <div class="lms-slide-hint">Use a rolagem ou os controles do visualizador para navegar pelas páginas.</div>`;
+        } catch (e) {
+          el.innerHTML = this._mediaFallback(url, 'Não foi possível exibir o documento no navegador');
+        }
+      },
+
+      _fmtDt(iso) {
+        if (!iso) return '—';
+        try { return new Date(iso).toLocaleString('pt-BR'); } catch { return '—'; }
+      },
+
+      filterCategory(cat) {
+        this._currentCategory = cat === 'mural' ? 'all' : (cat || 'all');
+        if (this._userCache) this._drawCatalogUI();
+        else this.renderCatalog();
+      },
+
+      async _getUser() {
+        try { return await Auth.getCurrentUser(); } catch { return null; }
+      },
+      async _getAllTrainingsForUser(user) {
+        if (!user) return [];
+        let root = null;
+        try {
+          if (String(user.role || '').toLowerCase() === 'parceiro') root = user.id;
+          else root = await DB.getPartnerRootForUser(user.id);
+        } catch {}
+        const all = await DB.getTrainings({ partnerRootId: root, activeOnly: true });
+        return all.filter(t => {
+          if (typeof Trainings !== 'undefined' && Trainings.isTrainingExemptForUser
+            && Trainings.isTrainingExemptForUser(t.id, user)) return false;
+          const roles = t.audience_roles || ['*'];
+          if (roles.includes('*')) return true;
+          const ur = String(user.role || '').trim().toLowerCase();
+          return roles.map(x => String(x).trim().toLowerCase()).includes(ur);
+        });
+      },
+    };
+
+    window.LMS = LMS;
+
+    /* ── Boot & permissões ── */
+    document.addEventListener('DOMContentLoaded', async () => {
+      const loader = document.getElementById('globalLoader');
+      const layout = document.getElementById('appLayout');
+      const loaderText = loader?.querySelector('.loader-text');
+
+      try {
+        if (typeof DB !== 'undefined' && DB.init) await DB.init();
+        if (typeof Auth !== 'undefined' && Auth.requireLogin) {
+          await Auth.requireLogin();
+          if (typeof Auth.syncSessionFromDb === 'function') await Auth.syncSessionFromDb();
+        }
+      } catch (e) {
+        console.error('[Treinamentos] boot:', e);
+        if (loaderText) loaderText.textContent = 'Erro de conexão. Recarregue a página (Ctrl+F5).';
+        if (loader) loader.style.display = '';
+        return;
+      }
+
+      if (loader) loader.style.display = 'none';
+      if (layout) layout.style.display = '';
+
+      let canManage = false;
+      let canRh = false;
+      try {
+        const u = Auth.getSession() || {};
+        const role = (u.role || 'colaborador').toLowerCase();
+        canManage = ['master','dev','desenvolvedor','supervisor','gerente','gerencia','rh','financeiro','backoffice','admin','fundador','parceiro'].includes(role);
+        canRh = ['master','dev','desenvolvedor','rh','supervisor','gerente','gerencia','fundador'].includes(role);
+
+        document.querySelectorAll('.trainings-manage-nav').forEach(el => {
+          el.style.display = canManage ? '' : 'none';
+        });
+        document.querySelectorAll('.trainings-rh-nav').forEach(el => {
+          el.style.display = canRh ? '' : 'none';
+        });
+      } catch (e) { console.warn('[Treinamentos] user info:', e); }
+
+      if (window.Trainings && typeof Trainings.init === 'function') {
+        try { Trainings.init(); } catch (e) { console.warn('[Trainings] init:', e); }
+      }
+
+      // Aba inicial via query param (?tab=tab-notas | tab-gestao | tab-trilhas | tab-catalog)
+      let initialTab = 'tab-catalog';
+      try {
+        const requested = new URLSearchParams(window.location.search).get('tab') || '';
+        if (requested === 'tab-notas' && canRh) initialTab = 'tab-notas';
+        else if (requested === 'tab-gestao' && canManage) initialTab = 'tab-gestao';
+        else if (requested === 'tab-trilhas') initialTab = 'tab-trilhas';
+      } catch (_) { /* noop */ }
+
+      try {
+        if (initialTab !== 'tab-catalog') {
+          switchTab(initialTab);
+        } else {
+          await LMS.renderCatalog();
+          const catNav = document.getElementById('trnNavCatalogo');
+          if (catNav) catNav.classList.add('is-active');
+        }
+      } catch (e) {
+        console.error('[Treinamentos] catalog:', e);
+        const root = document.getElementById('catalogRoot');
+        if (root) {
+          root.innerHTML = '<div class="lms-empty"><div class="lms-empty-text">Não foi possível carregar os cursos. Verifique a conexão e recarregue (Ctrl+F5).</div></div>';
+        }
+      }
+    });
+  </script>
+</body>
+</html>

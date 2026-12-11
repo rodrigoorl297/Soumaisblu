@@ -5,20 +5,16 @@
   <meta name="viewport" content="width=device-width,initial-scale=1.0"/>
   <script charset="UTF-8" src="../js/base-path.js"></script>
   <script>window.SOUBLU_SKIP_BACK_TRAP = true;</script>
-  <script charset="UTF-8" src="../js/db-connect.js?v=dbg-guard1"></script>
+  <script charset="UTF-8" src="../js/db-connect.js?v=mob20261211a"></script>
   <title>Gerenciador de RH · SOU+BLU</title>
   <meta name="description" content="Painel de RH completo SOU+BLU"/>
   <link rel="icon" href="../images/logo.png?v=blu1" type="image/png" sizes="32x32"/>
   <link rel="apple-touch-icon" href="../images/logo.png?v=blu1"/>
   <link rel="preconnect" href="https://fonts.googleapis.com"/>
-  <link rel="stylesheet" href="../css/leads.css"/>
-    <!-- SheetJS lazy: carregado só na exportação -->
   <link rel="stylesheet" href="../css/rh-modules.css?v=carreira2"/>
-  <link rel="stylesheet" href="../css/rh-carreira.css?v=carreira4"/>
-  <link rel="stylesheet" href="../css/folha-pagamento.css?v=3"/>  <!-- estilos RH em css/layout.css -->
-<link rel="stylesheet" href="css/juris-app.css"/>
+  <link rel="stylesheet" href="../css/juris-app.css?v=mob20261211a"/>
 </head>
-<body class="leads-app">
+<body class="rh-hub-page">
   <!-- Loader -->
   <div id="globalLoader" class="loader-overlay">
     <div class="loader-spinner"></div>
@@ -27,104 +23,110 @@
 
   <div class="app-layout" id="appLayout" style="display:none;">
     <!-- Sidebar -->
-    <aside class="sidebar" id="sidebar">
-      <div class="sidebar-header">
-        <div class="logo-icon rh-brand-logo">
-          <img data-soublu-logo="images/logo.png?v=blu1" src="../images/logo.png?v=blu1" width="40" height="40" alt="SOU+BLU"/>
+    <nav class="sidebar" id="sidebar">
+      <div class="sidebar-brand">
+        <div class="sidebar-logo">
+          <img data-soublu-logo="images/logo.png?v=blu1" src="../images/logo.png?v=blu1" width="32" height="32" alt="SOU+BLU"/>
         </div>
-        <div class="logo-text">SOU <span>+ BLU</span></div>
+        <span class="sidebar-title">SOU <span>+ BLU</span></span>
       </div>
 
-      <nav class="sidebar-nav">
-        <div class="nav-section-label">Início</div>
-        <a class="nav-item active" data-tab="sonhos" onclick="switchTab('sonhos')">
-          <span class="nav-icon"><svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9.5 12 3l9 6.5V20a1 1 0 0 1-1 1h-5v-7H9v7H4a1 1 0 0 1-1-1V9.5z"></path></svg></span> Painel dos Sonhos
-        </a>
-        <a class="nav-item" data-tab="conta" onclick="switchTab('conta')">
-          <span class="nav-icon"><svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path><circle cx="12" cy="7" r="4"></circle></svg></span> Minha Conta
+      <div class="sidebar-nav" id="rhSidebarNav">
+        <a class="nav-item active" data-tab="inicio" onclick="switchTab('inicio')">
+          <span class="nav-icon"><svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="9" rx="1"/><rect x="14" y="3" width="7" height="5" rx="1"/><rect x="14" y="12" width="7" height="9" rx="1"/><rect x="3" y="16" width="7" height="5" rx="1"/></svg></span>
+          <span class="nav-label">Visão Geral</span>
         </a>
 
-        <div class="nav-section-label rh-mgmt-label">RH</div>
-        <a class="nav-item rh-mgmt-only" data-tab="curriculo" onclick="switchTab('curriculo')">
-          <span class="nav-icon"><svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline><line x1="16" y1="13" x2="8" y2="13"></line><line x1="16" y1="17" x2="8" y2="17"></line><polyline points="10 9 9 9 8 9"></polyline></svg></span> Cadastrar Currículo
+        <div class="sidebar-divider"></div>
+        <span class="sidebar-section-label nav-section-label rh-mgmt-label">Equipe</span>
+        <a class="nav-item rh-mgmt-only" data-tab="funcionario" onclick="switchTab('funcionario')">
+          <span class="nav-icon"><svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path><circle cx="12" cy="7" r="4"></circle></svg></span>
+          <span class="nav-label">Funcionários</span>
         </a>
         <a class="nav-item rh-mgmt-only" data-tab="cargo" onclick="switchTab('cargo')">
-          <span class="nav-icon"><svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="7" width="20" height="14" rx="2" ry="2"></rect><path d="M16 21V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16"></path></svg></span> Cadastrar Cargo
-        </a>
-        <a class="nav-item rh-mgmt-only" data-tab="funcionario" onclick="switchTab('funcionario')">
-          <span class="nav-icon"><svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path><circle cx="12" cy="7" r="4"></circle></svg></span> Cadastrar Funcionário
+          <span class="nav-icon"><svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="7" width="20" height="14" rx="2" ry="2"></rect><path d="M16 21V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16"></path></svg></span>
+          <span class="nav-label">Cargos</span>
         </a>
         <a class="nav-item rh-photos-nav" data-tab="fotos_equipe" onclick="switchTab('fotos_equipe')" style="display: none">
-          <span class="nav-icon"><svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"></path><circle cx="12" cy="13" r="4"></circle></svg></span> Fotos da Equipe
+          <span class="nav-icon"><svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"></path><circle cx="12" cy="13" r="4"></circle></svg></span>
+          <span class="nav-label">Fotos da Equipe</span>
         </a>
-<a class="nav-item rh-mgmt-only" data-tab="punicao" onclick="switchTab('punicao')">
-          <span class="nav-icon"><svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"></path><line x1="12" y1="9" x2="12" y2="13"></line><line x1="12" y1="17" x2="12.01" y2="17"></line></svg></span> Registro Punição
+
+        <div class="sidebar-divider"></div>
+        <span class="sidebar-section-label nav-section-label rh-mgmt-label">Recrutamento</span>
+        <a class="nav-item rh-mgmt-only" data-tab="recrutamento" data-group="recrutamento" onclick="switchTab('kanban')">
+          <span class="nav-icon"><svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"></path><rect x="8" y="2" width="8" height="4" rx="1" ry="1"></rect></svg></span>
+          <span class="nav-label">Recrutamento</span>
+        </a>
+
+        <div class="sidebar-divider"></div>
+        <span class="sidebar-section-label nav-section-label rh-mgmt-label">Pessoas</span>
+        <a class="nav-item rh-mgmt-only" data-tab="feedback" onclick="switchTab('feedback')">
+          <span class="nav-icon"><svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path></svg></span>
+          <span class="nav-label">Feedbacks</span>
+        </a>
+        <a class="nav-item rh-mgmt-only" data-tab="punicao" onclick="switchTab('punicao')">
+          <span class="nav-icon"><svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"></path><line x1="12" y1="9" x2="12" y2="13"></line><line x1="12" y1="17" x2="12.01" y2="17"></line></svg></span>
+          <span class="nav-label">Punições</span>
         </a>
         <a class="nav-item rh-mgmt-only" data-tab="demissao" onclick="switchTab('demissao')">
-          <span class="nav-icon"><svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"></path><circle cx="9" cy="7" r="4"></circle><line x1="17" y1="11" x2="22" y2="11"></line></svg></span> Demissão
+          <span class="nav-icon"><svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"></path><circle cx="9" cy="7" r="4"></circle><line x1="17" y1="11" x2="22" y2="11"></line></svg></span>
+          <span class="nav-label">Demissão</span>
         </a>
-
-        <div class="nav-section-label rh-mgmt-label">Gestão de Pessoas</div>
-        <a class="nav-item rh-mgmt-only" data-tab="kanban" onclick="switchTab('kanban')">
-          <span class="nav-icon"><svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"></path><rect x="8" y="2" width="8" height="4" rx="1" ry="1"></rect></svg></span> Esteira Seletiva
+        <a class="nav-item rh-mgmt-only" data-tab="treinamentos" onclick="switchTab('treinamentos')">
+          <span class="nav-icon"><svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"></path><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"></path></svg></span>
+          <span class="nav-label">Treinamentos</span>
         </a>
-        <a class="nav-item rh-mgmt-only" data-tab="empresa" onclick="switchTab('empresa')">
-          <span class="nav-icon"><svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="2" width="16" height="20" rx="2" ry="2"></rect><path d="M9 22v-4h6v4"></path><path d="M8 6h.01"></path><path d="M16 6h.01"></path><path d="M12 6h.01"></path><path d="M12 10h.01"></path><path d="M12 14h.01"></path><path d="M16 10h.01"></path><path d="M16 14h.01"></path><path d="M8 10h.01"></path><path d="M8 14h.01"></path></svg></span> Cadastrar Empresa
+        <a class="nav-item rh-mgmt-only" data-tab="folha" onclick="switchTab('folha')">
+          <span class="nav-icon"><svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="12" y1="18" x2="12" y2="12"/><line x1="9" y1="15" x2="15" y2="15"/></svg></span>
+          <span class="nav-label">Folha de Pagamento</span>
         </a>
-        <a class="nav-item rh-mgmt-only" data-tab="feedback" onclick="switchTab('feedback')">
-          <span class="nav-icon"><svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path></svg></span> Feedbacks
-        </a>
-        <a class="nav-item rh-mgmt-only" data-tab="vagas" onclick="switchTab('vagas')">
-          <span class="nav-icon"><svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="7" width="20" height="14" rx="2" ry="2"></rect><path d="M16 7V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v2"></path><line x1="12" y1="12" x2="12" y2="16"></line><line x1="10" y1="14" x2="14" y2="14"></line></svg></span> Vagas
-        </a>
-        <a class="nav-item rh-mgmt-only" data-tab="carreira" onclick="switchTab('carreira')">
-          <span class="nav-icon"><svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="22 7 13.5 15.5 8.5 10.5 2 17"></polyline><polyline points="16 7 22 7 22 13"></polyline></svg></span> Trilha de Carreira
-        </a>
-        <a class="nav-item rh-mgmt-only" data-tab="ranking" onclick="openRhRankingTab()">
-          <span class="nav-icon"><svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="6"></circle><path d="M15.477 12.89 17 22l-5-3-5 3 1.523-9.11"></path></svg></span> Ranking Vendas
-        </a>
-        <!-- Relatórios: hub interno via Ranking Vendas (ranking / vendas / qualidade) — sem item no menu -->
-        <!-- Cadastrar Parceiro: só no Financeiro (secPartners) — não duplicar no hub RH -->
-
-        <div class="nav-section-label">Sistema</div>
-        <a class="nav-item rh-admin-back" onclick="navigateBack()">
-          <span class="nav-icon"><svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="19" y1="12" x2="5" y2="12"></line><polyline points="12 19 5 12 12 5"></polyline></svg></span> Voltar ao Painel
-        </a>
-        <a class="nav-item" onclick="Auth.logout()">
-          <span class="nav-icon"><svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"></path><polyline points="16 17 21 12 16 7"></polyline><line x1="21" y1="12" x2="9" y2="12"></line></svg></span> Sair
-        </a>
-      </nav>
+      </div>
 
       <div class="sidebar-footer">
         <div class="sidebar-user rh-sidebar-account" id="sidebarUser" onclick="switchTab('conta')" title="Abrir minha conta">
-          <div class="user-avatar" id="userAvatar">?</div>
-          <div class="user-info">
-            <div class="user-name" id="userName">Carregando...</div>
-            <div class="user-role" id="userRole">—</div>
+          <div class="user-avatar avatar avatar-sm" id="userAvatar">?</div>
+          <div class="user-info sidebar-user-info">
+            <div class="user-name sidebar-user-name" id="userName">Carregando...</div>
+            <div class="user-role sidebar-user-role" id="userRole">—</div>
           </div>
         </div>
+        <button class="sidebar-toggle" id="sidebarToggle" aria-label="Recolher menu"><svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="color:#bfd3ea;vertical-align:middle;"><path d="m13 7-5 5 5 5"/><path d="m19 7-5 5 5 5"/></svg></button>
       </div>
-    </aside>
+    </nav>
 
     <!-- Main Content -->
-    <main class="main-content">
+    <div class="main-area main-content" id="mainArea">
       <header class="topbar">
-        <div class="topbar-left">
-          <h1 id="pageTitle">Carregando...</h1>
-        </div>
+        <span class="topbar-title" id="pageTitle">RH</span>
         <div class="topbar-actions">
-          <span id="topbarUserName" class="text-muted" style="font-size:14px;font-weight:700;display:none;"></span>
-          <div id="topbarAvatar" class="avatar avatar-sm" style="display:none;" title="Minha conta" onclick="switchTab('conta')" role="button" tabindex="0"></div>
+          <button type="button" class="btn btn-outline btn-sm rh-admin-back" onclick="navigateBack()">
+            <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="margin-right:4px;vertical-align:middle;"><line x1="19" y1="12" x2="5" y2="12"/><polyline points="12 19 5 12 12 5"/></svg>Painel
+          </button>
           <button type="button" class="btn btn-outline btn-sm" onclick="switchTab('conta')">Minha Conta</button>
-          <button type="button" class="btn btn-ghost btn-sm" onclick="Auth.logout()">Sair</button>
+          <button type="button" class="btn btn-ghost btn-sm" onclick="Auth.logout()">
+            <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="margin-right:4px;vertical-align:middle;"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>Sair
+          </button>
         </div>
       </header>
 
       <div id="rhDbStatusBanner" style="display:none;margin:0 0 16px;"></div>
 
-      <!-- ═══ ABA: Painel dos Sonhos (Início) ═══ -->
-      <div class="tab-content active" id="tab-sonhos">
-        <div class="page-content" id="painelSonhosRoot"></div>
+      <!-- ═══ ABA: Visão Geral (Dashboard RH) ═══ -->
+      <div class="tab-content active" id="tab-inicio">
+        <div class="page-content" id="rhDashRoot">
+          <div class="page-header">
+            <div class="page-header-text">
+              <h2 class="jr-page-title" id="rhDashGreeting">Visão Geral · RH</h2>
+              <p class="text-muted" style="font-size:14px;">Indicadores de equipe, recrutamento, aniversariantes e acompanhamento.</p>
+            </div>
+            <div style="display:flex;gap:8px;flex-wrap:wrap;">
+              <button type="button" class="btn btn-outline btn-sm" onclick="switchTab('curriculo'); openCurriculoModal();">+ Novo Currículo</button>
+              <button type="button" class="btn btn-primary btn-sm" onclick="switchTab('funcionario'); openFuncionarioModal();">+ Novo Funcionário</button>
+            </div>
+          </div>
+          <div id="rhDashBody"><div class="card card-padded text-center text-muted">Carregando indicadores de RH…</div></div>
+        </div>
       </div>
 
       <!-- ═══ ABA: Minha Conta ═══ -->
@@ -132,18 +134,18 @@
         <div class="page-content">
           <div class="page-header" style="margin-bottom:20px;">
             <div class="page-header-text">
-              <h2 style="font-weight:800;font-size:24px;margin-bottom:4px;">Minha Conta</h2>
-              <p class="text-muted" style="font-size:14px;">Saldo, movimentações, foto e dados pessoais</p>
+              <h2 class="jr-page-title">Minha Conta</h2>
+              <p class="text-muted" style="font-size:14px;">Foto, perfil e dados pessoais</p>
             </div>
           </div>
           <div class="profile-header" id="profileHeader"></div>
           <div style="display:grid;grid-template-columns:1fr 1fr;gap:var(--space-lg);margin-top:var(--space-lg);">
             <div class="card card-padded">
-              <h3 style="font-family:var(--font-display);font-weight:800;margin-bottom:16px;">Movimentações</h3>
+              <h3 style="font-family:var(--font-display);font-weight:650;margin-bottom:16px;">Movimentações</h3>
               <div id="txList"></div>
             </div>
             <div class="card card-padded">
-              <h3 style="font-family:var(--font-display);font-weight:800;margin-bottom:16px;">Resumo</h3>
+              <h3 style="font-family:var(--font-display);font-weight:650;margin-bottom:16px;">Resumo</h3>
               <div id="profileStats"></div>
             </div>
           </div>
@@ -153,9 +155,18 @@
       <!-- ═══ ABA: Esteira / Trello ═══ -->
       <div class="tab-content" id="tab-kanban" style="display:none;">
         <div class="page-content">
-          <p class="text-muted" style="margin-bottom:12px;font-size:14px;">
-            Arraste os cartões dos candidatos para alterar seu estágio na esteira seletiva de RH.
-          </p>
+          <div class="page-header">
+            <div class="page-header-text">
+              <h2 class="jr-page-title">Recrutamento</h2>
+              <p class="text-muted" style="font-size:14px;">Arraste os cartões dos candidatos para alterar o estágio na esteira seletiva.</p>
+            </div>
+            <button type="button" class="btn btn-primary btn-sm" onclick="openCurriculoModal()">+ Novo Currículo</button>
+          </div>
+          <div class="tabs rh-recrut-tabs">
+            <button type="button" class="tab active" onclick="switchTab('kanban')">Esteira Seletiva</button>
+            <button type="button" class="tab" onclick="switchTab('curriculo')">Currículos</button>
+            <button type="button" class="tab" onclick="switchTab('vagas')">Vagas</button>
+          </div>
           <div class="kanban-board">
             <!-- Triagem -->
             <div class="kanban-col">
@@ -181,45 +192,21 @@
         </div>
       </div>
 
-      <!-- ═══ ABA: Cadastrar Empresa ═══ -->
-      <div class="tab-content" id="tab-empresa" style="display:none;">
-        <div class="page-content">
-
-          <div class="page-header" style="display:flex;justify-content:space-between;align-items:center;margin-bottom:20px;">
-            <div class="page-header-text">
-              <h2 style="font-weight:800;font-size:24px;margin-bottom:4px;">Empresas Parceiras</h2>
-              <p class="text-muted" style="font-size:14px;">Gerenciamento de empresas</p>
-            </div>
-            <button class="btn btn-primary btn-sm" onclick="openEmpresaModal()">+ Nova Empresa</button>
-          </div>
-          <div class="card">
-            <div class="table-wrap">
-              <table class="data-table">
-                <thead>
-                  <tr>
-                    <th>CNPJ</th><th>Razão Social</th>
-                  </tr>
-                </thead>
-                <tbody id="company_list_body">
-                  <tr><td colspan="2" class="text-center text-muted">Nenhum registro encontrado.</td></tr>
-                </tbody>
-              </table>
-            </div>
-          </div>
-
-        </div>
-      </div>
-
       <!-- ═══ ABA: Cadastrar Currículo ═══ -->
       <div class="tab-content" id="tab-curriculo" style="display:none;">
         <div class="page-content">
 
-          <div class="page-header" style="display:flex;justify-content:space-between;align-items:center;margin-bottom:20px;">
+          <div class="page-header">
             <div class="page-header-text">
-              <h2 style="font-weight:800;font-size:24px;margin-bottom:4px;">Currículos / Candidatos</h2>
-              <p class="text-muted" style="font-size:14px;">Gerenciamento de candidatos</p>
+              <h2 class="jr-page-title">Recrutamento</h2>
+              <p class="text-muted" style="font-size:14px;">Gerenciamento de currículos e candidatos</p>
             </div>
             <button class="btn btn-primary btn-sm" onclick="openCurriculoModal()">+ Novo Currículo</button>
+          </div>
+          <div class="tabs rh-recrut-tabs">
+            <button type="button" class="tab" onclick="switchTab('kanban')">Esteira Seletiva</button>
+            <button type="button" class="tab active" onclick="switchTab('curriculo')">Currículos</button>
+            <button type="button" class="tab" onclick="switchTab('vagas')">Vagas</button>
           </div>
           <div class="card">
             <div class="table-wrap">
@@ -249,7 +236,7 @@
 
           <div class="page-header" style="display:flex;justify-content:space-between;align-items:center;margin-bottom:20px;">
             <div class="page-header-text">
-              <h2 style="font-weight:800;font-size:24px;margin-bottom:4px;">Cargos</h2>
+              <h2 class="jr-page-title">Cargos</h2>
               <p class="text-muted" style="font-size:14px;">Gerenciamento de cargos e funções</p>
             </div>
             <button class="btn btn-primary btn-sm" onclick="openCargoModal()">+ Novo Cargo</button>
@@ -282,12 +269,27 @@
       <div class="tab-content" id="tab-funcionario" style="display:none;">
         <div class="page-content">
 
-          <div class="page-header" style="display:flex;justify-content:space-between;align-items:center;margin-bottom:20px;">
+          <div class="page-header">
             <div class="page-header-text">
-              <h2 style="font-weight:800;font-size:24px;margin-bottom:4px;">Funcionários</h2>
-              <p class="text-muted" style="font-size:14px;">Cadastro e gestão da equipe</p>
+              <h2 class="jr-page-title">Funcionários</h2>
+              <p class="text-muted" id="rhFuncionarioGreeting" style="font-size:14px;">Cadastro e gestão da equipe</p>
             </div>
-            <button class="btn btn-primary btn-sm" onclick="openFuncionarioModal()">+ Novo Funcionário</button>
+            <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
+              <div class="search-bar" style="width:240px;">
+                <span class="search-icon"></span>
+                <input type="text" id="rhEmpSearch" placeholder="Buscar nome ou CPF..." oninput="renderEmployeeList()"/>
+              </div>
+              <select id="rhEmpDeptFilter" class="form-control" style="width:auto;min-width:155px;height:38px;padding:6px 12px;font-size:13px;" onchange="renderEmployeeList()">
+                <option value="">Todos os setores</option>
+              </select>
+              <select id="rhEmpStatusFilter" class="form-control" style="width:auto;min-width:130px;height:38px;padding:6px 12px;font-size:13px;" onchange="renderEmployeeList()">
+                <option value="">Todos status</option>
+                <option value="ativo">Ativos</option>
+                <option value="demitido">Demitidos</option>
+                <option value="inativo">Inativos</option>
+              </select>
+              <button class="btn btn-primary btn-sm" onclick="openFuncionarioModal()">+ Novo Funcionário</button>
+            </div>
           </div>
           <div class="card">
             <div class="table-wrap">
@@ -320,7 +322,7 @@
         <div class="page-content">
           <div class="page-header" style="display:flex;justify-content:space-between;align-items:center;margin-bottom:20px;">
             <div class="page-header-text">
-              <h2 style="font-weight:800;font-size:24px;margin-bottom:4px;">Fotos da Equipe</h2>
+              <h2 class="jr-page-title">Fotos da Equipe</h2>
               <p class="text-muted" style="font-size:14px;">Clique na foto de um colaborador para trocá-la.</p>
             </div>
           </div>
@@ -344,7 +346,7 @@
         <div class="page-content">
           <div class="page-header" style="display:flex;justify-content:space-between;align-items:center;margin-bottom:20px;">
             <div class="page-header-text">
-              <h2 style="font-weight:800;font-size:24px;margin-bottom:4px;">Feedbacks</h2>
+              <h2 class="jr-page-title">Feedbacks</h2>
               <p class="text-muted" style="font-size:14px;">Elogios, observações, feedbacks e advertências da equipe</p>
             </div>
             <button type="button" class="btn btn-primary btn-sm" onclick="openRhFeedbackModal().catch(function(e){console.error(e);alert('Não foi possível abrir o formulário de feedback.');})">+ Novo Feedback</button>
@@ -360,9 +362,14 @@
         <div class="page-content">
           <div class="page-header" style="margin-bottom:16px;">
             <div class="page-header-text">
-              <h2 style="font-weight:800;font-size:24px;margin-bottom:4px;">Vagas</h2>
-              <p class="text-muted" style="font-size:14px;">Requisição, aprovação e processo seletivo</p>
+              <h2 class="jr-page-title">Recrutamento</h2>
+              <p class="text-muted" style="font-size:14px;">Requisição, aprovação e vagas abertas</p>
             </div>
+          </div>
+          <div class="tabs rh-recrut-tabs">
+            <button type="button" class="tab" onclick="switchTab('kanban')">Esteira Seletiva</button>
+            <button type="button" class="tab" onclick="switchTab('curriculo')">Currículos</button>
+            <button type="button" class="tab active" onclick="switchTab('vagas')">Vagas</button>
           </div>
           <div id="rhVagasRoot">
             <div class="text-muted text-center" style="padding:24px;">Carregando vagas...</div>
@@ -370,11 +377,88 @@
         </div>
       </div>
 
-      <!-- ═══ ABA: Trilha de Carreira ═══ -->
-      <div class="tab-content" id="tab-carreira" style="display:none;">
-        <div id="rhCarreiraRoot">
-          <div class="text-muted text-center" style="padding:24px;">Carregando trilha de carreira...</div>
+      <!-- ═══ ABA: Folha de Pagamento (Integrada no RH) ═══ -->
+      <div class="tab-content" id="tab-folha" style="display:none;">
+        <div class="page-content" id="rhFolhaRoot">
+          <div class="page-header">
+            <div class="page-header-text">
+              <h2 class="jr-page-title">Folha de Pagamento</h2>
+              <p class="text-muted" style="font-size:14px;">Informe os valores mensais, confira os dados PIX do cadastro e exporte ou salve a folha.</p>
+            </div>
+            <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
+              <span class="badge badge-info">Protocolo: <strong id="rhFolhaProto">—</strong></span>
+              <button type="button" class="btn btn-outline btn-sm" onclick="saveRhFolhaDraft()">Salvar rascunho</button>
+              <button type="button" class="btn btn-outline btn-sm" onclick="exportRhFolhaCsv()">Exportar Excel (.xls)</button>
+              <button type="button" class="btn btn-primary btn-sm" onclick="processRhFolha()">Processar Folha</button>
+            </div>
+          </div>
+
+          <div class="card card-padded" style="margin-bottom:16px;">
+            <div class="rh-folha-filters">
+              <div class="form-group rh-folha-field rh-folha-field--wide">
+                <label for="rhFolhaOrg">Equipe / Empresa</label>
+                <select id="rhFolhaOrg" class="form-control" onchange="renderRhFolhaTable()">
+                  <option value="__interna__">Equipe Interna · SOU+BLU</option>
+                </select>
+              </div>
+              <div class="form-group rh-folha-field">
+                <label for="rhFolhaMes">Mês de referência</label>
+                <input type="month" id="rhFolhaMes" class="form-control" onchange="renderRhFolhaTable()"/>
+              </div>
+              <div class="form-group rh-folha-field">
+                <label for="rhFolhaSearch">Buscar colaborador</label>
+                <input type="text" id="rhFolhaSearch" class="form-control" placeholder="Nome, CPF ou setor..." oninput="filterRhFolhaRows(this.value)"/>
+              </div>
+            </div>
+          </div>
+
+          <div class="rh-dash-kpis rh-folha-kpis">
+            <div class="rh-dash-kpi">
+              <span class="rh-dash-kpi__label">Colaboradores na folha</span>
+              <span class="rh-dash-kpi__val" id="rhFolhaStatTotal">0</span>
+              <span class="rh-dash-kpi__sub">Ativos no cadastro</span>
+            </div>
+            <div class="rh-dash-kpi">
+              <span class="rh-dash-kpi__label">Incluídos no pagamento</span>
+              <span class="rh-dash-kpi__val" id="rhFolhaStatInc">0</span>
+              <span class="rh-dash-kpi__sub">Marcados com valor</span>
+            </div>
+            <div class="rh-dash-kpi rh-dash-kpi--primary">
+              <span class="rh-dash-kpi__label">Total a pagar</span>
+              <span class="rh-dash-kpi__val" id="rhFolhaStatVal">R$ 0,00</span>
+              <span class="rh-dash-kpi__sub" id="rhFolhaStatMes">—</span>
+            </div>
+          </div>
+
+          <div class="card" style="overflow:hidden;border-radius:16px;">
+            <div class="rh-folha-table-head">
+              <span id="rhFolhaTableTitle">Colaboradores</span>
+              <label style="display:inline-flex;align-items:center;gap:7px;font-size:13px;font-weight:600;color:var(--muted);cursor:pointer;">
+                <input type="checkbox" id="rhFolhaCheckAll" checked onchange="toggleRhFolhaAll(this.checked)"/>
+                <span>Selecionar todos</span>
+              </label>
+            </div>
+            <div class="table-wrap">
+              <table class="data-table" id="rhFolhaTable">
+                <thead>
+                  <tr>
+                    <th style="width:42px;"></th>
+                    <th>Colaborador</th>
+                    <th>Setor / Cargo</th>
+                    <th>Matrícula</th>
+                    <th style="width:170px;">Valor (R$)</th>
+                    <th>Chave PIX</th>
+                    <th>Status</th>
+                  </tr>
+                </thead>
+                <tbody id="rhFolhaBody">
+                  <tr><td colspan="7" class="text-center text-muted" style="padding:28px;">Carregando colaboradores…</td></tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
         </div>
+      </div>
       </div>
 
       <!-- ═══ ABA: Justificativa (pages/rh-justificativa-section.html) ═══ -->
@@ -385,7 +469,7 @@
         <div class="page-content">
           <div class="page-header" style="display:flex;justify-content:space-between;align-items:center;margin-bottom:20px;">
             <div class="page-header-text">
-              <h2 style="font-weight:800;font-size:24px;margin-bottom:4px;">Registro de Punição</h2>
+              <h2 class="jr-page-title">Registro de Punição</h2>
               <p class="text-muted" style="font-size:14px;">Progressão disciplinar: verbal → advertência → suspensão → justa causa</p>
             </div>
             <button class="btn btn-primary btn-sm" onclick="openPunicaoModal()">+ Novo Registro</button>
@@ -412,7 +496,7 @@
         <div class="page-content">
           <div class="page-header" style="display:flex;justify-content:space-between;align-items:center;margin-bottom:20px;">
             <div class="page-header-text">
-              <h2 style="font-weight:800;font-size:24px;margin-bottom:4px;">Demissão</h2>
+              <h2 class="jr-page-title">Demissão</h2>
               <p class="text-muted" style="font-size:14px;">Processo de desligamento e rescisão</p>
             </div>
             <button class="btn btn-primary btn-sm" onclick="openDemissaoModal()">+ Registrar Demissão</button>
@@ -434,244 +518,14 @@
         </div>
       </div>
 
-      <!-- ═══ ABA: Relatórios ═══ -->
-      <div class="tab-content" id="tab-relatorios" style="display:none;">
-        <div class="page-content">
-          <div class="page-header" style="margin-bottom:20px;">
-            <div class="page-header-text">
-              <h2 style="font-weight:800;font-size:24px;margin-bottom:4px;">Relatórios</h2>
-              <p class="text-muted" style="font-size:14px;">Ranking, vendas e qualidade da equipe</p>
-            </div>
-          </div>
-          <div class="rh-relatorios-menu" role="tablist" aria-label="Tipos de relatório">
-            <button type="button" class="rh-relatorio-card active" data-rel="ranking" role="tab" aria-selected="true">
-              <strong>Ranking de Vendas</strong>
-              <span>Classificação por faturamento e propostas</span>
-            </button>
-            <button type="button" class="rh-relatorio-card" data-rel="vendas" role="tab" aria-selected="false">
-              <strong>Relatório de Vendas</strong>
-              <span>Propostas consolidadas com filtros e CSV</span>
-            </button>
-            <button type="button" class="rh-relatorio-card" data-rel="qualidade" role="tab" aria-selected="false">
-              <strong>Relatório de Qualidade</strong>
-              <span>Monitoria e indicadores da equipe</span>
-            </button>
-          </div>
-          <div class="card card-padded" id="rhRelatorioPanel" aria-live="polite">
-            <div class="rh-relatorio-stack">
-              
-              <div id="rhFolhaEmbedRoot" class="rh-folha-inline">
-                <div class="fp-page">
-              
-                  <!-- HEADER -->
-                  <div class="fp-header">
-                    <h1>Gerar Folha Funcionário</h1>
-                    <p>Selecione a empresa, o mês de referência e informe os valores. Dados bancários vêm do cadastro do colaborador.</p>
-                  </div>
-              
-                  <!-- FILTERS CARD -->
-                  <div class="fp-card">
-                    <div class="fp-card-title">
-                      <div class="fp-card-title-icon"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="2" width="16" height="20" rx="2"/><path d="M9 22v-4h6v4"/><path d="M8 6h.01"/><path d="M16 6h.01"/><path d="M12 6h.01"/></svg></div>
-                      Gerar Folha Funcionário
-                    </div>
-              
-                    <div class="fp-meta-grid">
-                      <div class="fp-form-group">
-                        <label class="fp-label" for="fpProtocolo">Protocolo</label>
-                        <input type="text" class="fp-input" id="fpProtocolo" readonly/>
-                      </div>
-                      <div class="fp-form-group">
-                        <label class="fp-label">&nbsp;</label>
-                        <span class="fp-auto-label">GERAR AUTOMÁTICO</span>
-                      </div>
-                      <div class="fp-form-group">
-                        <label class="fp-label" for="fpSolicitante">Solicitante</label>
-                        <input type="text" class="fp-input" id="fpSolicitante" readonly/>
-                      </div>
-                      <div class="fp-form-group">
-                        <label class="fp-label" for="fpLoginFuncionario">Login do funcionário</label>
-                        <input type="text" class="fp-input" id="fpLoginFuncionario" readonly placeholder="Exibido na tabela ao carregar"/>
-                      </div>
-                    </div>
-              
-                    <div class="fp-filter-grid">
-                      <div class="fp-form-group">
-                        <label class="fp-label" for="selectEmpresa">Selecionar Empresa</label>
-                        <select class="fp-select" id="selectEmpresa" onchange="onEmpresaChange()">
-                          <option value="">Selecione a empresa...</option>
-                        </select>
-                      </div>
-              
-                      <div class="fp-form-group">
-                        <label class="fp-label" for="selectMes">Mês de Referência</label>
-                        <input type="month" class="fp-input" id="selectMes"/>
-                      </div>
-              
-                      <button class="fp-btn-load" id="btnCarregar" onclick="carregarFuncionarios()">
-                        <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
-                        Carregar Funcionários
-                      </button>
-                    </div>
-                    <p class="fp-hint-bar">Aparecem todos os funcionários cadastrados no RH vinculados a esta empresa (CNPJ).</p>
-                  </div>
-              
-                  <!-- SUMMARY -->
-                  <div class="fp-summary" id="fpSummary" style="display:none;">
-                    <div class="fp-stat">
-                      <div class="fp-stat-icon blue"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg></div>
-                      <div>
-                        <div class="fp-stat-value blue" id="statTotal">0</div>
-                        <div class="fp-stat-label">Funcionários na Folha</div>
-                      </div>
-                    </div>
-                    <div class="fp-stat">
-                      <div class="fp-stat-icon green"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg></div>
-                      <div>
-                        <div class="fp-stat-value green" id="statIncluidos">0</div>
-                        <div class="fp-stat-label">Incluídos no Pagamento</div>
-                      </div>
-                    </div>
-                    <div class="fp-stat">
-                      <div class="fp-stat-icon blue"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="1" x2="12" y2="23"/><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg></div>
-                      <div>
-                        <div class="fp-stat-value blue" id="statValorTotal">R$ 0,00</div>
-                        <div class="fp-stat-label">Total a Pagar</div>
-                      </div>
-                    </div>
-                  </div>
-              
-                  <!-- TABLE CARD -->
-                  <div class="fp-card" id="fpTableCard" style="display:none;">
-                    <div class="fp-card-title" style="margin-bottom:0;">
-                      <div class="fp-card-title-icon"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg></div>
-                      <span id="fpTableTitle">Funcionários</span>
-                      <span style="margin-left:auto;font-size:12px;font-weight:400;color:var(--color-text-muted);cursor:pointer;" onclick="toggleSelectAll()">
-                        <input type="checkbox" id="chkSelectAll" class="fp-check" style="margin-right:4px;" onchange="toggleSelectAll()"/>
-                        Selecionar todos
-                      </span>
-                    </div>
-                    <div style="margin-top:16px;"></div>
-              
-                    <div class="fp-table-wrap">
-                      <table class="fp-table" id="fpTable">
-                        <thead>
-                          <tr>
-                            <th class="th-check">
-                              <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 11 12 14 22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>
-                            </th>
-                            <th>Nome</th>
-                            <th>Login</th>
-                            <th>Matrícula</th>
-                            <th>Valor (R$)</th>
-                            <th>Dados Bancários (PIX)</th>
-                            <th>Status</th>
-                          </tr>
-                        </thead>
-                        <tbody id="fpTableBody">
-                          <tr>
-                            <td colspan="7">
-                              <div class="fp-empty">
-                                <div class="fp-empty-icon"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg></div>
-                                <div class="fp-empty-title">Selecione a empresa para carregar</div>
-                                <div class="fp-empty-desc">Os funcionários aparecerão aqui</div>
-                              </div>
-                            </td>
-                          </tr>
-                        </tbody>
-                      </table>
-                    </div>
-                  </div>
-              
-                </div><!-- /fp-page -->
-              
-                <!-- STICKY FOOTER -->
-                <div class="fp-footer-bar" id="fpFooterBar" style="display:none;">
-                  <div class="fp-footer-info">
-                    <span id="fpFooterInfo">Selecione funcionários e informe os valores</span>
-                  </div>
-                  <div class="fp-footer-actions">
-                    <button type="button" class="fp-btn-export" onclick="salvarFolhaRascunho()" id="btnSalvarFolha">
-                      <svg xmlns="http://www.w3.org/2000/svg" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><polyline points="17 21 17 13 7 13 7 21"/><polyline points="7 3 7 8 15 8"/></svg>
-                      Salvar
-                    </button>
-                    <button class="fp-btn-export" onclick="exportXlsx()" id="btnExportFooter" disabled>
-                      <svg xmlns="http://www.w3.org/2000/svg" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
-                      Exportar XLSX
-                    </button>
-                    <button class="fp-btn-process" id="btnProcessar" onclick="processarFolha()" disabled>
-                      <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
-                      Processar Folha de Pagamento
-                    </button>
-                  </div>
-                </div>
-              
-                <!-- MODAL: CONFIRMAÇÃO -->
-                <div class="fp-modal-overlay" id="modalConfirmar">
-                  <div class="fp-modal">
-                    <div class="fp-modal-header">
-                      <div class="fp-modal-title-wrap">
-                        <div class="fp-modal-title-icon"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg></div>
-                        <div class="fp-modal-title">Confirmar Folha</div>
-                      </div>
-                      <button class="fp-modal-close" onclick="closeFolhaModal()" aria-label="Fechar">
-                        <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
-                      </button>
-                    </div>
-                    <div class="fp-modal-body">
-                      <p style="margin:0 0 16px;color:var(--color-text-secondary);">
-                        Revise o resumo antes de processar:
-                      </p>
-                      <div class="fp-receipt" id="fpReceipt"></div>
-                      <p class="fp-modal-note">
-                        <span class="fp-modal-note-icon"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg></span>
-                        <span>Ao processar, a folha será registrada e poderá ser exportada em XLSX para envio ao financeiro.</span>
-                      </p>
-                    </div>
-                    <div class="fp-modal-footer">
-                      <button class="fp-btn-export" onclick="closeFolhaModal()">Cancelar</button>
-                      <button class="fp-btn-export" onclick="imprimirRecibo()">
-                        <svg xmlns="http://www.w3.org/2000/svg" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 6 2 18 2 18 9"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/></svg>
-                        Imprimir
-                      </button>
-                      <button class="fp-btn-process" onclick="confirmarProcessamento()" style="font-size:14px;height:42px;">
-                        Confirmar e Processar
-                      </button>
-                    </div>
-                  </div>
-                </div>
-              
-                <!-- LOADER -->
-                <div class="fp-loader" id="fpLoader">
-                  <div class="fp-loader-spinner"></div>
-                  <div class="fp-loader-text" id="fpLoaderText">Carregando...</div>
-                </div>
-              
-                <!-- TOASTS -->
-                <div class="fp-toast-container" id="fpToastContainer"></div>
-              </div>
-              
-              <div id="rhRelatorioContent" class="rh-relatorio-content" hidden style="display:none;"></div>
-            </div>
-          </div>
+      <!-- ═══ ABA: Treinamentos (integrado no painel RH) ═══ -->
+      <div class="tab-content" id="tab-treinamentos" style="display:none;">
+        <div class="page-content" style="padding-top:12px;">
+          <iframe id="rhTreinamentosFrame" title="Treinamentos" style="display:block;width:100%;height:calc(100vh - var(--topbar-height, 60px) - 28px);min-height:560px;border:0;border-radius:14px;background:transparent;"></iframe>
         </div>
       </div>
 
-      <!-- ═══ ABA: Cadastrar Parceiro ═══ -->
-      <div class="tab-content" id="tab-parceiro" style="display:none;">
-        <div class="page-content">
-          <div class="page-header" style="display:flex;justify-content:space-between;align-items:center;margin-bottom:20px;">
-            <div class="page-header-text">
-              <h2 style="font-weight:800;font-size:24px;margin-bottom:4px;">Cadastrar parceiros</h2>
-              <p class="text-muted" style="font-size:14px;">Empresas parceiras com equipe própria (vendedor e backoffice). Saldo em R$ (não participam do ranking).</p>
-            </div>
-            <button class="btn btn-primary btn-sm" onclick="openPartnerModal()">+ Novo parceiro</button>
           </div>
-          <div id="partnersContent"></div>
-        </div>
-      </div>
-
-    </main>
   </div>
 
   <!-- MODAL: Empresa -->
@@ -1948,23 +1802,13 @@
   <script charset="UTF-8" src="../js/db.js?v=brclock1795116682"></script>
   <script charset="UTF-8" src="../js/novati.js?v=nv-cpf1"></script>
   <script charset="UTF-8" src="../js/fontedata.js?v=nv-cpf1"></script>
-  <script charset="UTF-8" src="../js/auth.js?v=estrategico1"></script>
-  <script charset="UTF-8" src="../js/ui.js?v=storage-20261110"></script>
-  <script charset="UTF-8" src="../js/partners-ui.js?v=bea-geany1"></script>
-  <script charset="UTF-8" src="../js/partners.js?v=97c411tier1"></script>
-  <script charset="UTF-8" src="../js/partner-comissao-tabela.js?v=pct1"></script>
+  <script charset="UTF-8" src="../js/auth.js?v=20261208-nodp"></script>
+  <script charset="UTF-8" src="../js/ui.js?v=mob20261211a"></script>
   <script charset="UTF-8" src="../js/cbo.js?v=1"></script>
-  <script charset="UTF-8" src="../js/sales-ranking.js?v=nav-rank-cfg1"></script>
-  <script charset="UTF-8" src="../js/folha-pagamento.js?v=xlsx-lazy1"></script>
-  <script charset="UTF-8" src="../js/rh-relatorios.js?v=rel-nof1"></script>
-  <script charset="UTF-8" src="../js/painel-sonhos.js?v=mural-pub1"></script>
-  <script charset="UTF-8" src="../js/withdrawal-rules.js?v=futuros-db1"></script>
-  <script charset="UTF-8" src="../js/withdrawal-flow.js?v=wd-modal1"></script>
   <script charset="UTF-8" src="../js/profile.js?v=bea-fab2"></script>
   <script charset="UTF-8" src="../js/rh-feedback.js?v=2"></script>
   <script charset="UTF-8" src="../js/rh-vagas.js?v=vagas1"></script>
-  <script charset="UTF-8" src="../js/rh-carreira.js?v=carreira5"></script>
-  <script charset="UTF-8" src="../js/rh-manager.js?v=rh-clean1"></script>
+  <script charset="UTF-8" src="../js/rh-manager.js?v=rh-clean10"></script>
   <script charset="UTF-8" src="../js/rh-ops.js?v=photo-wa1"></script>
   <script src="../js/bootstrap.bundle.min.js?v=bs533" defer crossorigin="anonymous"></script></body>
 </html>

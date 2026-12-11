@@ -65,7 +65,8 @@
       data.status=kind==='futuro'?'programado':'aberto';
       this.action(async()=>{
         if(kind==='clube' && await DB.get('finance_workbook','clube-'+data.mes+'-'+data.usuario)) throw new Error('Mês já fechado para este colaborador.');
-        await this.write(this.editId || crypto.randomUUID(),kind,data); this.editId=null; e.target.reset();
+        const genId = () => (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') ? crypto.randomUUID() : ('fw_' + Date.now() + '_' + Math.random().toString(36).slice(2, 10));
+        await this.write(this.editId || genId(),kind,data); this.editId=null; e.target.reset();
       });
     },
     tax(e) { e.preventDefault(); const rate=Number(document.getElementById('fwTax').value)/100; if(!Number.isFinite(rate)||rate<0||rate>1) return; this.action(()=>this.write('settings','settings',{irpf:rate})); },

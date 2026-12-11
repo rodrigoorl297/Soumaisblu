@@ -90,14 +90,14 @@ async function ensureSectionScripts(sec) {
     secTimEsteira: ['../js/tim.js'],
     secContestacao: ['../js/contestacao.js'],
     secFiscalParceiro: ['../js/fiscal-parceiro.js'],
-    secTrainings: ['../js/trainings.js'],
-    secTrainingsManage: ['../js/trainings.js'],
-    secTrainingsRh: ['../js/trainings.js'],
+    secTrainings: ['../js/trainings.js?v=trn20261211a'],
+    secTrainingsManage: ['../js/trainings.js?v=trn20261211a'],
+    secTrainingsRh: ['../js/trainings.js?v=trn20261211a'],
     secFornecedorFinanceiro: ['../js/fornecedor-financeiro.js'],
     secContaCorrente: ['../js/conta-corrente.js?v=cc-money1'],
     secContaCorrenteGestao: ['../js/conta-corrente.js?v=cc-money1'],
     secWithdrawals: ['../js/withdrawal-flow.js'],
-    secRanking: ['../js/sales-ranking.js?v=46178e05cb7e', '../js/br-holidays.js?v=rank-export1', '../js/attendance-penalty.js?v=rank-export1', '../js/vendor-tier-points.js?v=rank-export1'],
+    secRanking: ['../js/sales-ranking.js?v=rank20261207f', '../js/br-holidays.js?v=rank-export1', '../js/attendance-penalty.js?v=rank-export1', '../js/vendor-tier-points.js?v=rank-export1'],
     secCreateProposal: ['../js/masterProposal.js?v=prop-modal3', '../js/fontedata.js'],
     secPartnersForm: ['../js/fontedata.js'],
   };
@@ -718,7 +718,7 @@ function _applyAdminNavVisibility(cfg) {
           : (typeof Auth !== 'undefined' && Auth.treinamentosPageHref
             ? Auth.treinamentosPageHref()
             : 'pages/treinamentos.html');
-        href += (href.includes('?') ? '&' : '?') + 'embed=1';
+        href += (href.includes('?') ? '&' : '?') + 'embed=1&v=trn20261211a';
         _openTreinamentosEmbedded(href);
       };
       const sidebarNav = document.querySelector('.sidebar-nav');
@@ -821,9 +821,8 @@ function _applyAdminNavVisibility(cfg) {
   void (async () => {
     try {
       const jobs = [];
-      if (cfg.canContestacao && !window.Contestacao) {
-        jobs.push(ensureScript('../js/contestacao.js').then(() => window.Contestacao?.applyNavVisibility?.(cfg)));
-      }
+      /* Esteira Contestação removida da sidebar por solicitação */
+      document.querySelectorAll('#navContestacao, .contestacao-nav, #secContestacao').forEach(el => el.remove());
       if (cfg.canFiscalParceiro && !window.FiscalParceiro) {
         jobs.push(ensureScript('../js/fiscal-parceiro.js').then(() => {
           window.FiscalParceiro?.applyNavVisibility?.(cfg);
@@ -834,7 +833,7 @@ function _applyAdminNavVisibility(cfg) {
         jobs.push(ensureScript('../js/fornecedor-financeiro.js').then(() => window.FornecedorFinanceiro?.applyNavVisibility?.(cfg)));
       }
       if (!window.Trainings) {
-        jobs.push(ensureScript('../js/trainings.js').then(async () => {
+        jobs.push(ensureScript('../js/trainings.js?v=trn20261211a').then(async () => {
           window.Trainings?.applyNavVisibility?.(cfg);
           window.Trainings?.init?.();
           try { await window.Trainings?.updateBadge?.(); } catch (_) { /* noop */ }
@@ -2200,42 +2199,46 @@ async function _renderDashboardBody(opts = {}) {
 
   const fmtR = v => 'R$ ' + parseFloat(v || 0).toLocaleString('pt-BR', { minimumFractionDigits: 2 });
   const dashStatusKey = _teamBillingStatusFilter || 'total';
-  const propAmtDash = (p) => (typeof DB.proposalChartBillingAmount === 'function'
-    ? DB.proposalChartBillingAmount(p, dashStatusKey)
-    : (typeof DB.proposalAmount === 'function' ? DB.proposalAmount(p) : 0));
-  const propBrutoDash = (p) => (typeof DB.proposalGrossAmount === 'function' ? DB.proposalGrossAmount(p) : propAmtDash(p));
+  const propPaidAmtDash = (p) => (_proposalIsPaid(p)
+    ? (typeof DB.proposalAmount === 'function' ? DB.proposalAmount(p) : _teamBillingChartAmt(p, 'pagas'))
+    : 0);
+  const propBrutoDash = (p) => (typeof DB.proposalGrossAmount === 'function' ? DB.proposalGrossAmount(p) : 0);
   const alignWithBillingChart = _canViewTeamBillingChart();
   const _ownPropsView = !alignWithBillingChart && (IS_BACKOFFICE || IS_OPERACIONAL || IS_VENDEDOR_ADM);
   let dashBillingProps = alignWithBillingChart
     ? _filterPropsForTeamBilling(allProps || [], _teamBillingFilter, _teamBillingStatusFilter)
-    : (allProps || []).filter((p) => (typeof DB.isPaidProposal === 'function' ? DB.isPaidProposal(p) : false));
-  /* Mesmo fallback do gráfico: período vazio (hoje/mês) → todo o histórico, para os números baterem. */
+    : (allProps || []).filter((p) => _proposalIsPaid(p));
+  /* Mesmo fallback do gráfico: período vazio (hoje/semana/mês) sem filtro dimensional → todo o histórico. */
   if (alignWithBillingChart && !dashBillingProps.length && (allProps || []).length
-    && (_teamBillingFilter === 'month' || _teamBillingFilter === 'day')) {
+    && (_teamBillingFilter === 'month' || _teamBillingFilter === 'week' || _teamBillingFilter === 'day')
+    && !_hasActiveDashDimFilters()) {
     dashBillingProps = _filterPropsForTeamBilling(allProps, 'all', _teamBillingStatusFilter);
   }
   const dashPropCount = alignWithBillingChart ? dashBillingProps.length : (allProps || []).length;
-  const dashBillingTotal = dashBillingProps.reduce((s, p) => s + propAmtDash(p), 0);
+  const dashPaidCount = dashBillingProps.filter((p) => _proposalIsPaid(p)).length;
+  const dashPaidTotal = dashBillingProps.reduce((s, p) => s + propPaidAmtDash(p), 0);
   const dashBillingTotalBruto = dashBillingProps.reduce((s, p) => s + propBrutoDash(p), 0);
-  window._dashBillingTotal = dashBillingTotal;
+  const dashShownVal = dashStatusKey === 'canceladas' || dashStatusKey === 'digitadas' || dashStatusKey === 'cadastradas'
+    ? dashBillingTotalBruto
+    : dashPaidTotal;
+  window._dashBillingTotal = dashPaidTotal;
   window._dashBillingTotalBruto = dashBillingTotalBruto;
   window._dashPropCount = dashPropCount;
   const dashBillingSub = alignWithBillingChart
-    ? (dashStatusKey === 'pagas'
-      ? `Bruto: ${fmtR(dashBillingTotalBruto)} · mesmo período do gráfico`
-      : 'valor bruto · mesmo período do gráfico')
-    : `${dashBillingProps.filter((p) => propAmtDash(p) > 0).length} pagas com valor`;
+    ? `produção: ${fmtR(dashBillingTotalBruto)}`
+    : `${dashPaidCount} pagas com valor`;
   const dashBillingLabel = alignWithBillingChart
-    ? (dashStatusKey === 'pagas'
-      ? 'Faturamento Pago (final)'
-      : (_TEAM_BILLING_STATUS_LABELS[dashStatusKey] || 'Faturamento Bruto'))
-    : (_ownPropsView ? 'Meu Faturamento (Pagas)' : 'Faturamento (Pagas)');
+    ? (dashStatusKey === 'canceladas' ? 'Valor Cancelado'
+      : dashStatusKey === 'digitadas' ? 'Volume Digitado'
+      : dashStatusKey === 'cadastradas' ? 'Volume Cadastrado'
+      : 'Contratos Pagos')
+    : (_ownPropsView ? 'Meus Contratos Pagos' : 'Contratos Pagos');
 
   _ds.innerHTML = [
     statCardHtml({ icon: 'users', color: 'blue', label: empStatLabel, value: emps.filter(e => e.active !== false).length, sub: `${emps.length} cadastrados` }),
-    statCardHtml({ icon: 'balance', color: 'green', label: 'Saldos Ativos', value: formatCurrency(totalB), sub: `${formatCurrency(totalD)} distribuídos`, valueStyle: 'font-size:20px;' }),
-    statCardHtml({ icon: 'proposals', color: 'purple', label: _ownPropsView ? 'Minhas Propostas' : 'Propostas', value: dashPropCount, sub: alignWithBillingChart ? 'período do gráfico' : `${dashBillingProps.length} pagas` }),
-    statCardHtml({ icon: 'billing', color: 'teal', label: dashBillingLabel, value: fmtR(dashBillingTotal), sub: dashBillingSub, valueStyle: 'font-size:18px;' }),
+    statCardHtml({ icon: 'balance', color: 'teal', label: 'Saldos Ativos', value: formatCurrency(totalB), sub: `${formatCurrency(totalD)} distribuídos`, valueStyle: 'font-size:20px;' }),
+    statCardHtml({ icon: 'proposals', color: 'purple', label: _ownPropsView ? 'Minhas Propostas' : 'Propostas', value: dashPropCount, sub: alignWithBillingChart ? `${dashPaidCount} pagas no período` : `${dashPaidCount} pagas` }),
+    statCardHtml({ icon: 'billing', color: 'blue', label: dashBillingLabel, value: fmtR(dashShownVal), sub: dashBillingSub, valueStyle: 'font-size:18px;' }),
     statCardHtml({ icon: 'products', color: 'orange', label: 'Produtos', value: prods.filter(p => p.active !== false).length, sub: `${prods.filter(p => p.stock === 0).length} sem estoque` }),
     statCardHtml({ icon: 'orders', color: 'yellow', label: 'Pedidos', value: orders.length, sub: `${orders.filter(o => o.status === 'pendente').length} pendentes` }),
   ].join('');
@@ -2619,12 +2622,107 @@ function _proposalRowKey(p) {
   return String(p?.id || p?.numero || p?.protocolo || '');
 }
 
+function escapeHtml(v) {
+  return String(v ?? '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+}
+window.escapeHtml = window.escapeHtml || escapeHtml;
+
+let _dashDimFilters = {
+  convenio: '',
+  supervisor: '',
+  vendor: '',
+  product: '',
+};
+let _dashChartMode = 'compare';
+let _dashChartGranularity = 'month';
+let _dashViewMode = 'vendor';
+let _dashTableQuery = '';
+let _dashGoalsCache = { periodKey: '', companyGoal: null, vendorGoals: {} };
+let _dashLeadsCache = null;
+
+function _hasActiveDashDimFilters() {
+  return !!(_dashDimFilters.convenio || _dashDimFilters.supervisor || _dashDimFilters.vendor || _dashDimFilters.product);
+}
+
+function _proposalConvenioLabel(p) {
+  const conv = String(p?.convenio || '').trim().toLocaleUpperCase('pt-BR');
+  const ent = String(p?.entidade || '').trim().toLocaleUpperCase('pt-BR');
+  if (conv && ent && ent !== conv) return `${conv} · ${ent}`;
+  if (conv) return conv;
+  if (ent) return ent;
+  return 'SEM CONVÊNIO';
+}
+
+function _proposalProductLabel(p) {
+  const prd = String(p?.product || p?.product_type || '').trim().toLocaleUpperCase('pt-BR');
+  return prd || 'OUTROS';
+}
+
+function _proposalPaidFinalAmt(p) {
+  if (!_proposalIsPaid(p)) return 0;
+  if (typeof DB !== 'undefined' && typeof DB.proposalAmount === 'function') {
+    const v = Number(DB.proposalAmount(p) || 0);
+    if (v > 0) return v;
+  }
+  return Number(_teamBillingChartAmt(p, 'pagas') || _teamBillingBrutoAmt(p) || 0);
+}
+
+function _buildVendorSupervisorMap(users) {
+  const byId = new Map((users || []).map((u) => [String(u.id), u]));
+  const map = new Map();
+  (users || []).forEach((u) => {
+    const uid = String(u.id || '');
+    if (!uid) return;
+    if (_isBillingTeamHead(u)) {
+      const grp = _supervisorMergeGroupLabel(u.name);
+      map.set(uid, grp || String(u.name || 'Sem equipe'));
+      return;
+    }
+    const sup = byId.get(String(u.admin_id || ''));
+    if (sup && _isBillingTeamHead(sup)) {
+      const grp = _supervisorMergeGroupLabel(sup.name);
+      map.set(uid, grp || String(sup.name || 'Sem equipe'));
+    } else {
+      map.set(uid, 'Parceiros');
+    }
+  });
+  return map;
+}
+
+function _proposalSupervisorLabel(p, usersByVendorName, vendorSupMap) {
+  const vid = _resolveProposalVendorId(p, usersByVendorName);
+  if (vid && vendorSupMap?.has(String(vid))) {
+    return vendorSupMap.get(String(vid));
+  }
+  return 'Parceiros';
+}
+
+function _proposalVendorLabel(p, usersById, usersByVendorName) {
+  const vid = _resolveProposalVendorId(p, usersByVendorName);
+  if (vid && usersById?.has(String(vid))) {
+    const u = usersById.get(String(vid));
+    if (u?.name) return String(u.name).trim();
+  }
+  const raw = String(p?.vendorName || p?.vendor_name || '').trim();
+  return raw || 'Sem vendedor';
+}
+
 function _teamBillingDateRange(filterKey) {
   const now = new Date();
   const f = filterKey || _teamBillingFilter || 'month';
   if (f === 'day') {
     const dateFrom = new Date(now.getFullYear(), now.getMonth(), now.getDate());
     return { dateFrom, dateTo: new Date(dateFrom.getTime() + 86400000) };
+  }
+  if (f === 'week') {
+    const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+    const dateFrom = new Date(today.getTime() - 6 * 86400000);
+    return { dateFrom, dateTo: new Date(today.getTime() + 86400000) };
   }
   if (f === 'month') {
     return {
@@ -2654,19 +2752,40 @@ function _teamBillingDateRange(filterKey) {
   return { dateFrom: new Date(0), dateTo: new Date(9999, 0) };
 }
 
-function _filterPropsForTeamBilling(props, filterKey, statusKey) {
+function _proposalMatchesDashDimFilters(p, usersById, usersByVendorName, vendorSupMap) {
+  if (_dashDimFilters.convenio && _proposalConvenioLabel(p) !== _dashDimFilters.convenio) return false;
+  if (_dashDimFilters.product && _proposalProductLabel(p) !== _dashDimFilters.product) return false;
+  if (_dashDimFilters.supervisor) {
+    const supLbl = _proposalSupervisorLabel(p, usersByVendorName, vendorSupMap);
+    if (supLbl !== _dashDimFilters.supervisor) return false;
+  }
+  if (_dashDimFilters.vendor) {
+    const vName = _proposalVendorLabel(p, usersById, usersByVendorName);
+    if (vName !== _dashDimFilters.vendor) return false;
+  }
+  return true;
+}
+
+function _filterPropsForTeamBilling(props, filterKey, statusKey, opts = {}) {
   const sk = statusKey || _teamBillingStatusFilter || 'total';
   const propDate = (p) => (typeof DB.proposalBillingDate === 'function'
     ? DB.proposalBillingDate(p, sk)
     : (typeof DB.proposalCreatedDate === 'function'
       ? DB.proposalCreatedDate(p)
       : new Date(p.createdAt || p.created_at || 0)));
-  const { dateFrom, dateTo } = _teamBillingDateRange(filterKey);
+  const { dateFrom, dateTo } = opts.customRange || _teamBillingDateRange(filterKey);
   let rows = (props || []).filter((p) => {
     const d = propDate(p);
     return d >= dateFrom && d < dateTo;
   });
   rows = rows.filter((p) => _proposalMatchesBillingStatus(p, sk));
+  if (opts.applyDims !== false && _hasActiveDashDimFilters()) {
+    const users = _allUsersCache || [];
+    const usersById = new Map(users.map((u) => [String(u.id), u]));
+    const usersByVendorName = _buildUsersByVendorName(users);
+    const vendorSupMap = _buildVendorSupervisorMap(users);
+    rows = rows.filter((p) => _proposalMatchesDashDimFilters(p, usersById, usersByVendorName, vendorSupMap));
+  }
   return rows;
 }
 window._filterPropsForTeamBilling = _filterPropsForTeamBilling;
@@ -3011,9 +3130,565 @@ function _startAdminLiveRefresh() {
 window.addEventListener('pagehide', () => { _stopAdminLiveRefresh(); });
 
 let _teamBillingRenderGen = 0;
+let _lastDashExportSnapshot = null;
+
+function _canEditDashGoals() {
+  const r = String(Auth?.getSession?.()?.role || '').toLowerCase().trim();
+  return IS_MASTER || IS_FUNDA || IS_DIRETORIA || IS_DESENVOLVEDOR
+    || IS_GERENTE || IS_SUPERVISOR || IS_SUP_BACKOFFICE
+    || ['master', 'fundador', 'diretoria', 'desenvolvedor', 'gerente', 'gerencia', 'supervisor', 'sup_backoffice', 'lider', 'líder'].includes(r);
+}
+
+function _canEditCompanyDashGoal() {
+  const r = String(Auth?.getSession?.()?.role || '').toLowerCase().trim();
+  return IS_MASTER || IS_FUNDA || IS_DIRETORIA || IS_DESENVOLVEDOR || IS_GERENTE
+    || ['master', 'fundador', 'diretoria', 'desenvolvedor', 'gerente', 'gerencia'].includes(r);
+}
+
+function _dashGoalsApiUrl(action, periodKey) {
+  const cfg = (typeof window !== 'undefined' && window.SOUBLU_CONFIG) ? window.SOUBLU_CONFIG : {};
+  const base = String(cfg.API_BASE_URL || cfg.SITE_URL || (typeof API_BASE_URL !== 'undefined' ? API_BASE_URL : '')).replace(/\/+$/, '')
+    || (typeof location !== 'undefined' ? location.origin : '');
+  const p = periodKey ? `&period=${encodeURIComponent(periodKey)}` : '';
+  return `${base}/api/dashboard-goals.php?action=${encodeURIComponent(action || 'get')}${p}`;
+}
+
+function _dashCurrentMonthKey() {
+  const fromVal = document.getElementById('filterDateFrom')?.value || '';
+  if (/^\d{4}-\d{2}/.test(fromVal)) return fromVal.slice(0, 7);
+  const now = new Date();
+  return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
+}
+
+async function _loadDashGoals(force = false) {
+  const pKey = _dashCurrentMonthKey();
+  if (!force && _dashGoalsCache.periodKey === pKey) return _dashGoalsCache;
+  const cfg = (typeof window !== 'undefined' && window.SOUBLU_CONFIG) ? window.SOUBLU_CONFIG : {};
+  const apiKey = String(cfg.API_KEY || (typeof API_KEY !== 'undefined' ? API_KEY : '')).trim();
+  try {
+    const res = await fetch(_dashGoalsApiUrl('get', pKey), {
+      headers: apiKey ? { 'X-API-Key': apiKey } : {},
+    });
+    const j = await res.json().catch(() => null);
+    if (res.ok && j?.ok && j.goals) {
+      _dashGoalsCache = {
+        periodKey: pKey,
+        companyGoal: j.goals.companyGoal ? Number(j.goals.companyGoal) : null,
+        vendorGoals: (j.goals.vendorGoals && typeof j.goals.vendorGoals === 'object') ? j.goals.vendorGoals : {},
+      };
+      try { localStorage.setItem('soublu_dash_goals_' + pKey, JSON.stringify(_dashGoalsCache)); } catch (_) {}
+      return _dashGoalsCache;
+    }
+  } catch (e) {
+    console.warn('[dashGoals]', e);
+  }
+  try {
+    const loc = JSON.parse(localStorage.getItem('soublu_dash_goals_' + pKey) || 'null');
+    if (loc && typeof loc === 'object') {
+      _dashGoalsCache = {
+        periodKey: pKey,
+        companyGoal: loc.companyGoal ? Number(loc.companyGoal) : null,
+        vendorGoals: loc.vendorGoals || {},
+      };
+      return _dashGoalsCache;
+    }
+  } catch (_) {}
+  _dashGoalsCache = { periodKey: pKey, companyGoal: null, vendorGoals: {} };
+  return _dashGoalsCache;
+}
+
+function _vendorGoalValue(vendorId, vendorName) {
+  const vg = _dashGoalsCache.vendorGoals || {};
+  if (vendorId && vg[String(vendorId)] != null) return Number(vg[String(vendorId)] || 0);
+  if (vendorName && vg['name:' + _normVendorName(vendorName)] != null) {
+    return Number(vg['name:' + _normVendorName(vendorName)] || 0);
+  }
+  return 0;
+}
+
+function _dashLeadsApiUrl(action) {
+  const cfg = (typeof window !== 'undefined' && window.SOUBLU_CONFIG) ? window.SOUBLU_CONFIG : {};
+  const base = String(cfg.API_BASE_URL || cfg.SITE_URL || (typeof API_BASE_URL !== 'undefined' ? API_BASE_URL : '')).replace(/\/+$/, '')
+    || (typeof location !== 'undefined' ? location.origin : '');
+  return `${base}/api/dashboard-leads.php?action=${encodeURIComponent(action || 'list')}`;
+}
+
+async function _loadDashLeads(force = false) {
+  if (!force && Array.isArray(_dashLeadsCache)) return _dashLeadsCache;
+  const cfg = (typeof window !== 'undefined' && window.SOUBLU_CONFIG) ? window.SOUBLU_CONFIG : {};
+  const apiKey = String(cfg.API_KEY || (typeof API_KEY !== 'undefined' ? API_KEY : '')).trim();
+  try {
+    const res = await fetch(_dashLeadsApiUrl('list'), {
+      headers: apiKey ? { 'X-API-Key': apiKey } : {},
+    });
+    const j = await res.json().catch(() => null);
+    if (res.ok && j?.ok && Array.isArray(j.rows)) {
+      _dashLeadsCache = j.rows;
+      return _dashLeadsCache;
+    }
+  } catch (e) {
+    console.warn('[dashLeads]', e);
+  }
+  _dashLeadsCache = _dashLeadsCache || [];
+  return _dashLeadsCache;
+}
+
+function _filterDashLeadsRows(filterKey, { usersById, vendorSupMap, allowedVendorIds } = {}) {
+  const rows = Array.isArray(_dashLeadsCache) ? _dashLeadsCache : [];
+  const { dateFrom, dateTo } = _teamBillingDateRange(filterKey);
+  return rows.filter((r) => {
+    const vid = String(r.vendorId || '');
+    if (allowedVendorIds && !allowedVendorIds.has(vid)) return false;
+    const [y, m, d] = String(r.reportDate || '').split('-').map(Number);
+    if (!y || !m || !d) return false;
+    const dt = new Date(y, m - 1, d);
+    if (dt < dateFrom || dt >= dateTo) return false;
+    const supName = (vid && vendorSupMap?.get(vid)) || 'Parceiros';
+    if (_dashDimFilters.supervisor && supName !== _dashDimFilters.supervisor) return false;
+    const u = vid && usersById?.get(vid);
+    const vName = String(u?.name || r.vendorName || '').trim();
+    if (_dashDimFilters.vendor && vName !== _dashDimFilters.vendor) return false;
+    return true;
+  });
+}
+
+function _computePrevPeriodRange(filterKey) {
+  const now = new Date();
+  const { dateFrom, dateTo } = _teamBillingDateRange(filterKey);
+  if (filterKey === 'all' || filterKey === 'year') return null;
+  if (filterKey === 'month') {
+    const elapsedDays = Math.max(1, now.getDate());
+    const prevMonthStart = new Date(now.getFullYear(), now.getMonth() - 1, 1);
+    const prevMonthLastDay = new Date(now.getFullYear(), now.getMonth(), 0).getDate();
+    const prevEndDay = Math.min(elapsedDays, prevMonthLastDay);
+    return {
+      dateFrom: prevMonthStart,
+      dateTo: new Date(prevMonthStart.getFullYear(), prevMonthStart.getMonth(), prevEndDay + 1),
+    };
+  }
+  const spanMs = Math.max(86400000, dateTo.getTime() - dateFrom.getTime());
+  return {
+    dateFrom: new Date(dateFrom.getTime() - spanMs),
+    dateTo: dateFrom,
+  };
+}
+
+function _syncDashDimSelects(allScopedProposals, users, usersById, usersByVendorName, vendorSupMap) {
+  const uniqSort = (arr) => [...new Set(arr.filter(Boolean))].sort((a, b) => String(a).localeCompare(String(b), 'pt-BR'));
+  const fillSel = (id, allText, items, curVal) => {
+    const el = document.getElementById(id);
+    if (!el) return;
+    const valid = items.includes(curVal) ? curVal : '';
+    el.innerHTML = `<option value="">${escapeHtml(allText)}</option>`
+      + items.map((x) => `<option value="${escapeHtml(x)}">${escapeHtml(x)}</option>`).join('');
+    el.value = valid;
+  };
+
+  const convList = uniqSort((allScopedProposals || []).map(_proposalConvenioLabel));
+  if (_dashDimFilters.convenio && !convList.includes(_dashDimFilters.convenio)) _dashDimFilters.convenio = '';
+  fillSel('dashConvenioFilter', 'Todos os convênios', convList, _dashDimFilters.convenio);
+
+  const prdList = uniqSort((allScopedProposals || []).map(_proposalProductLabel));
+  if (_dashDimFilters.product && !prdList.includes(_dashDimFilters.product)) _dashDimFilters.product = '';
+  fillSel('dashProductFilter', 'Todos produtos', prdList, _dashDimFilters.product);
+
+  const supWrap = document.getElementById('dashSupFilterWrap');
+  if (supWrap) supWrap.style.display = _isCommercialSupervisor() ? 'none' : '';
+
+  const supSet = new Set();
+  (users || []).filter(_isBillingTeamHead).forEach((s) => {
+    if (_isBillingTeamHidden(s.name)) return;
+    supSet.add(_supervisorMergeGroupLabel(s.name) || String(s.name || '').trim());
+  });
+  (allScopedProposals || []).forEach((p) => {
+    const sl = _proposalSupervisorLabel(p, usersByVendorName, vendorSupMap);
+    if (sl && !_isBillingTeamHidden(sl)) supSet.add(sl);
+  });
+  const supList = uniqSort([...supSet]);
+  if (_dashDimFilters.supervisor && !supList.includes(_dashDimFilters.supervisor)) _dashDimFilters.supervisor = '';
+  fillSel('dashSupervisorFilter', 'Todos supervisores', supList, _dashDimFilters.supervisor);
+
+  const vendorSet = new Set();
+  (users || []).forEach((u) => {
+    if (_isBillingTeamHead(u)) return;
+    const r = String(u.role || '').toLowerCase();
+    if (!['employee', 'vendedor', 'backoffice', 'operacional'].includes(r)) return;
+    const supName = vendorSupMap.get(String(u.id)) || 'Parceiros';
+    if (_isBillingTeamHidden(supName)) return;
+    if (_dashDimFilters.supervisor && supName !== _dashDimFilters.supervisor) return;
+    if (u.name) vendorSet.add(String(u.name).trim());
+  });
+  (allScopedProposals || []).forEach((p) => {
+    const supName = _proposalSupervisorLabel(p, usersByVendorName, vendorSupMap);
+    if (_dashDimFilters.supervisor && supName !== _dashDimFilters.supervisor) return;
+    const vn = _proposalVendorLabel(p, usersById, usersByVendorName);
+    if (vn) vendorSet.add(vn);
+  });
+  const vendorList = uniqSort([...vendorSet]);
+  if (_dashDimFilters.vendor && !vendorList.includes(_dashDimFilters.vendor)) _dashDimFilters.vendor = '';
+  fillSel('dashVendorFilter', 'Todos vendedores', vendorList, _dashDimFilters.vendor);
+}
+
+function _dashChartPalette() {
+  const isDark = document.documentElement.getAttribute('data-theme') === 'dark';
+  return {
+    isDark,
+    ink: isDark ? '#eef4ff' : '#182940',
+    muted: isDark ? '#94a8c7' : '#64748b',
+    grid: isDark ? 'rgba(148, 179, 224, 0.12)' : '#e2e8f0',
+    blue: isDark ? '#4f8dff' : '#1d56c2',
+    blueSoft: isDark ? 'rgba(79, 141, 255, 0.85)' : 'rgba(29, 86, 194, 0.88)',
+    prodBar: isDark ? 'rgba(148, 179, 224, 0.28)' : '#cbd8ee',
+    prodBorder: isDark ? 'rgba(148, 179, 224, 0.5)' : '#94a3b8',
+    sky: isDark ? '#38bdf8' : '#0284c7',
+    line: isDark ? '#cbd5e1' : '#1e293b',
+    series: isDark
+      ? ['#4f8dff', '#38bdf8', '#818cf8', '#f59e0b', '#60a5fa', '#a78bfa', '#fb923c', '#2dd4bf']
+      : ['#1d56c2', '#0284c7', '#4f46e5', '#d97706', '#2563eb', '#7c3aed', '#ea580c', '#0d9488'],
+  };
+}
+
+function _paintUnifiedDashChart({ mode, inRange, allProposals, teamData, leadsByVendor, filterKey, fmtR, statusKey }) {
+  const chartHost = document.getElementById('teamBillingChart');
+  if (!chartHost) return;
+  chartHost.className = 'team-billing-chart-host';
+  chartHost.removeAttribute('style');
+
+  const granEl = document.getElementById('dashChartGranularity');
+  if (granEl) {
+    granEl.style.display = (mode === 'team' || mode === 'convenio' || mode === 'leads') ? 'none' : '';
+    granEl.querySelectorAll('[data-chart-gran]').forEach((b) => {
+      b.classList.toggle('team-billing-pill--active', b.dataset.chartGran === _dashChartGranularity);
+    });
+  }
+
+  if (_teamBillingChartInstance) {
+    _teamBillingChartInstance.destroy();
+    _teamBillingChartInstance = null;
+  }
+
+  const pal = _dashChartPalette();
+  const fmtShort = (val) => {
+    const n = Number(val || 0);
+    if (!n) return '0';
+    if (n >= 1e6) return (n / 1e6).toFixed(1).replace('.', ',') + ' mi';
+    if (n >= 1e3) return Math.round(n / 1e3) + ' mil';
+    return String(Math.round(n));
+  };
+
+  const makeBarLabelsPlugin = (isCurrency) => ({
+    id: 'dashBarTopLabels',
+    afterDatasetsDraw(chart) {
+      const { ctx } = chart;
+      chart.data.datasets.forEach((ds, dsIdx) => {
+        if (ds.type === 'line') return;
+        const meta = chart.getDatasetMeta(dsIdx);
+        if (!meta?.data?.length || meta.hidden) return;
+        if (meta.data.length > 14) return;
+        meta.data.forEach((bar, i) => {
+          const val = Number(ds.data[i] || 0);
+          if (!val) return;
+          ctx.save();
+          ctx.fillStyle = pal.ink;
+          ctx.font = 'bold 11px Inter, Nunito, system-ui, sans-serif';
+          ctx.textAlign = 'center';
+          const txt = isCurrency ? ('R$ ' + fmtShort(val)) : String(Math.round(val));
+          ctx.fillText(txt, bar.x, Math.max(bar.y - 6, 12));
+          ctx.restore();
+        });
+      });
+    },
+  });
+
+  if (!inRange.length && mode !== 'leads' && !(allProposals && allProposals.length && _dashChartGranularity === 'month')) {
+    chartHost.innerHTML = '<div class="team-billing-chart-empty">Nenhuma proposta no período selecionado.</div>';
+    return;
+  }
+
+  chartHost.innerHTML = '<div class="team-billing-chart-wrap"><canvas id="teamBillingCanvas" aria-label="Gráfico comercial e pagamentos"></canvas></div>';
+  const canvas = document.getElementById('teamBillingCanvas');
+  if (!canvas || typeof Chart === 'undefined') return;
+
+  if (mode === 'leads') {
+    const lRows = (leadsByVendor || []).filter((x) => x.totalLeads > 0 || x.qualified > 0 || x.converted > 0 || x.trafficSpend > 0);
+    if (!lRows.length) {
+      chartHost.innerHTML = '<div class="team-billing-chart-empty">Nenhum lead ou tráfego registrado no período. Clique em "Leads e Tráfego" no topo para lançar.</div>';
+      return;
+    }
+    _teamBillingChartInstance = new Chart(canvas, {
+      type: 'bar',
+      data: {
+        labels: lRows.map((x) => x.name.split(' ')[0].toLocaleUpperCase('pt-BR')),
+        datasets: [
+          { label: 'Total de Leads', data: lRows.map((x) => x.totalLeads), backgroundColor: pal.prodBar, borderColor: pal.prodBorder, borderWidth: 1, borderRadius: 6, maxBarThickness: 32 },
+          { label: 'Qualificados', data: lRows.map((x) => x.qualified), backgroundColor: pal.sky, borderRadius: 6, maxBarThickness: 32 },
+          { label: 'Convertidos', data: lRows.map((x) => x.converted), backgroundColor: pal.blue, borderRadius: 6, maxBarThickness: 32 },
+        ],
+      },
+      options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        layout: { padding: { top: 20 } },
+        plugins: {
+          legend: { position: 'top', align: 'end', labels: { color: pal.ink, font: { size: 12, weight: '700' } } },
+          tooltip: {
+            callbacks: {
+              title: (items) => lRows[items[0]?.dataIndex ?? 0]?.name || '',
+              label: (ctx) => {
+                const item = lRows[ctx.dataIndex] || {};
+                const qPct = item.totalLeads > 0 ? ((item.qualified / item.totalLeads) * 100).toFixed(1).replace('.', ',') + '%' : '0%';
+                const cPct = item.qualified > 0 ? ((item.converted / item.qualified) * 100).toFixed(1).replace('.', ',') + '%' : '0%';
+                if (ctx.datasetIndex === 0) return `Total de Leads: ${ctx.parsed.y}`;
+                if (ctx.datasetIndex === 1) return `Qualificados: ${ctx.parsed.y} (${qPct} do total)`;
+                return `Convertidos: ${ctx.parsed.y} (${cPct} dos qualif.)`;
+              },
+              afterBody: (items) => {
+                const item = lRows[items[0]?.dataIndex ?? 0] || {};
+                if (!item.trafficSpend) return '';
+                const cpl = item.qualified > 0 ? fmtR(item.trafficSpend / item.qualified) : '—';
+                return `Gasto em Tráfego: ${fmtR(item.trafficSpend)} (CPL Qualif.: ${cpl})`;
+              },
+            },
+          },
+        },
+        scales: {
+          x: { grid: { display: false }, ticks: { color: pal.ink, font: { size: 11.5, weight: '700' } } },
+          y: { beginAtZero: true, grace: '16%', grid: { color: pal.grid }, ticks: { color: pal.muted, precision: 0 } },
+        },
+      },
+      plugins: [makeBarLabelsPlugin(false)],
+    });
+    return;
+  }
+
+  if (mode === 'team') {
+    if (!teamData.length) {
+      chartHost.innerHTML = '<div class="team-billing-chart-empty">Nenhuma equipe com proposta no período.</div>';
+      return;
+    }
+    const labels = teamData.map((d) => _teamBillingChartLabel(d.sup.name));
+    const barColors = teamData.map((_, i) => pal.series[i % pal.series.length]);
+    const maxCount = Math.max(...teamData.map((d) => d.count), 1);
+    _teamBillingChartInstance = new Chart(canvas, {
+      type: 'bar',
+      data: {
+        labels,
+        datasets: [
+          {
+            label: 'Valor Pago (R$)',
+            data: teamData.map((d) => d.paidTotal),
+            backgroundColor: barColors,
+            borderRadius: 8,
+            maxBarThickness: 62,
+            yAxisID: 'y',
+            order: 2,
+          },
+          {
+            type: 'line',
+            label: 'Contratos (qtd)',
+            data: teamData.map((d) => d.count),
+            borderColor: pal.line,
+            backgroundColor: pal.line,
+            borderWidth: 2.5,
+            pointRadius: 5,
+            tension: 0.2,
+            yAxisID: 'y1',
+            order: 1,
+          },
+        ],
+      },
+      options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        layout: { padding: { top: 20 } },
+        plugins: {
+          legend: { position: 'top', align: 'end', labels: { color: pal.ink, font: { size: 12, weight: '700' } } },
+          tooltip: {
+            callbacks: {
+              label: (ctx) => ctx.datasetIndex === 0
+                ? `Valor Pago: ${fmtR(ctx.parsed.y)} (Bruto: ${fmtR(teamData[ctx.dataIndex]?.totalBruto || 0)})`
+                : `Contratos: ${ctx.parsed.y} (${teamData[ctx.dataIndex]?.paidCount || 0} pagos)`,
+            },
+          },
+        },
+        scales: {
+          x: { grid: { display: false }, ticks: { color: pal.ink, font: { size: 12, weight: '700' } } },
+          y: {
+            position: 'left',
+            beginAtZero: true,
+            grace: '16%',
+            grid: { color: pal.grid },
+            ticks: { color: pal.muted, callback: (v) => 'R$ ' + fmtShort(v) },
+          },
+          y1: {
+            position: 'right',
+            beginAtZero: true,
+            suggestedMax: Math.ceil(maxCount * 1.25),
+            grid: { drawOnChartArea: false },
+            ticks: { color: pal.muted, precision: 0 },
+          },
+        },
+      },
+      plugins: [makeBarLabelsPlugin(true)],
+    });
+    return;
+  }
+
+  if (mode === 'convenio') {
+    const cMap = new Map();
+    inRange.forEach((p) => {
+      const k = _proposalConvenioLabel(p);
+      if (!cMap.has(k)) cMap.set(k, { label: k.length > 22 ? k.slice(0, 21) + '…' : k, full: k, prod: 0, paid: 0, paidQty: 0, count: 0 });
+      const cur = cMap.get(k);
+      cur.prod += _teamBillingBrutoAmt(p);
+      cur.count += 1;
+      if (_proposalIsPaid(p)) {
+        cur.paid += _proposalPaidFinalAmt(p);
+        cur.paidQty += 1;
+      }
+    });
+    const list = [...cMap.values()]
+      .map((x) => ({ ...x, convRate: x.count > 0 ? (x.paidQty / x.count) * 100 : 0 }))
+      .sort((a, b) => b.convRate - a.convRate || b.paid - a.paid || b.prod - a.prod);
+    _teamBillingChartInstance = new Chart(canvas, {
+      type: 'bar',
+      data: {
+        labels: list.map((x) => x.label),
+        datasets: [
+          { label: 'Contratos Pagos (R$)', data: list.map((x) => x.paid), backgroundColor: pal.blue, borderRadius: 6, maxBarThickness: 44, yAxisID: 'y', order: 2 },
+          {
+            type: 'line',
+            label: 'Conversão (%)',
+            data: list.map((x) => Math.round(x.convRate * 10) / 10),
+            borderColor: '#f59e0b',
+            backgroundColor: '#f59e0b',
+            borderWidth: 2.5,
+            pointRadius: 5,
+            tension: 0.2,
+            yAxisID: 'y1',
+            order: 1,
+          },
+        ],
+      },
+      options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        layout: { padding: { top: 20 } },
+        plugins: {
+          legend: { position: 'top', align: 'end', labels: { color: pal.ink, font: { size: 12, weight: '700' } } },
+          tooltip: {
+            callbacks: {
+              title: (items) => list[items[0]?.dataIndex ?? 0]?.full || '',
+              label: (ctx) => {
+                const it = list[ctx.dataIndex] || {};
+                if (ctx.datasetIndex === 1) return `Conversão: ${Number(ctx.parsed.y || 0).toFixed(1).replace('.', ',')}% (${it.paidQty}/${it.count} pagos)`;
+                return `Valor Pago: ${fmtR(ctx.parsed.y)} (Bruto: ${fmtR(it.prod || 0)})`;
+              },
+            },
+          },
+        },
+        scales: {
+          x: { grid: { display: false }, ticks: { color: pal.ink, font: { size: 11, weight: '700' } } },
+          y: { position: 'left', beginAtZero: true, grace: '16%', grid: { color: pal.grid }, ticks: { color: pal.muted, callback: (v) => 'R$ ' + fmtShort(v) } },
+          y1: { position: 'right', beginAtZero: true, max: 110, grid: { drawOnChartArea: false }, ticks: { color: pal.muted, callback: (v) => v + '%' } },
+        },
+      },
+      plugins: [makeBarLabelsPlugin(true)],
+    });
+    return;
+  }
+
+  // Agrupamento inteligente: Mensal (comparando os meses com dados, sem quebrar dia por dia), Semanal (4 semanas do mês) ou Diário
+  const gran = _dashChartGranularity || 'month';
+  const monthNames = ['Jan', 'Fev', 'Mar', 'Abr', 'Mai', 'Jun', 'Jul', 'Ago', 'Set', 'Out', 'Nov', 'Dez'];
+  const sourceRows = (gran === 'month' && (filterKey === 'month' || filterKey === 'week' || filterKey === 'day') && Array.isArray(allProposals) && allProposals.length)
+    ? _filterPropsForTeamBilling(allProposals, 'year', statusKey)
+    : inRange;
+
+  const bucketMap = new Map();
+  sourceRows.forEach((p) => {
+    const d = typeof DB.proposalBillingDate === 'function'
+      ? DB.proposalBillingDate(p, statusKey)
+      : new Date(p.createdAt || p.created_at || 0);
+    if (Number.isNaN(d.getTime())) return;
+    const y = d.getFullYear();
+    const mNum = d.getMonth() + 1;
+    const m = String(mNum).padStart(2, '0');
+    const dayNum = d.getDate();
+    const day = String(dayNum).padStart(2, '0');
+
+    let key, label;
+    if (gran === 'month') {
+      key = `${y}-${m}`;
+      label = `${monthNames[d.getMonth()]}/${String(y).slice(2)}`;
+    } else if (gran === 'week') {
+      const wk = dayNum <= 7 ? 1 : dayNum <= 14 ? 2 : dayNum <= 21 ? 3 : 4;
+      const ranges = { 1: '01–07', 2: '08–14', 3: '15–21', 4: '22–fim' };
+      key = `${y}-${m}-S${wk}`;
+      label = `Sem ${wk} (${ranges[wk]}/${m})`;
+    } else {
+      key = `${y}-${m}-${day}`;
+      label = `${day}/${m}`;
+    }
+
+    if (!bucketMap.has(key)) bucketMap.set(key, { key, label, prod: 0, paid: 0, paidQty: 0, count: 0 });
+    const b = bucketMap.get(key);
+    b.prod += _teamBillingBrutoAmt(p);
+    b.count += 1;
+    if (_proposalIsPaid(p)) {
+      b.paid += _proposalPaidFinalAmt(p);
+      b.paidQty += 1;
+    }
+  });
+  const buckets = [...bucketMap.values()].sort((a, b) => a.key.localeCompare(b.key)).slice(-12);
+  const isQty = mode === 'qty';
+  const datasets = mode === 'compare'
+    ? [
+        { label: 'Produção Total (R$)', data: buckets.map((b) => b.prod), backgroundColor: pal.prodBar, borderColor: pal.prodBorder, borderWidth: 1, borderRadius: 7, maxBarThickness: 54 },
+        { label: 'Contratos Pagos (R$)', data: buckets.map((b) => b.paid), backgroundColor: pal.blue, borderRadius: 7, maxBarThickness: 54 },
+      ]
+    : mode === 'paid'
+      ? [{ label: 'Contratos Pagos (R$)', data: buckets.map((b) => b.paid), backgroundColor: pal.blue, borderRadius: 8, maxBarThickness: 64 }]
+      : [{ label: 'Qtd. Contratos Pagos', data: buckets.map((b) => b.paidQty), backgroundColor: pal.sky, borderRadius: 8, maxBarThickness: 64 }];
+
+  _teamBillingChartInstance = new Chart(canvas, {
+    type: 'bar',
+    data: { labels: buckets.map((b) => b.label), datasets },
+    options: {
+      responsive: true,
+      maintainAspectRatio: false,
+      layout: { padding: { top: 20 } },
+      plugins: {
+        legend: { position: 'top', align: 'end', labels: { color: pal.ink, font: { size: 12, weight: '700' } } },
+        tooltip: {
+          callbacks: {
+            label: (ctx) => {
+              const b = buckets[ctx.dataIndex] || {};
+              if (isQty) return `Contratos Pagos: ${ctx.parsed.y} de ${b.count || 0} (${fmtR(b.paid || 0)})`;
+              return `${ctx.dataset.label}: ${fmtR(ctx.parsed.y)}`;
+            },
+          },
+        },
+      },
+      scales: {
+        x: { grid: { display: false }, ticks: { color: pal.ink, font: { size: 12, weight: '700' } } },
+        y: {
+          beginAtZero: true,
+          grace: '16%',
+          grid: { color: pal.grid },
+          ticks: {
+            color: pal.muted,
+            precision: isQty ? 0 : undefined,
+            callback: (v) => isQty ? Math.round(v) : ('R$ ' + fmtShort(v)),
+          },
+        },
+      },
+    },
+    plugins: [makeBarLabelsPlugin(!isQty)],
+  });
+}
 
 async function renderTeamBillingChart() {
-  /* Cliques rápidos nos filtros: só a renderização mais recente pinta a tela. */
   const gen = ++_teamBillingRenderGen;
   const card = document.getElementById('teamBillingCard');
   const canBilling = _canViewTeamBillingChart();
@@ -3021,47 +3696,242 @@ async function renderTeamBillingChart() {
   if (!canBilling) { card.style.display = 'none'; return; }
   card.style.display = '';
 
-  if (!_allProposalsCache?.length) {
-    await _loadBillingProposals(true);
-  } else {
-    await _loadBillingProposals(false);
-  }
+  const goalsBtn = document.getElementById('btnDashGoals');
+  if (goalsBtn) goalsBtn.style.display = _canEditDashGoals() ? '' : 'none';
+  const leadsBtn = document.getElementById('btnDashLeads');
+  if (leadsBtn) leadsBtn.style.display = _canEditDashGoals() ? '' : 'none';
+
+  await Promise.all([
+    !_allProposalsCache?.length ? _loadBillingProposals(true) : _loadBillingProposals(false),
+    _loadDashGoals(false),
+    _loadDashLeads(false),
+  ]);
 
   let proposals = _allProposalsCache || [];
   if (!_allUsersCache?.length) _allUsersCache = await DB.getAllUsers().catch(() => []);
   const users = _allUsersCache || [];
+  const usersById = new Map(users.map((u) => [String(u.id), u]));
   const usersByVendorName = _buildUsersByVendorName(users);
+  const vendorSupMap = _buildVendorSupervisorMap(users);
+
+  let supervisorScopeSet = null;
   if (_isCommercialSupervisor()) {
     const teamIds = await _getMergedTeamScopeIds();
-    const teamSet = new Set(teamIds.map(String));
+    supervisorScopeSet = new Set(teamIds.map(String));
     proposals = proposals.filter((p) => {
       const vid = _resolveProposalVendorId(p, usersByVendorName);
-      return vid && teamSet.has(String(vid));
+      return vid && supervisorScopeSet.has(String(vid));
     });
   }
   if (gen !== _teamBillingRenderGen) return;
-  /* Inclui sup_backoffice (Beatriz etc.) — senão o time cai em Parceiros. */
+
+  _syncDashDimSelects(proposals, users, usersById, usersByVendorName, vendorSupMap);
+
   const supervisors = users.filter(_isBillingTeamHead);
   const periodLabels = {
-    day: 'Hoje', month: 'Este Mês', year: 'Este Ano', all: 'Todo o período', custom: 'Período customizado'
+    day: 'Hoje', week: 'Esta Semana', month: 'Este Mês', year: 'Este Ano', all: 'Todo o período', custom: 'Período customizado',
   };
 
   const f = _teamBillingFilter;
   const statusKey = _teamBillingStatusFilter || 'total';
-  const statusLabel = _TEAM_BILLING_STATUS_LABELS[statusKey] || 'Fatura Total';
-  const isPagas = statusKey === 'pagas';
-  const propAmt = (p) => _teamBillingChartAmt(p, statusKey);
-  const propBruto = (p) => _teamBillingBrutoAmt(p);
+  const fmtR = (v) => 'R$ ' + parseFloat(v || 0).toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  const fmtR0 = (v) => 'R$ ' + Math.round(parseFloat(v || 0)).toLocaleString('pt-BR');
+  const fmtPct = (v, d = 1) => Number(v || 0).toFixed(d).replace('.', ',') + '%';
+  const fmtShort = (v) => {
+    const n = Number(v || 0);
+    if (n >= 1e6) return (n / 1e6).toFixed(1).replace('.', ',') + ' mi';
+    if (n >= 1e3) return Math.round(n / 1e3) + ' mil';
+    return fmtR0(n);
+  };
 
   let inRange = _filterPropsForTeamBilling(proposals, f, statusKey);
   let periodHint = '';
-  if (!inRange.length && proposals.length > 0 && (f === 'month' || f === 'day')) {
+  if (!inRange.length && proposals.length > 0 && (f === 'month' || f === 'week' || f === 'day') && !_hasActiveDashDimFilters()) {
     inRange = _filterPropsForTeamBilling(proposals, 'all', statusKey);
-    periodHint = `<div class="alert" style="margin-bottom:12px;font-size:13px;padding:10px 14px;background:#eff6ff;border:1px solid #93c5fd;border-radius:8px;color:#1e40af;">
-      Nenhuma proposta no período «${periodLabels[f] || f}». Exibindo <strong>todo o histórico</strong> (${proposals.length} proposta(s) no banco).
+    periodHint = `<div class="alert" style="margin-bottom:8px;font-size:12.5px;padding:9px 14px;border-radius:10px;">
+      Nenhuma proposta em «${periodLabels[f] || f}». Exibindo <strong>todo o histórico</strong> (${proposals.length} proposta${proposals.length === 1 ? '' : 's'}).
     </div>`;
   }
 
+  // Comparativo com período anterior equivalente
+  let deltaPaidHtml = '';
+  if (!periodHint) {
+    const prevRange = _computePrevPeriodRange(f);
+    if (prevRange) {
+      const prevRows = _filterPropsForTeamBilling(proposals, f, statusKey, { customRange: prevRange });
+      const prevPaid = prevRows.reduce((s, p) => s + _proposalPaidFinalAmt(p), 0);
+      const curPaidTmp = inRange.reduce((s, p) => s + _proposalPaidFinalAmt(p), 0);
+      if (prevPaid > 0) {
+        const dp = ((curPaidTmp - prevPaid) / prevPaid) * 100;
+        deltaPaidHtml = `<span class="dash-delta${dp < 0 ? ' dash-delta--down' : ''}">${dp >= 0 ? '+' : ''}${fmtPct(dp)} vs ant.</span>`;
+      }
+    }
+  }
+
+  // Métricas reais conciliadas da lista filtrada
+  const grandCount = inRange.length;
+  const paidRows = inRange.filter(_proposalIsPaid);
+  const cancRows = inRange.filter(_proposalIsCancelled);
+  const pendCount = Math.max(0, grandCount - paidRows.length - cancRows.length);
+  const grandPaidCount = paidRows.length;
+  const grandPaidTotal = inRange.reduce((s, p) => s + _proposalPaidFinalAmt(p), 0);
+  const grandTotalBruto = inRange.reduce((s, p) => s + _teamBillingBrutoAmt(p), 0);
+  const convPct = grandTotalBruto > 0 ? (grandPaidTotal / grandTotalBruto) * 100 : 0;
+
+  window._dashBillingFilter = f;
+  window._dashBillingStatusFilter = statusKey;
+  window._dashBillingTotal = grandPaidTotal;
+  window._dashBillingTotalBruto = grandTotalBruto;
+  window._dashPropCount = grandCount;
+
+  // Meta ativa para o recorte atual
+  const scopedVendorsForGoal = users.filter((u) => {
+    if (_isBillingTeamHead(u)) return false;
+    const r = String(u.role || '').toLowerCase();
+    if (!['employee', 'vendedor', 'backoffice', 'operacional'].includes(r)) return false;
+    const supName = vendorSupMap.get(String(u.id)) || 'Parceiros';
+    if (_isBillingTeamHidden(supName)) return false;
+    if (_dashDimFilters.supervisor && supName !== _dashDimFilters.supervisor) return false;
+    if (_dashDimFilters.vendor && String(u.name || '').trim() !== _dashDimFilters.vendor) return false;
+    return true;
+  });
+  const sumVendorGoals = scopedVendorsForGoal.reduce((s, u) => s + _vendorGoalValue(u.id, u.name), 0);
+  const activeGoal = (!_isCommercialSupervisor() && !_dashDimFilters.supervisor && !_dashDimFilters.vendor && _dashGoalsCache.companyGoal)
+    ? Number(_dashGoalsCache.companyGoal)
+    : sumVendorGoals;
+  const goalPct = activeGoal > 0 ? (grandPaidTotal / activeGoal) * 100 : 0;
+  const canGoals = _canEditDashGoals();
+
+  // Agregação de Leads (Total, Qualificados, Convertidos) e Tráfego no recorte ativo
+  const filteredLeadsRows = _filterDashLeadsRows(periodHint ? 'all' : f, {
+    usersById,
+    vendorSupMap,
+    allowedVendorIds: supervisorScopeSet,
+  });
+  const leadsByVendorMap = new Map();
+  filteredLeadsRows.forEach((lr) => {
+    const vid = String(lr.vendorId || '');
+    const u = vid && usersById.get(vid);
+    const vName = String(u?.name || lr.vendorName || 'Sem vendedor').trim();
+    const k = vid ? `id:${vid}` : `name:${_normVendorName(vName)}`;
+    if (!leadsByVendorMap.has(k)) {
+      leadsByVendorMap.set(k, { key: k, vendorId: vid, name: vName, totalLeads: 0, qualified: 0, converted: 0, trafficSpend: 0 });
+    }
+    const cur = leadsByVendorMap.get(k);
+    const q = Number(lr.qualified || 0);
+    const t = Math.max(Number(lr.totalLeads || 0), q);
+    cur.totalLeads += t;
+    cur.qualified += q;
+    cur.converted += Number(lr.converted || 0);
+    cur.trafficSpend += Number(lr.trafficSpend || 0);
+  });
+  const leadsByVendorList = [...leadsByVendorMap.values()].sort((a, b) => b.converted - a.converted || b.qualified - a.qualified || b.totalLeads - a.totalLeads);
+  const totalLeadsAll = leadsByVendorList.reduce((s, x) => s + x.totalLeads, 0);
+  const totalLeadsQual = leadsByVendorList.reduce((s, x) => s + x.qualified, 0);
+  const totalLeadsConv = leadsByVendorList.reduce((s, x) => s + x.converted, 0);
+  const totalTrafficSpend = leadsByVendorList.reduce((s, x) => s + x.trafficSpend, 0);
+  const leadsQualPct = totalLeadsAll > 0 ? (totalLeadsQual / totalLeadsAll) * 100 : 0;
+  const leadsConvPct = totalLeadsQual > 0 ? (totalLeadsConv / totalLeadsQual) * 100 : 0;
+  const trafficRoas = totalTrafficSpend > 0 ? (grandPaidTotal / totalTrafficSpend) : 0;
+  const cplQual = totalLeadsQual > 0 && totalTrafficSpend > 0 ? (totalTrafficSpend / totalLeadsQual) : 0;
+
+  // ── 5 KPIs Centralizados ──────────────────────────────────────────────
+  const kpisEl = document.getElementById('teamBillingKpis');
+  if (kpisEl) {
+    kpisEl.innerHTML = (periodHint || '') + `
+      <div class="dash-kpi-card">
+        ${statIconHtml('billing', 'blue')}
+        <div class="dash-kpi-card__label">Contratos Pagos</div>
+        <div class="dash-kpi-card__val" style="color:var(--blue);">${fmtR(grandPaidTotal)}</div>
+        <div class="dash-kpi-card__sub"><span>${grandPaidCount} de ${grandCount} pagos</span>${deltaPaidHtml}</div>
+      </div>
+      <div class="dash-kpi-card">
+        ${statIconHtml('chart', 'teal')}
+        <div class="dash-kpi-card__label">Produção Total</div>
+        <div class="dash-kpi-card__val">${fmtR(grandTotalBruto)}</div>
+        <div class="dash-kpi-card__sub"><span>Conversão: ${fmtPct(convPct, 0)} · ${pendCount} and.</span></div>
+      </div>
+      <div class="dash-kpi-card${canGoals ? ' dash-kpi-card--clickable' : ''}" ${canGoals ? 'onclick="openDashLeadsModal()" title="Clique para lançar leads, qualificados, convertidos e tráfego"' : ''}>
+        ${statIconHtml('users', 'blue')}
+        <div class="dash-kpi-card__label">Leads e Qualificação</div>
+        <div class="dash-kpi-card__val">${totalLeadsQual} <span style="font-size:13px;font-weight:700;color:var(--muted);">/ ${totalLeadsAll}</span></div>
+        <div class="dash-kpi-card__sub"><span>${totalLeadsAll > 0 ? `${fmtPct(leadsQualPct, 0)} qualif. · ${totalLeadsConv} conv. (${fmtPct(leadsConvPct, 0)})` : (canGoals ? 'Clique para lançar' : '0 registrados')}</span></div>
+      </div>
+      <div class="dash-kpi-card${canGoals ? ' dash-kpi-card--clickable' : ''}" ${canGoals ? 'onclick="openDashLeadsModal()" title="Clique para lançar gasto em tráfego"' : ''}>
+        ${statIconHtml('proposals', 'purple')}
+        <div class="dash-kpi-card__label">Gasto em Tráfego</div>
+        <div class="dash-kpi-card__val">${fmtR(totalTrafficSpend)}</div>
+        <div class="dash-kpi-card__sub"><span>${totalTrafficSpend > 0 ? `ROAS ${trafficRoas.toFixed(1).replace('.', ',')}x · CPL ${cplQual > 0 ? fmtR(cplQual) : '—'}` : (canGoals ? 'Clique para lançar' : 'Sem gasto no período')}</span></div>
+      </div>
+      <div class="dash-kpi-card${canGoals ? ' dash-kpi-card--clickable' : ''}" ${canGoals ? 'onclick="openDashGoalsModal()" title="Clique para definir metas"' : ''}>
+        ${statIconHtml('calendar', 'yellow')}
+        <div class="dash-kpi-card__label">Meta Mensal</div>
+        <div class="dash-kpi-card__val" style="font-size:17px;">${activeGoal > 0 ? `${fmtPct(goalPct, 0)} de ${fmtShort(activeGoal)}` : (canGoals ? 'Definir Meta' : 'Sem meta')}</div>
+        <div class="dash-kpi-bar"><div style="width:${Math.min(100, goalPct).toFixed(1)}%;"></div></div>
+        <div class="dash-kpi-card__sub"><span>${activeGoal > 0 ? (grandPaidTotal >= activeGoal ? 'Meta atingida' : `Falta ${fmtR0(Math.max(0, activeGoal - grandPaidTotal))}`) : (canGoals ? 'Clique para configurar' : periodLabels[periodHint ? 'all' : f] || f)}</span></div>
+      </div>
+    `;
+  }
+
+  // ── Ranking completo de Lugares / Convênios (Mais e Menos Converteram) ─
+  const placesMap = new Map();
+  inRange.forEach((p) => {
+    const k = _proposalConvenioLabel(p);
+    if (!placesMap.has(k)) {
+      placesMap.set(k, { key: k, title: k, sub: '', goal: 0, paidTotal: 0, brutoTotal: 0, paidCount: 0, count: 0, props: [] });
+    }
+    const cur = placesMap.get(k);
+    cur.count += 1;
+    cur.brutoTotal += _teamBillingBrutoAmt(p);
+    if (_proposalIsPaid(p)) {
+      cur.paidCount += 1;
+      cur.paidTotal += _proposalPaidFinalAmt(p);
+    }
+    cur.props.push(p);
+  });
+  const placesRanking = [...placesMap.values()]
+    .map((x) => ({ ...x, convRate: x.count > 0 ? (x.paidCount / x.count) * 100 : 0 }))
+    .sort((a, b) => b.convRate - a.convRate || b.paidTotal - a.paidTotal || b.count - a.count);
+
+  const placeStripEl = document.getElementById('dashPlaceHighlights');
+  if (placeStripEl) {
+    if (placesRanking.length >= 1) {
+      const best = placesRanking[0];
+      const worst = placesRanking.length > 1 ? placesRanking[placesRanking.length - 1] : null;
+      placeStripEl.style.display = '';
+      placeStripEl.innerHTML = `
+        <button type="button" class="dash-place-chip dash-place-chip--best" onclick="setDashViewMode('convenio');document.getElementById('teamBillingTable')?.scrollIntoView({behavior:'smooth',block:'nearest'});">
+          <div class="dash-place-chip__left">
+            <div class="dash-place-chip__kicker">Maior Conversão no Período · ${placesRanking.length} lugar${placesRanking.length === 1 ? '' : 'es'}</div>
+            <div class="dash-place-chip__name" title="${escapeHtml(best.title)}">${escapeHtml(best.title)}</div>
+          </div>
+          <div class="dash-place-chip__right">
+            <div class="dash-place-chip__metric">${fmtPct(best.convRate, 0)}</div>
+            <div class="dash-place-chip__sub">${best.paidCount}/${best.count} pagos · ${fmtR0(best.paidTotal)}</div>
+          </div>
+        </button>
+        ${worst ? `
+        <button type="button" class="dash-place-chip dash-place-chip--low" onclick="setDashViewMode('convenio');document.getElementById('teamBillingTable')?.scrollIntoView({behavior:'smooth',block:'nearest'});">
+          <div class="dash-place-chip__left">
+            <div class="dash-place-chip__kicker">Menor Conversão no Período · ver todos</div>
+            <div class="dash-place-chip__name" title="${escapeHtml(worst.title)}">${escapeHtml(worst.title)}</div>
+          </div>
+          <div class="dash-place-chip__right">
+            <div class="dash-place-chip__metric">${fmtPct(worst.convRate, 0)}</div>
+            <div class="dash-place-chip__sub">${worst.paidCount}/${worst.count} pagos · ${fmtR0(worst.paidTotal)}</div>
+          </div>
+        </button>` : ''}
+      `;
+    } else {
+      placeStripEl.style.display = 'none';
+      placeStripEl.innerHTML = '';
+    }
+  }
+
+  const statusSel = document.getElementById('teamBillingStatusFilter');
+  if (statusSel && statusSel.value !== statusKey) statusSel.value = statusKey;
+
+  // ── Dados por Equipe ──────────────────────────────────────────────────
   let teamData = _buildTeamBillingData(supervisors, users, inRange, usersByVendorName, statusKey);
   if (_isCommercialSupervisor()) {
     const myGroup = _supervisorMergeGroup(Auth.getSession()?.name);
@@ -3069,155 +3939,346 @@ async function renderTeamBillingChart() {
       teamData = teamData.filter((d) => d.sup?.name === myGroup.label || _supervisorMergeGroup(d.sup?.name) === myGroup);
     }
   }
-  /* Só equipes com proposta; sem Higor / Ana Bela / Vinícius. */
-  teamData = teamData.filter((d) => (d.count || 0) > 0 && !_isBillingTeamHidden(d.sup?.name));
+  teamData = teamData.filter((d) => !_isBillingTeamHidden(d.sup?.name));
+  teamData.forEach((d) => {
+    d.paidTotal = (d.props || []).reduce((s, p) => s + _proposalPaidFinalAmt(p), 0);
+    d.paidCount = (d.props || []).filter(_proposalIsPaid).length;
+    d.goal = (d.team || []).reduce((s, u) => s + _vendorGoalValue(u.id, u.name), 0);
+    d.leadsTotal = (d.team || []).reduce((s, u) => s + (leadsByVendorMap.get(`id:${u.id}`)?.totalLeads || 0), 0);
+    d.leadsQual = (d.team || []).reduce((s, u) => s + (leadsByVendorMap.get(`id:${u.id}`)?.qualified || 0), 0);
+    d.leadsConv = (d.team || []).reduce((s, u) => s + (leadsByVendorMap.get(`id:${u.id}`)?.converted || 0), 0);
+    d.trafficSpend = (d.team || []).reduce((s, u) => s + (leadsByVendorMap.get(`id:${u.id}`)?.trafficSpend || 0), 0);
+  });
+  teamData = teamData.filter((d) => (d.count || 0) > 0 || d.leadsTotal > 0 || d.leadsQual > 0 || d.trafficSpend > 0 || (d.team || []).length > 0);
+  teamData.sort((a, b) => b.paidTotal - a.paidTotal || b.totalBruto - a.totalBruto || b.leadsQual - a.leadsQual);
 
-  const fmtR = v => 'R$ ' + parseFloat(v || 0).toLocaleString('pt-BR', { minimumFractionDigits: 2 });
-  const poolTotal = inRange.reduce((s, p) => s + propAmt(p), 0);
-  const poolTotalBruto = inRange.reduce((s, p) => s + propBruto(p), 0);
-  const poolCount = inRange.length;
-  const grandTotal = poolTotal;
-  const grandTotalBruto = poolTotalBruto;
-  const grandCount = poolCount;
-  window._dashBillingFilter = f;
-  window._dashBillingStatusFilter = statusKey;
-  window._dashBillingTotal = grandTotal;
-  window._dashBillingTotalBruto = grandTotalBruto;
-  window._dashPropCount = grandCount;
-
-  // ── KPIs ────────────────────────────────────────────────────────────
-  const periodLabel = periodHint ? 'Todo o período' : (periodLabels[f] || f);
-  const periodStatusLabel = `${periodLabel} · ${statusLabel}`;
-  const propKpiLabel = statusKey === 'pagas' ? 'Propostas Pagas'
-    : statusKey === 'canceladas' ? 'Propostas Canceladas'
-    : statusKey === 'digitadas' ? 'Propostas Digitadas'
-    : statusKey === 'cadastradas' ? 'Propostas Cadastradas'
-    : 'Total de Propostas';
-  const billKpiLabel = isPagas ? 'Faturamento Pago (final)'
-    : statusKey === 'total' ? 'Faturamento Bruto' : `Faturamento Bruto (${statusLabel})`;
-  const propsLoadedHint = proposals.length
-    ? `<div class="team-billing-meta">${proposals.length} proposta(s) carregadas do banco</div>`
-    : '';
-
-  /* Layout original (statKpiHtml) — revert kpi-align experiments */
-  const kpiCards = [
-    statKpiHtml({ icon: 'proposals', colorClass: 'blue', label: propKpiLabel, value: grandCount, valueColor: '#3b82f6' }),
-    statKpiHtml({
-      icon: 'billing',
-      colorClass: 'green',
-      label: billKpiLabel,
-      value: fmtR(grandTotal),
-      valueColor: '#10b981',
-      valueStyle: isPagas ? 'font-size:17px;' : '',
-    }),
-    ...(isPagas ? [statKpiHtml({
-      icon: 'chart',
-      colorClass: 'teal',
-      label: 'Valor Bruto',
-      value: fmtR(grandTotalBruto),
-      valueColor: '#06b6d4',
-    })] : []),
-    statKpiHtml({ icon: 'users', colorClass: 'purple', label: 'Equipes Ativas', value: teamData.filter(d => d.count > 0).length, valueColor: '#8b5cf6' }),
-    statKpiHtml({ icon: 'calendar', colorClass: 'yellow', label: 'Período', value: periodStatusLabel, valueColor: '#f59e0b', valueStyle: 'font-size:14px;line-height:1.3;' }),
-  ];
-  const kpisEl = document.getElementById('teamBillingKpis');
-  if (kpisEl) {
-    kpisEl.innerHTML = (periodHint || '') + propsLoadedHint + kpiCards.join('');
-  }
-
-  const statusSel = document.getElementById('teamBillingStatusFilter');
-  if (statusSel && statusSel.value !== statusKey) statusSel.value = statusKey;
-
-  // ── Gráfico Chart.js (barras = faturamento, linha = propostas) ───────
-  const colors = ['#3b82f6','#10b981','#f59e0b','#8b5cf6','#ef4444','#06b6d4','#84cc16','#f97316'];
-  const chartEl = document.getElementById('teamBillingChart');
-  if (chartEl) {
-    chartEl.className = 'team-billing-chart-host';
-    chartEl.removeAttribute('style');
-  }
+  // ── Gráfico Chart.js (5 visões, adaptado ao tema Claro/Escuro/Clean) ──
+  document.querySelectorAll('#dashChartTabs [data-chart-mode]').forEach((b) => {
+    b.classList.toggle('team-billing-pill--active', b.dataset.chartMode === _dashChartMode);
+  });
   try {
     await _ensureChartJs();
     if (gen !== _teamBillingRenderGen) return;
-    _paintTeamBillingChart(teamData, colors, fmtR, statusKey);
+    _paintUnifiedDashChart({
+      mode: _dashChartMode,
+      inRange,
+      allProposals: proposals,
+      teamData,
+      leadsByVendor: leadsByVendorList,
+      filterKey: periodHint ? 'all' : f,
+      fmtR,
+      statusKey,
+    });
   } catch (chartErr) {
     console.warn('[teamBillingChart]', chartErr);
+    const chartEl = document.getElementById('teamBillingChart');
     if (chartEl) {
-      chartEl.innerHTML = '<div class="team-billing-chart-empty">Não foi possível carregar o gráfico. Atualize a página (Ctrl+F5).</div>';
+      chartEl.innerHTML = '<div class="team-billing-chart-empty">Não foi possível carregar o gráfico.</div>';
     }
   }
 
-  // ── Tabela detalhada ─────────────────────────────────────────────────
-  document.getElementById('teamBillingTable').innerHTML = `
-    <h4 style="font-size:13px;font-weight:700;margin-bottom:10px;color:var(--color-text-muted);">Detalhes por Equipe</h4><div style="overflow-x:auto;"><table style="width:100%;border-collapse:collapse;font-size:13px;"><thead><tr style="border-bottom:2px solid var(--color-border);text-align:left;"><th style="padding:8px 12px;font-weight:700;">#</th><th style="padding:8px 12px;font-weight:700;">Supervisor</th><th style="padding:8px 12px;font-weight:700;">Tamanho Equipe</th><th style="padding:8px 12px;font-weight:700;">Propostas</th><th style="padding:8px 12px;font-weight:700;">${isPagas ? 'Final pago' : 'Valor bruto'}</th>${isPagas ? '<th style="padding:8px 12px;font-weight:700;">Valor bruto</th>' : ''}<th style="padding:8px 12px;font-weight:700;">% do Total</th><th style="padding:8px 12px;font-weight:700;"></th></tr></thead><tbody>
-          ${teamData.map((d, i) => {
-            const cor   = colors[i % colors.length];
-            const share = grandTotal > 0 ? Math.round((d.total / grandTotal) * 100) : 0;
-            const supSub = d.sup._mergedFrom?.length
-              ? `Supervisores: ${d.sup._mergedFrom.join(' · ')} · ${d.team.length} funcionário(s)`
-              : `${d.team.length} funcionário(s)`;
-            const propValHtml = (p) => {
-              const finalV = propAmt(p);
-              const brutoV = propBruto(p);
-              if (isPagas && brutoV > 0 && Math.abs(brutoV - finalV) > 0.01) {
-                return `<div class="tb-card__value">${fmtR(finalV)} <small>bruto ${fmtR(brutoV)}</small></div>`;
-              }
-              const v = finalV || brutoV;
-              return `<div class="tb-card__value${v ? '' : ' tb-card__value--zero'}">${fmtR(v)}</div>`;
-            };
-            /* Vendedor → propostas dele (Parceiros e Beatriz inclusive). */
-            const vendorBlocks = (() => {
-              const map = new Map();
-              const ensure = (name, extra = {}) => {
-                const key = String(name || 'Sem vendedor').toLocaleLowerCase('pt-BR');
-                if (!map.has(key)) map.set(key, { name: name || 'Sem vendedor', count: 0, total: 0, props: [], ...extra });
-                return map.get(key);
-              };
-              (d.team || []).forEach((u) => {
-                const name = String(u.name || '').trim();
-                if (name) ensure(name, { idle: true });
-              });
-              (d.props || []).forEach((p) => {
-                const name = String(p.vendorName || p.vendor_name || '').trim() || 'Sem vendedor';
-                const cur = ensure(name);
-                cur.idle = false;
-                cur.count += 1;
-                cur.total += propAmt(p) || propBruto(p) || 0;
-                cur.props.push(p);
-              });
-              return [...map.values()].sort((a, b) => b.total - a.total || b.count - a.count || a.name.localeCompare(b.name, 'pt-BR'));
-            })();
-            const propCardHtml = (p) => {
-              const st = p.statusOp || p.status || '—';
-              return `<div class="tb-card">
-                <div class="tb-card__head"><span class="tb-card__num">${p.numero || p.id}</span><span class="tb-status tb-status--${_tbStatusKind(st)}">${_tbUpper(st)}</span></div>
-                <div class="tb-card__meta" title="${_tbUpper(p.clientName || '—')}">${_tbUpper(p.clientName || '—')} · ${_tbUpper(p.convenio || '—')}</div>
-                ${propValHtml(p)}
-              </div>`;
-            };
-            const vendorsHtml = vendorBlocks.length
-              ? `<div class="tb-detail__block">
-                  <div class="tb-detail__title">Vendedores e propostas (${vendorBlocks.length})</div>
-                  <div class="tb-vendor-list">
-                    ${vendorBlocks.map((v) => `
-                      <div class="tb-vendor${v.count ? '' : ' tb-vendor--idle'}">
-                        <div class="tb-vendor__head">
-                          <div class="tb-vendor__name" title="${_tbUpper(v.name)}">${_tbUpper(v.name)}</div>
-                          <div class="tb-vendor__meta">${v.count ? `${v.count} proposta${v.count === 1 ? '' : 's'} · <strong>${fmtR(v.total)}</strong>` : 'Sem proposta no período'}</div>
-                        </div>
-                        ${v.props.length ? `<div class="tb-detail__grid">${v.props.slice(0, 12).map(propCardHtml).join('')}${v.props.length > 12 ? `<div class="tb-detail__more">+${v.props.length - 12} mais…</div>` : ''}</div>` : ''}
-                      </div>`).join('')}
-                  </div>
-                </div>`
-              : '<span class="tb-detail__empty">Nenhuma proposta neste período.</span>';
-            return `
-            <tr style="border-bottom:1px solid var(--color-border);" id="trow_${i}"><td style="padding:8px 12px;"><span style="font-weight:800;color:${cor};">#${i+1}</span></td><td style="padding:8px 12px;"><span style="font-weight:700;">${d.sup.name}</span><div style="font-size:11px;color:var(--color-text-muted);">${supSub}</div></td><td style="padding:8px 12px;">${d.team.length}</td><td style="padding:8px 12px;font-weight:700;">${d.count}</td><td style="padding:8px 12px;font-weight:800;color:${cor};">${fmtR(d.total)}</td>${isPagas ? `<td style="padding:8px 12px;font-weight:700;color:var(--color-text-muted);">${fmtR(d.totalBruto || 0)}</td>` : ''}<td style="padding:8px 12px;"><div style="display:flex;align-items:center;gap:8px;"><div style="background:var(--color-surface-2);border-radius:4px;height:6px;width:80px;overflow:hidden;"><div style="height:6px;width:${share}%;background:${cor};border-radius:4px;"></div></div><span style="font-size:12px;">${share}%</span></div></td><td style="padding:8px 12px;"><button class="btn btn-ghost btn-sm" onclick="_toggleTeamDetail('tdetail_${i}')">▼ Ver</button></td></tr><tr id="tdetail_${i}" style="display:none;background:var(--color-surface-2);"><td colspan="${isPagas ? 8 : 7}" style="padding:12px 20px;">
-                ${vendorsHtml}
-              </td></tr>`;
-          }).join('')}
-        </tbody><tfoot><tr style="border-top:2px solid var(--color-border);font-weight:800;"><td colspan="3" style="padding:10px 12px;">TOTAL GERAL</td><td style="padding:10px 12px;">${grandCount}</td><td style="padding:10px 12px;color:var(--color-success);">${fmtR(grandTotal)}</td>${isPagas ? `<td style="padding:10px 12px;color:var(--color-text-muted);">${fmtR(grandTotalBruto)}</td>` : ''}<td colspan="2" style="padding:10px 12px;">100%</td></tr></tfoot></table></div>`;
+  // ── Construção das 4 Visões da Tabela ─────────────────────────────────
+  document.querySelectorAll('#dashViewTabs [data-view-mode]').forEach((b) => {
+    b.classList.toggle('team-billing-pill--active', b.dataset.viewMode === _dashViewMode);
+  });
+
+  const buildPropCardHtml = (p) => {
+    const st = p.statusOp || p.status || '—';
+    const paidV = _proposalPaidFinalAmt(p);
+    const brutoV = _teamBillingBrutoAmt(p);
+    const dObj = typeof DB.proposalBillingDate === 'function'
+      ? DB.proposalBillingDate(p, statusKey)
+      : new Date(p.createdAt || p.created_at || 0);
+    const dStr = !Number.isNaN(dObj.getTime()) ? dObj.toLocaleDateString('pt-BR') : '';
+    const prd = _proposalProductLabel(p);
+    const conv = _proposalConvenioLabel(p);
+    const valFooter = paidV > 0
+      ? `<div class="tb-card__foot">
+           <span class="tb-card__foot-label">Valor pago</span>
+           <div class="tb-card__value">${fmtR(paidV)}${brutoV > 0 && Math.abs(brutoV - paidV) > 0.01 ? `<small>Bruto ${fmtR(brutoV)}</small>` : ''}</div>
+         </div>`
+      : `<div class="tb-card__foot">
+           <span class="tb-card__foot-label">Produção bruta</span>
+           <div class="tb-card__value${brutoV ? '' : ' tb-card__value--zero'}">${fmtR(brutoV)}</div>
+         </div>`;
+    return `<div class="tb-card">
+      <div class="tb-card__head">
+        <div class="tb-card__id-group">
+          <span class="tb-card__num">${escapeHtml(String(p.numero || p.protocolo || p.id || ''))}</span>
+          ${dStr ? `<span class="tb-card__date">${escapeHtml(dStr)}</span>` : ''}
+        </div>
+        <span class="tb-status tb-status--${_tbStatusKind(st)}">${escapeHtml(_tbUpper(st))}</span>
+      </div>
+      <div class="tb-card__client" title="${escapeHtml(_tbUpper(p.clientName || p.client_name || '—'))}">${escapeHtml(_tbUpper(p.clientName || p.client_name || '—'))}</div>
+      <div class="tb-card__meta" title="${escapeHtml(conv + ' · ' + prd)}">${escapeHtml(conv)} · <strong>${escapeHtml(prd)}</strong></div>
+      ${valFooter}
+    </div>`;
+  };
+
+  let tableRows = [];
+  let colTitle = 'Vendedor';
+  let showGoalCol = true;
+  let showLeadsCol = (_dashViewMode === 'vendor' || _dashViewMode === 'team');
+  let showConvRateCol = (_dashViewMode === 'convenio' || _dashViewMode === 'product');
+
+  if (_dashViewMode === 'vendor') {
+    colTitle = 'Vendedor';
+    const vMap = new Map();
+    inRange.forEach((p) => {
+      const vid = _resolveProposalVendorId(p, usersByVendorName);
+      const vName = _proposalVendorLabel(p, usersById, usersByVendorName);
+      const key = vid ? `id:${vid}` : `name:${_normVendorName(vName)}`;
+      if (!vMap.has(key)) {
+        const supName = _proposalSupervisorLabel(p, usersByVendorName, vendorSupMap);
+        const lObj = leadsByVendorMap.get(key) || { totalLeads: 0, qualified: 0, converted: 0, trafficSpend: 0 };
+        vMap.set(key, {
+          key,
+          title: vName,
+          sub: supName,
+          goal: _vendorGoalValue(vid, vName),
+          leadsTotal: lObj.totalLeads,
+          leadsQual: lObj.qualified,
+          leadsConv: lObj.converted,
+          trafficSpend: lObj.trafficSpend,
+          paidTotal: 0,
+          brutoTotal: 0,
+          paidCount: 0,
+          count: 0,
+          props: [],
+        });
+      }
+      const cur = vMap.get(key);
+      cur.count += 1;
+      cur.brutoTotal += _teamBillingBrutoAmt(p);
+      if (_proposalIsPaid(p)) {
+        cur.paidCount += 1;
+        cur.paidTotal += _proposalPaidFinalAmt(p);
+      }
+      cur.props.push(p);
+    });
+    // Inclui vendedores com meta, leads ou tráfego registrados mesmo sem proposta no período
+    if (statusKey === 'total') {
+      scopedVendorsForGoal.forEach((u) => {
+        const g = _vendorGoalValue(u.id, u.name);
+        const key = `id:${u.id}`;
+        const lObj = leadsByVendorMap.get(key) || { totalLeads: 0, qualified: 0, converted: 0, trafficSpend: 0 };
+        if ((g > 0 || lObj.totalLeads > 0 || lObj.qualified > 0 || lObj.converted > 0 || lObj.trafficSpend > 0) && !vMap.has(key)) {
+          vMap.set(key, {
+            key,
+            title: String(u.name || '—'),
+            sub: vendorSupMap.get(String(u.id)) || 'Sem equipe',
+            goal: g,
+            leadsTotal: lObj.totalLeads,
+            leadsQual: lObj.qualified,
+            leadsConv: lObj.converted,
+            trafficSpend: lObj.trafficSpend,
+            paidTotal: 0,
+            brutoTotal: 0,
+            paidCount: 0,
+            count: 0,
+            props: [],
+          });
+        }
+      });
+    }
+    tableRows = [...vMap.values()].sort((a, b) => b.paidTotal - a.paidTotal || b.paidCount - a.paidCount || b.leadsConv - a.leadsConv || b.brutoTotal - a.brutoTotal);
+  } else if (_dashViewMode === 'team') {
+    colTitle = 'Supervisor / Equipe';
+    tableRows = teamData.map((d) => ({
+      key: d.sup.name,
+      title: d.sup.name,
+      sub: d.sup._mergedFrom?.length
+        ? `Supervisores: ${d.sup._mergedFrom.join(' · ')} · ${d.team.length} vendedor(es)`
+        : `${d.team.length} vendedor(es)`,
+      goal: d.goal || 0,
+      leadsTotal: d.leadsTotal || 0,
+      leadsQual: d.leadsQual || 0,
+      leadsConv: d.leadsConv || 0,
+      trafficSpend: d.trafficSpend || 0,
+      paidTotal: d.paidTotal || 0,
+      brutoTotal: d.totalBruto || 0,
+      paidCount: d.paidCount || 0,
+      count: d.count || 0,
+      props: d.props || [],
+    }));
+  } else if (_dashViewMode === 'convenio') {
+    colTitle = 'Lugar / Convênio';
+    showGoalCol = false;
+    tableRows = placesRanking.map((r, idx) => ({
+      ...r,
+      placeBadge: idx === 0
+        ? 'Mais converteu'
+        : (idx === placesRanking.length - 1 && placesRanking.length > 1 ? 'Menor conversão' : ''),
+      placeBadgeLow: idx === placesRanking.length - 1 && placesRanking.length > 1,
+    }));
+  } else {
+    colTitle = 'Produto';
+    showGoalCol = false;
+    const pMap = new Map();
+    inRange.forEach((p) => {
+      const k = _proposalProductLabel(p);
+      if (!pMap.has(k)) pMap.set(k, { key: k, title: k, sub: '', goal: 0, paidTotal: 0, brutoTotal: 0, paidCount: 0, count: 0, props: [] });
+      const cur = pMap.get(k);
+      cur.count += 1;
+      cur.brutoTotal += _teamBillingBrutoAmt(p);
+      if (_proposalIsPaid(p)) { cur.paidCount += 1; cur.paidTotal += _proposalPaidFinalAmt(p); }
+      cur.props.push(p);
+    });
+    tableRows = [...pMap.values()]
+      .map((x) => ({ ...x, convRate: x.count > 0 ? (x.paidCount / x.count) * 100 : 0 }))
+      .sort((a, b) => b.paidTotal - a.paidTotal || b.brutoTotal - a.brutoTotal);
+  }
+
+  if (_dashTableQuery) {
+    const q = _dashTableQuery.toLowerCase().trim();
+    tableRows = tableRows.filter((r) => (`${r.title} ${r.sub}`).toLowerCase().includes(q));
+  }
+
+  _lastDashExportSnapshot = {
+    viewMode: _dashViewMode,
+    colTitle,
+    tableRows,
+    inRange,
+    grandPaidTotal,
+    grandTotalBruto,
+    grandPaidCount,
+    grandCount,
+    totalLeadsAll,
+    totalLeadsQual,
+    totalLeadsConv,
+    totalTrafficSpend,
+    activeGoal,
+    usersById,
+    usersByVendorName,
+    vendorSupMap,
+  };
+
+  const colSpan = 6 + (showGoalCol ? 1 : 0) + (showLeadsCol ? 2 : 0) + (showConvRateCol ? 1 : 0);
+  const tableEl = document.getElementById('teamBillingTable');
+  if (tableEl) {
+    tableEl.innerHTML = tableRows.length ? `
+      <div style="overflow-x:auto;">
+        <table class="dash-table">
+          <thead>
+            <tr>
+              <th style="width:48px;">#</th>
+              <th>${escapeHtml(colTitle)}</th>
+              ${showLeadsCol ? '<th class="num">Leads (Qualif. / Total)</th><th class="num">Tráfego (R$)</th>' : ''}
+              <th class="num">Contratos Pagos</th>
+              ${showConvRateCol ? '<th>Conversão</th>' : ''}
+              <th class="num">Produção Bruta</th>
+              <th class="num">Valor Pago</th>
+              ${showGoalCol ? '<th>Meta</th>' : ''}
+              <th>% do Pago</th>
+              <th style="width:86px;"></th>
+            </tr>
+          </thead>
+          <tbody>
+            ${tableRows.map((r, i) => {
+              const share = grandPaidTotal > 0 ? (r.paidTotal / grandPaidTotal) * 100 : 0;
+              const gPct = r.goal > 0 ? (r.paidTotal / r.goal) * 100 : 0;
+              const lTot = Number(r.leadsTotal || 0);
+              const lQual = Number(r.leadsQual || 0);
+              const lConv = Number(r.leadsConv || 0);
+              const lQualPct = lTot > 0 ? (lQual / lTot) * 100 : 0;
+              const lConvPct = lQual > 0 ? (lConv / lQual) * 100 : 0;
+              const tSpend = Number(r.trafficSpend || 0);
+              const rRoas = tSpend > 0 ? (r.paidTotal / tSpend) : 0;
+              const cRate = r.count > 0 ? (r.paidCount / r.count) * 100 : 0;
+              const detailCards = r.props.length
+                ? `<div class="tb-detail__grid">${r.props.slice(0, 16).map(buildPropCardHtml).join('')}${r.props.length > 16 ? `<div class="tb-detail__more">+${r.props.length - 16} mais…</div>` : ''}</div>`
+                : '<span class="tb-detail__empty">Nenhuma proposta neste período.</span>';
+              const placeBadgeHtml = r.placeBadge
+                ? `<span class="dash-leads-pill${r.placeBadgeLow ? ' dash-leads-pill--warn' : ''}">${escapeHtml(r.placeBadge)}</span>`
+                : '';
+              return `
+                <tr id="trow_${i}">
+                  <td><span style="font-weight:800;color:var(--blue);">#${i + 1}</span></td>
+                  <td>
+                    <div style="font-weight:700;">${escapeHtml(r.title)}${placeBadgeHtml}</div>
+                    ${r.sub ? `<div style="font-size:11px;color:var(--muted);">${escapeHtml(r.sub)}</div>` : ''}
+                  </td>
+                  ${showLeadsCol ? `
+                    <td class="num">
+                      ${lTot > 0 || lQual > 0 || lConv > 0
+                        ? `<div><strong>${lQual}</strong> <span style="color:var(--muted);">/ ${lTot}</span><span class="dash-leads-pill">${fmtPct(lQualPct, 0)}</span></div>
+                           <div style="font-size:11px;color:var(--muted);">${lConv} conv. (${fmtPct(lConvPct, 0)})</div>`
+                        : '<span style="color:var(--muted);">—</span>'}
+                    </td>
+                    <td class="num">
+                      ${tSpend > 0
+                        ? `<div style="font-weight:700;">${fmtR(tSpend)}</div>
+                           <div style="font-size:11px;color:var(--muted);">ROAS ${rRoas.toFixed(1).replace('.', ',')}x</div>`
+                        : '<span style="color:var(--muted);">—</span>'}
+                    </td>` : ''}
+                  <td class="num"><strong>${r.paidCount}</strong> <span style="color:var(--muted);">/ ${r.count}</span></td>
+                  ${showConvRateCol ? `<td>
+                    <div class="dash-bar-inline">
+                      <div class="dash-bar-track"><div class="dash-bar-fill${cRate < 40 ? ' dash-bar-fill--warn' : ''}" style="width:${Math.min(100, cRate).toFixed(1)}%;"></div></div>
+                      <span style="font-size:12px;font-weight:700;">${fmtPct(cRate, 0)}</span>
+                    </div>
+                  </td>` : ''}
+                  <td class="num">${fmtR(r.brutoTotal)}</td>
+                  <td class="num" style="font-weight:800;color:var(--blue);">${fmtR(r.paidTotal)}</td>
+                  ${showGoalCol ? `<td>
+                    <div class="dash-bar-inline">
+                      <div class="dash-bar-track"><div class="dash-bar-fill${r.goal > 0 && gPct < 30 ? ' dash-bar-fill--warn' : ''}" style="width:${Math.min(100, gPct).toFixed(1)}%;"></div></div>
+                      <span style="font-size:12px;font-weight:600;">${r.goal > 0 ? fmtPct(gPct, 0) : '—'}</span>
+                    </div>
+                  </td>` : ''}
+                  <td>
+                    <div class="dash-bar-inline">
+                      <div class="dash-bar-track"><div class="dash-bar-fill" style="width:${Math.min(100, share).toFixed(1)}%;"></div></div>
+                      <span style="font-size:12px;">${fmtPct(share, 0)}</span>
+                    </div>
+                  </td>
+                  <td class="num"><button type="button" class="btn btn-ghost btn-sm" onclick="_toggleTeamDetail('tdetail_${i}')">Ver</button></td>
+                </tr>
+                <tr id="tdetail_${i}" style="display:none;">
+                  <td colspan="${colSpan}" style="padding:14px 18px;background:var(--inset);">${detailCards}</td>
+                </tr>
+              `;
+            }).join('')}
+          </tbody>
+          <tfoot>
+            <tr>
+              <td colspan="2">TOTAL GERAL (${tableRows.length})</td>
+              ${showLeadsCol ? `<td class="num">${totalLeadsQual} / ${totalLeadsAll} (${fmtPct(leadsQualPct, 0)}) · ${totalLeadsConv} conv.</td><td class="num">${fmtR(totalTrafficSpend)}</td>` : ''}
+              <td class="num">${grandPaidCount} / ${grandCount}</td>
+              ${showConvRateCol ? `<td>${grandCount > 0 ? fmtPct((grandPaidCount / grandCount) * 100, 0) : '0%'}</td>` : ''}
+              <td class="num">${fmtR(grandTotalBruto)}</td>
+              <td class="num" style="color:var(--blue);">${fmtR(grandPaidTotal)}</td>
+              ${showGoalCol ? `<td>${activeGoal > 0 ? fmtPct(goalPct, 0) + ' da meta' : '—'}</td>` : ''}
+              <td colspan="2">${grandPaidTotal > 0 ? '100%' : '0%'}</td>
+            </tr>
+          </tfoot>
+        </table>
+      </div>
+    ` : '<div class="team-billing-chart-empty" style="min-height:110px;">Nenhum registro encontrado para os filtros selecionados.</div>';
+  }
 
   _syncTeamBillingFilterUI(periodHint ? 'all' : f);
   _wireTeamBillingDatePickers();
+  _wireDashThemeObserver();
+}
+
+function _wireDashThemeObserver() {
+  if (window.__dashThemeObserverWired) return;
+  window.__dashThemeObserverWired = true;
+  document.addEventListener('click', (ev) => {
+    const pop = document.getElementById('dashExportPop');
+    const menu = document.getElementById('dashExportMenu');
+    if (menu && pop && !pop.contains(ev.target)) {
+      menu.classList.remove('open');
+    }
+  });
+  const obs = new MutationObserver(() => {
+    const sec = document.getElementById('secDashboard');
+    if (sec && sec.classList.contains('active') && _canViewTeamBillingChart()) {
+      renderTeamBillingChart().catch(() => {});
+    }
+  });
+  obs.observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
 }
 
 /** Detalhe por equipe: texto em caixa alta (padrão da empresa) e cor do status pelo significado. */
@@ -3234,7 +4295,7 @@ function _tbStatusKind(status) {
 
 function _syncTeamBillingFilterUI(activeKey) {
   const f = activeKey || _teamBillingFilter || 'month';
-  ['day', 'month', 'year', 'all'].forEach((k) => {
+  ['day', 'week', 'month', 'year', 'all'].forEach((k) => {
     const btn = document.getElementById('filterBtn' + k.charAt(0).toUpperCase() + k.slice(1));
     if (!btn) return;
     btn.classList.toggle('team-billing-pill--active', f === k);
@@ -3256,6 +4317,9 @@ function _fillTeamBillingPresetDates(f) {
   if (f === 'day') {
     fromEl.value = pad(now);
     toEl.value = pad(now);
+  } else if (f === 'week') {
+    fromEl.value = pad(new Date(now.getFullYear(), now.getMonth(), now.getDate() - 6));
+    toEl.value = pad(now);
   } else if (f === 'month') {
     fromEl.value = pad(new Date(now.getFullYear(), now.getMonth(), 1));
     toEl.value = pad(new Date(now.getFullYear(), now.getMonth() + 1, 0));
@@ -3271,7 +4335,7 @@ function _fillTeamBillingPresetDates(f) {
 function _wireTeamBillingDatePickers() {
   const applyCustomRange = () => {
     _teamBillingFilter = 'custom';
-    ['day', 'month', 'year', 'all'].forEach((k) => {
+    ['day', 'week', 'month', 'year', 'all'].forEach((k) => {
       const btn = document.getElementById('filterBtn' + k.charAt(0).toUpperCase() + k.slice(1));
       if (btn) btn.classList.remove('team-billing-pill--active');
     });
@@ -3284,13 +4348,13 @@ function _wireTeamBillingDatePickers() {
     const el = document.getElementById(id);
     if (!el || el.dataset.pickerWired === '1') return;
     el.dataset.pickerWired = '1';
-    const openPicker = (ev) => {
+    const openPicker = () => {
       try {
         if (typeof el.showPicker === 'function') {
           el.showPicker();
           return;
         }
-      } catch (_) { /* ignored — browser may block without user gesture */ }
+      } catch (_) {}
       try { el.focus({ preventScroll: true }); } catch (_) { el.focus(); }
     };
     el.addEventListener('click', openPicker);
@@ -3304,15 +4368,15 @@ function _toggleTeamDetail(id) {
   if (!el) return;
   el.style.display = el.style.display === 'none' ? '' : 'none';
   const rowId = id.replace('tdetail_', 'trow_');
-  const btn   = document.querySelector(`#${rowId} button`);
-  if (btn) btn.textContent = el.style.display === 'none' ? '▼ Ver' : '▲ Fechar';
+  const btn = document.querySelector(`#${rowId} button`);
+  if (btn) btn.textContent = el.style.display === 'none' ? 'Ver' : 'Fechar';
 }
 
 function setTeamFilter(f) {
   _teamBillingFilter = f;
   if (f !== 'custom') _syncTeamBillingFilterUI(f);
   else {
-    ['day', 'month', 'year', 'all'].forEach((k) => {
+    ['day', 'week', 'month', 'year', 'all'].forEach((k) => {
       const btn = document.getElementById('filterBtn' + k.charAt(0).toUpperCase() + k.slice(1));
       if (btn) btn.classList.remove('team-billing-pill--active');
     });
@@ -3331,6 +4395,552 @@ function setTeamBillingStatus(v) {
   }
 }
 window.setTeamBillingStatus = setTeamBillingStatus;
+
+function setDashDimFilter(dim, val) {
+  if (!Object.prototype.hasOwnProperty.call(_dashDimFilters, dim)) return;
+  _dashDimFilters[dim] = val || '';
+  if (dim === 'supervisor') _dashDimFilters.vendor = '';
+  renderTeamBillingChart();
+  if (_hasCompanyWideDashboard() || _isCommercialSupervisor()) {
+    renderDashboard({ reuseProposals: true }).catch(() => {});
+  }
+}
+window.setDashDimFilter = setDashDimFilter;
+
+function setDashChartMode(mode) {
+  _dashChartMode = mode || 'compare';
+  renderTeamBillingChart();
+}
+window.setDashChartMode = setDashChartMode;
+
+function setDashChartGranularity(gran) {
+  _dashChartGranularity = gran || 'month';
+  renderTeamBillingChart();
+}
+window.setDashChartGranularity = setDashChartGranularity;
+
+function setDashViewMode(mode) {
+  _dashViewMode = mode || 'vendor';
+  renderTeamBillingChart();
+}
+window.setDashViewMode = setDashViewMode;
+
+function setDashTableSearch(q) {
+  _dashTableQuery = String(q || '');
+  renderTeamBillingChart();
+}
+window.setDashTableSearch = setDashTableSearch;
+
+function toggleDashExportMenu(ev) {
+  if (ev) ev.stopPropagation();
+  const m = document.getElementById('dashExportMenu');
+  if (m) m.classList.toggle('open');
+}
+window.toggleDashExportMenu = toggleDashExportMenu;
+
+async function openDashGoalsModal() {
+  if (!_canEditDashGoals()) {
+    if (typeof showToast === 'function') showToast('Apenas Líder/Supervisor e Gerente/Diretoria podem editar metas.', 'warning');
+    return;
+  }
+  await _loadDashGoals(true);
+  if (!_allUsersCache?.length) _allUsersCache = await DB.getAllUsers().catch(() => []);
+  const users = _allUsersCache || [];
+  const vendorSupMap = _buildVendorSupervisorMap(users);
+
+  let editableVendors = users.filter((u) => {
+    if (u.active === false) return false;
+    if (_isBillingTeamHead(u)) return false;
+    const r = String(u.role || '').toLowerCase();
+    return ['employee', 'vendedor', 'backoffice', 'operacional'].includes(r);
+  });
+
+  if (_isCommercialSupervisor()) {
+    const teamIds = await _getMergedTeamScopeIds();
+    const teamSet = new Set(teamIds.map(String));
+    editableVendors = editableVendors.filter((u) => teamSet.has(String(u.id)));
+  }
+  editableVendors.sort((a, b) => String(a.name || '').localeCompare(String(b.name || ''), 'pt-BR'));
+
+  const canCompany = _canEditCompanyDashGoal();
+  const pKey = _dashCurrentMonthKey();
+  const cgVal = _dashGoalsCache.companyGoal ? Math.round(_dashGoalsCache.companyGoal).toLocaleString('pt-BR') : '';
+
+  const html = `
+    <div style="display:flex;flex-direction:column;gap:12px;">
+      <div style="font-size:12.5px;color:var(--muted);">Período de referência: <strong>${escapeHtml(pKey)}</strong> (valor em R$ efetivamente pago)</div>
+      ${canCompany ? `
+        <div class="dash-goals-row" style="background:var(--inset);padding:12px 14px;border-radius:12px;border:1px solid var(--line);">
+          <div>
+            <div style="font-weight:700;">Meta Geral da Empresa</div>
+            <div style="font-size:11.5px;color:var(--muted);">Deixe em branco para somar automaticamente os vendedores</div>
+          </div>
+          <div class="dash-money-field">
+            <span>R$</span>
+            <input type="text" id="dashGoalCompanyInput" class="form-control" value="${cgVal}" placeholder="Automática">
+          </div>
+        </div>
+      ` : ''}
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;">
+        <span style="font-size:12px;font-weight:700;color:var(--muted);text-transform:uppercase;">Metas por Vendedor (${editableVendors.length})</span>
+        ${editableVendors.length > 1 ? '<button type="button" class="btn btn-ghost btn-sm" onclick="_splitDashGoalsEqual()">Dividir igualmente</button>' : ''}
+      </div>
+      <div style="max-height:340px;overflow-y:auto;padding-right:4px;" id="dashGoalsVendorList">
+        ${editableVendors.length ? editableVendors.map((u) => {
+          const cur = _vendorGoalValue(u.id, u.name);
+          const supLbl = vendorSupMap.get(String(u.id)) || 'Sem equipe';
+          return `
+            <div class="dash-goals-row">
+              <div>
+                <div style="font-weight:700;">${escapeHtml(u.name || u.id)}</div>
+                <div style="font-size:11px;color:var(--muted);">${escapeHtml(supLbl)}</div>
+              </div>
+              <div class="dash-money-field">
+                <span>R$</span>
+                <input type="text" class="form-control" data-goal-vid="${escapeHtml(String(u.id))}" value="${cur > 0 ? Math.round(cur).toLocaleString('pt-BR') : ''}" placeholder="0">
+              </div>
+            </div>
+          `;
+        }).join('') : '<div style="padding:18px;text-align:center;color:var(--muted);">Nenhum vendedor ativo cadastrado na equipe.</div>'}
+      </div>
+    </div>
+  `;
+  const footerHtml = `
+    <button type="button" class="btn btn-ghost" onclick="closeModal('dashGoalsModal')">Cancelar</button>
+    <button type="button" class="btn btn-primary" onclick="saveDashGoalsModal()">Salvar Metas</button>
+  `;
+
+  if (typeof showModal === 'function') {
+    showModal({
+      id: 'dashGoalsModal',
+      title: 'Definir Metas Mensais',
+      body: html,
+      footer: footerHtml,
+      maxWidth: '580px',
+    });
+  }
+}
+window.openDashGoalsModal = openDashGoalsModal;
+
+window._splitDashGoalsEqual = function() {
+  const inputs = [...document.querySelectorAll('#dashGoalsVendorList [data-goal-vid]')];
+  if (!inputs.length) return;
+  const parseM = (v) => Number(String(v || '').replace(/[^\d]/g, '')) || 0;
+  const compEl = document.getElementById('dashGoalCompanyInput');
+  const sumCur = inputs.reduce((s, el) => s + parseM(el.value), 0);
+  const total = (compEl && parseM(compEl.value) > 0) ? parseM(compEl.value) : sumCur;
+  if (total <= 0) {
+    if (typeof showToast === 'function') showToast('Informe primeiro a Meta Geral ou valores para dividir.', 'info');
+    return;
+  }
+  const each = Math.round(total / inputs.length / 100) * 100;
+  inputs.forEach((el) => { el.value = each.toLocaleString('pt-BR'); });
+};
+
+async function saveDashGoalsModal() {
+  const parseM = (v) => Number(String(v || '').replace(/[^\d]/g, '')) || 0;
+  const vendorGoals = {};
+  document.querySelectorAll('#dashGoalsVendorList [data-goal-vid]').forEach((el) => {
+    vendorGoals[el.dataset.goalVid] = parseM(el.value);
+  });
+  const compEl = document.getElementById('dashGoalCompanyInput');
+  const pKey = _dashCurrentMonthKey();
+  const sess = Auth?.getSession?.() || {};
+  const payload = {
+    periodKey: pKey,
+    role: sess.role || (IS_MASTER ? 'master' : IS_GERENTE ? 'gerente' : IS_SUPERVISOR ? 'supervisor' : ''),
+    actorName: sess.name || '',
+    vendorGoals,
+  };
+  if (compEl) {
+    const cg = parseM(compEl.value);
+    payload.companyGoal = cg > 0 ? cg : null;
+  }
+
+  const cfg = (typeof window !== 'undefined' && window.SOUBLU_CONFIG) ? window.SOUBLU_CONFIG : {};
+  const apiKey = String(cfg.API_KEY || (typeof API_KEY !== 'undefined' ? API_KEY : '')).trim();
+  try {
+    const res = await fetch(_dashGoalsApiUrl('save', pKey), {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        ...(apiKey ? { 'X-API-Key': apiKey } : {}),
+      },
+      body: JSON.stringify(payload),
+    });
+    const j = await res.json().catch(() => null);
+    if (!res.ok || !j?.ok) throw new Error(j?.error || `HTTP ${res.status}`);
+    _dashGoalsCache = {
+      periodKey: pKey,
+      companyGoal: j.goals?.companyGoal ? Number(j.goals.companyGoal) : null,
+      vendorGoals: j.goals?.vendorGoals || {},
+    };
+    try { localStorage.setItem('soublu_dash_goals_' + pKey, JSON.stringify(_dashGoalsCache)); } catch (_) {}
+    if (typeof closeModal === 'function') closeModal('dashGoalsModal');
+    if (typeof showToast === 'function') showToast('Metas salvas com sucesso.', 'success');
+    await renderTeamBillingChart();
+  } catch (err) {
+    if (typeof showToast === 'function') showToast('Erro ao salvar metas: ' + (err.message || err), 'error');
+  }
+}
+window.saveDashGoalsModal = saveDashGoalsModal;
+
+async function openDashLeadsModal(customDate) {
+  if (!_canEditDashGoals()) {
+    if (typeof showToast === 'function') showToast('Apenas Líder/Supervisor e Gerente/Diretoria podem registrar leads.', 'warning');
+    return;
+  }
+  await _loadDashLeads(true);
+  if (!_allUsersCache?.length) _allUsersCache = await DB.getAllUsers().catch(() => []);
+  const users = _allUsersCache || [];
+  const vendorSupMap = _buildVendorSupervisorMap(users);
+
+  let editableVendors = users.filter((u) => {
+    if (u.active === false) return false;
+    if (_isBillingTeamHead(u)) return false;
+    const r = String(u.role || '').toLowerCase();
+    return ['employee', 'vendedor', 'backoffice', 'operacional'].includes(r);
+  });
+
+  if (_isCommercialSupervisor()) {
+    const teamIds = await _getMergedTeamScopeIds();
+    const teamSet = new Set(teamIds.map(String));
+    editableVendors = editableVendors.filter((u) => teamSet.has(String(u.id)));
+  }
+  editableVendors.sort((a, b) => String(a.name || '').localeCompare(String(b.name || ''), 'pt-BR'));
+
+  const now = new Date();
+  const todayStr = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
+  const selDate = (typeof customDate === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(customDate)) ? customDate : todayStr;
+
+  const existingByVid = new Map();
+  (_dashLeadsCache || []).forEach((r) => {
+    if (r.reportDate === selDate && r.vendorId) {
+      existingByVid.set(String(r.vendorId), r);
+    }
+  });
+
+  const bodyHtml = `
+    <div style="display:flex;flex-direction:column;gap:12px;">
+      <div style="display:flex;justify-content:space-between;align-items:flex-end;gap:10px;flex-wrap:wrap;background:var(--inset);padding:12px 14px;border-radius:12px;border:1px solid var(--line);">
+        <div>
+          <label style="display:block;font-size:10.5px;font-weight:800;letter-spacing:0.05em;text-transform:uppercase;color:var(--muted);margin-bottom:4px;">Data de Referência</label>
+          <input type="date" id="dashLeadsDateInput" class="form-control" style="max-width:170px;" value="${escapeHtml(selDate)}" onchange="openDashLeadsModal(this.value)">
+        </div>
+        <button type="button" class="btn btn-ghost btn-sm" onclick="_fillDashLeadsFromDayProposals()">Puxar convertidos das propostas do dia</button>
+      </div>
+      <div class="dash-leads-head">
+        <span>Vendedor(a) / Equipe</span>
+        <span style="text-align:center;">Total Leads</span>
+        <span style="text-align:center;">Qualificados</span>
+        <span style="text-align:center;">Convertidos</span>
+        <span style="text-align:right;">Tráfego (R$)</span>
+      </div>
+      <div style="max-height:340px;overflow-y:auto;padding-right:4px;" id="dashLeadsVendorList">
+        ${editableVendors.length ? editableVendors.map((u) => {
+          const ex = existingByVid.get(String(u.id));
+          const supLbl = vendorSupMap.get(String(u.id)) || 'Sem equipe';
+          const spendStr = ex && Number(ex.trafficSpend || 0) > 0
+            ? Number(ex.trafficSpend).toFixed(2).replace('.', ',')
+            : '';
+          return `
+            <div class="dash-leads-row" data-lead-vid="${escapeHtml(String(u.id))}" data-lead-vname="${escapeHtml(String(u.name || u.id))}">
+              <div>
+                <div style="font-weight:700;">${escapeHtml(u.name || u.id)}</div>
+                <div style="font-size:11px;color:var(--muted);">${escapeHtml(supLbl)}</div>
+              </div>
+              <input type="number" min="0" step="1" class="form-control" data-lead-field="total" value="${ex && ex.totalLeads > 0 ? ex.totalLeads : ''}" placeholder="0">
+              <input type="number" min="0" step="1" class="form-control" data-lead-field="qual" value="${ex && ex.qualified > 0 ? ex.qualified : ''}" placeholder="0">
+              <input type="number" min="0" step="1" class="form-control" data-lead-field="conv" value="${ex && ex.converted > 0 ? ex.converted : ''}" placeholder="0">
+              <input type="text" inputmode="decimal" class="form-control" data-lead-field="spend" value="${escapeHtml(spendStr)}" placeholder="0,00">
+            </div>
+          `;
+        }).join('') : '<div style="padding:18px;text-align:center;color:var(--muted);">Nenhum vendedor ativo cadastrado na equipe.</div>'}
+      </div>
+    </div>
+  `;
+  const footerHtml = `
+    <button type="button" class="btn btn-ghost" onclick="closeModal('dashLeadsModal')">Cancelar</button>
+    <button type="button" class="btn btn-primary" onclick="saveDashLeadsModal()">Salvar Leads e Tráfego</button>
+  `;
+
+  if (typeof showModal === 'function') {
+    showModal({
+      id: 'dashLeadsModal',
+      title: 'Registrar Leads, Qualificação e Tráfego',
+      body: bodyHtml,
+      footer: footerHtml,
+      maxWidth: '780px',
+    });
+  }
+}
+window.openDashLeadsModal = openDashLeadsModal;
+
+window._fillDashLeadsFromDayProposals = function() {
+  const dtVal = document.getElementById('dashLeadsDateInput')?.value || '';
+  if (!dtVal) return;
+  const users = _allUsersCache || [];
+  const usersByName = _buildUsersByVendorName(users);
+  const countByVid = new Map();
+  (_allProposalsCache || []).forEach((p) => {
+    if (_proposalIsCancelled(p)) return;
+    const raw = String(p.createdAt || p.created_at || '').slice(0, 10);
+    if (raw !== dtVal) return;
+    const vid = _resolveProposalVendorId(p, usersByName);
+    if (!vid) return;
+    countByVid.set(String(vid), (countByVid.get(String(vid)) || 0) + 1);
+  });
+  let filled = 0;
+  document.querySelectorAll('#dashLeadsVendorList [data-lead-vid]').forEach((row) => {
+    const vid = row.dataset.leadVid;
+    const c = countByVid.get(String(vid)) || 0;
+    const convIn = row.querySelector('[data-lead-field="conv"]');
+    if (convIn && c > 0) {
+      convIn.value = String(c);
+      filled += 1;
+    }
+  });
+  if (typeof showToast === 'function') {
+    showToast(filled > 0 ? `Convertidos preenchidos para ${filled} vendedor(es) a partir das propostas do dia.` : 'Nenhuma proposta cadastrada nesta data.', 'info');
+  }
+};
+
+async function saveDashLeadsModal() {
+  const reportDate = document.getElementById('dashLeadsDateInput')?.value || '';
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(reportDate)) {
+    if (typeof showToast === 'function') showToast('Informe uma data válida.', 'warning');
+    return;
+  }
+  const parseMoneyBr = (v) => {
+    const clean = String(v || '').replace(/[^\d,.-]/g, '').replace(/\.(?=\d{3}(?:[,.]|$))/g, '').replace(',', '.');
+    const n = parseFloat(clean);
+    return Number.isFinite(n) && n > 0 ? Math.round(n * 100) / 100 : 0;
+  };
+  const entries = [];
+  document.querySelectorAll('#dashLeadsVendorList [data-lead-vid]').forEach((row) => {
+    const tot = Math.max(0, parseInt(row.querySelector('[data-lead-field="total"]')?.value || '0', 10) || 0);
+    const qual = Math.max(0, parseInt(row.querySelector('[data-lead-field="qual"]')?.value || '0', 10) || 0);
+    const conv = Math.max(0, parseInt(row.querySelector('[data-lead-field="conv"]')?.value || '0', 10) || 0);
+    const spend = parseMoneyBr(row.querySelector('[data-lead-field="spend"]')?.value || '');
+    entries.push({
+      vendorId: row.dataset.leadVid,
+      vendorName: row.dataset.leadVname || '',
+      totalLeads: Math.max(tot, qual),
+      qualified: qual,
+      converted: conv,
+      trafficSpend: spend,
+    });
+  });
+
+  const sess = Auth?.getSession?.() || {};
+  const payload = {
+    reportDate,
+    role: sess.role || (IS_MASTER ? 'master' : IS_GERENTE ? 'gerente' : IS_SUPERVISOR ? 'supervisor' : ''),
+    actorName: sess.name || '',
+    entries,
+  };
+
+  const cfg = (typeof window !== 'undefined' && window.SOUBLU_CONFIG) ? window.SOUBLU_CONFIG : {};
+  const apiKey = String(cfg.API_KEY || (typeof API_KEY !== 'undefined' ? API_KEY : '')).trim();
+  try {
+    const res = await fetch(_dashLeadsApiUrl('save'), {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        ...(apiKey ? { 'X-API-Key': apiKey } : {}),
+      },
+      body: JSON.stringify(payload),
+    });
+    const j = await res.json().catch(() => null);
+    if (!res.ok || !j?.ok) throw new Error(j?.error || `HTTP ${res.status}`);
+    _dashLeadsCache = Array.isArray(j.rows) ? j.rows : [];
+    if (typeof closeModal === 'function') closeModal('dashLeadsModal');
+    if (typeof showToast === 'function') showToast('Leads salvos com sucesso.', 'success');
+    await renderTeamBillingChart();
+  } catch (err) {
+    if (typeof showToast === 'function') showToast('Erro ao salvar leads: ' + (err.message || err), 'error');
+  }
+}
+window.saveDashLeadsModal = saveDashLeadsModal;
+
+function _downloadDashFile(filename, content, mime) {
+  const blob = new Blob([content], { type: mime });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = filename;
+  document.body.appendChild(a);
+  a.click();
+  setTimeout(() => {
+    URL.revokeObjectURL(a.href);
+    a.remove();
+  }, 400);
+}
+
+function exportDashboardData(kind) {
+  const menu = document.getElementById('dashExportMenu');
+  if (menu) menu.classList.remove('open');
+  if (kind === 'print') {
+    window.print();
+    return;
+  }
+  const snap = _lastDashExportSnapshot;
+  if (!snap) {
+    if (typeof showToast === 'function') showToast('Aguarde o carregamento do painel para exportar.', 'info');
+    return;
+  }
+  const stamp = new Date().toISOString().slice(0, 10);
+  const csvEsc = (v) => {
+    const s = String(v ?? '');
+    return /[;"\n\r]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
+  };
+  const numPt = (v) => Number(v || 0).toFixed(2).replace('.', ',');
+
+  if (kind === 'contracts') {
+    const header = ['Protocolo/ID', 'Data', 'Cliente', 'CPF', 'Vendedor', 'Supervisor', 'Convenio/Orgao', 'Produto', 'Status', 'Producao_Bruta', 'Valor_Pago'];
+    const lines = [header.join(';')];
+    (snap.inRange || []).forEach((p) => {
+      const d = typeof DB.proposalBillingDate === 'function' ? DB.proposalBillingDate(p, _teamBillingStatusFilter) : new Date(p.createdAt || p.created_at || 0);
+      const dStr = !Number.isNaN(d.getTime()) ? d.toLocaleDateString('pt-BR') : '';
+      lines.push([
+        csvEsc(p.numero || p.protocolo || p.id),
+        csvEsc(dStr),
+        csvEsc(p.clientName || p.client_name || ''),
+        csvEsc(p.clientCpf || p.client_cpf || ''),
+        csvEsc(_proposalVendorLabel(p, snap.usersById, snap.usersByVendorName)),
+        csvEsc(_proposalSupervisorLabel(p, snap.usersByVendorName, snap.vendorSupMap)),
+        csvEsc(_proposalConvenioLabel(p)),
+        csvEsc(_proposalProductLabel(p)),
+        csvEsc(p.statusOp || p.status || ''),
+        numPt(_teamBillingBrutoAmt(p)),
+        numPt(_proposalPaidFinalAmt(p)),
+      ].join(';'));
+    });
+    _downloadDashFile(`contratos_soublu_${stamp}.csv`, '\ufeff' + lines.join('\r\n'), 'text/csv;charset=utf-8');
+    if (typeof showToast === 'function') showToast('CSV de contratos exportado.', 'success');
+    return;
+  }
+
+  if (kind === 'csv') {
+    const header = ['Posicao', snap.colTitle, 'Detalhe', 'Total_Leads', 'Leads_Qualificados', 'Leads_Convertidos', 'Gasto_Trafego_RS', 'Contratos_Pagos', 'Total_Contratos', 'Producao_Bruta', 'Valor_Pago', 'Meta'];
+    const lines = [header.join(';')];
+    (snap.tableRows || []).forEach((r, idx) => {
+      lines.push([
+        idx + 1,
+        csvEsc(r.title),
+        csvEsc(r.sub || ''),
+        Number(r.leadsTotal || 0),
+        Number(r.leadsQual || 0),
+        Number(r.leadsConv || 0),
+        numPt(r.trafficSpend || 0),
+        r.paidCount,
+        r.count,
+        numPt(r.brutoTotal),
+        numPt(r.paidTotal),
+        numPt(r.goal || 0),
+      ].join(';'));
+    });
+    _downloadDashFile(`dashboard_${snap.viewMode}_${stamp}.csv`, '\ufeff' + lines.join('\r\n'), 'text/csv;charset=utf-8');
+    if (typeof showToast === 'function') showToast('Tabela atual exportada em CSV.', 'success');
+    return;
+  }
+
+  if (kind === 'xls') {
+    const xmlEsc = (s) => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+    const rankingRowsXml = (snap.tableRows || []).map((r, idx) => `
+      <Row>
+        <Cell><Data ss:Type="Number">${idx + 1}</Data></Cell>
+        <Cell><Data ss:Type="String">${xmlEsc(r.title)}</Data></Cell>
+        <Cell><Data ss:Type="String">${xmlEsc(r.sub || '')}</Data></Cell>
+        <Cell><Data ss:Type="Number">${Number(r.leadsTotal || 0)}</Data></Cell>
+        <Cell><Data ss:Type="Number">${Number(r.leadsQual || 0)}</Data></Cell>
+        <Cell><Data ss:Type="Number">${Number(r.leadsConv || 0)}</Data></Cell>
+        <Cell ss:StyleID="brl"><Data ss:Type="Number">${Number(r.trafficSpend || 0).toFixed(2)}</Data></Cell>
+        <Cell><Data ss:Type="Number">${r.paidCount}</Data></Cell>
+        <Cell><Data ss:Type="Number">${r.count}</Data></Cell>
+        <Cell ss:StyleID="brl"><Data ss:Type="Number">${Number(r.brutoTotal || 0).toFixed(2)}</Data></Cell>
+        <Cell ss:StyleID="brl"><Data ss:Type="Number">${Number(r.paidTotal || 0).toFixed(2)}</Data></Cell>
+        <Cell ss:StyleID="brl"><Data ss:Type="Number">${Number(r.goal || 0).toFixed(2)}</Data></Cell>
+      </Row>`).join('');
+    const contractRowsXml = (snap.inRange || []).map((p) => {
+      const d = typeof DB.proposalBillingDate === 'function' ? DB.proposalBillingDate(p, _teamBillingStatusFilter) : new Date(p.createdAt || p.created_at || 0);
+      const dStr = !Number.isNaN(d.getTime()) ? d.toLocaleDateString('pt-BR') : '';
+      return `
+      <Row>
+        <Cell><Data ss:Type="String">${xmlEsc(p.numero || p.protocolo || p.id)}</Data></Cell>
+        <Cell><Data ss:Type="String">${xmlEsc(dStr)}</Data></Cell>
+        <Cell><Data ss:Type="String">${xmlEsc(p.clientName || p.client_name || '')}</Data></Cell>
+        <Cell><Data ss:Type="String">${xmlEsc(_proposalVendorLabel(p, snap.usersById, snap.usersByVendorName))}</Data></Cell>
+        <Cell><Data ss:Type="String">${xmlEsc(_proposalSupervisorLabel(p, snap.usersByVendorName, snap.vendorSupMap))}</Data></Cell>
+        <Cell><Data ss:Type="String">${xmlEsc(_proposalConvenioLabel(p))}</Data></Cell>
+        <Cell><Data ss:Type="String">${xmlEsc(_proposalProductLabel(p))}</Data></Cell>
+        <Cell><Data ss:Type="String">${xmlEsc(p.statusOp || p.status || '')}</Data></Cell>
+        <Cell ss:StyleID="brl"><Data ss:Type="Number">${Number(_teamBillingBrutoAmt(p) || 0).toFixed(2)}</Data></Cell>
+        <Cell ss:StyleID="brl"><Data ss:Type="Number">${Number(_proposalPaidFinalAmt(p) || 0).toFixed(2)}</Data></Cell>
+      </Row>`;
+    }).join('');
+
+    const xml = `<?xml version="1.0" encoding="UTF-8"?><?mso-application progid="Excel.Sheet"?>
+      <Workbook xmlns="urn:schemas-microsoft-com:office:spreadsheet" xmlns:ss="urn:schemas-microsoft-com:office:spreadsheet">
+        <Styles>
+          <Style ss:ID="hdr"><Font ss:Bold="1" ss:Color="#FFFFFF"/><Interior ss:Color="#1D56C2" ss:Pattern="Solid"/></Style>
+          <Style ss:ID="brl"><NumberFormat ss:Format="&quot;R$&quot; #,##0.00"/></Style>
+        </Styles>
+        <Worksheet ss:Name="Resumo">
+          <Table>
+            <Row><Cell ss:StyleID="hdr"><Data ss:Type="String">Indicador</Data></Cell><Cell ss:StyleID="hdr"><Data ss:Type="String">Valor</Data></Cell></Row>
+            <Row><Cell><Data ss:Type="String">Contratos Pagos (R$)</Data></Cell><Cell ss:StyleID="brl"><Data ss:Type="Number">${Number(snap.grandPaidTotal || 0).toFixed(2)}</Data></Cell></Row>
+            <Row><Cell><Data ss:Type="String">Producao Total (R$)</Data></Cell><Cell ss:StyleID="brl"><Data ss:Type="Number">${Number(snap.grandTotalBruto || 0).toFixed(2)}</Data></Cell></Row>
+            <Row><Cell><Data ss:Type="String">Quantidade de Contratos Pagos</Data></Cell><Cell><Data ss:Type="Number">${snap.grandPaidCount}</Data></Cell></Row>
+            <Row><Cell><Data ss:Type="String">Quantidade Total de Contratos</Data></Cell><Cell><Data ss:Type="Number">${snap.grandCount}</Data></Cell></Row>
+            <Row><Cell><Data ss:Type="String">Total de Leads</Data></Cell><Cell><Data ss:Type="Number">${Number(snap.totalLeadsAll || 0)}</Data></Cell></Row>
+            <Row><Cell><Data ss:Type="String">Leads Qualificados (Atendidos)</Data></Cell><Cell><Data ss:Type="Number">${Number(snap.totalLeadsQual || 0)}</Data></Cell></Row>
+            <Row><Cell><Data ss:Type="String">Leads Convertidos</Data></Cell><Cell><Data ss:Type="Number">${Number(snap.totalLeadsConv || 0)}</Data></Cell></Row>
+            <Row><Cell><Data ss:Type="String">Gasto em Trafego (R$)</Data></Cell><Cell ss:StyleID="brl"><Data ss:Type="Number">${Number(snap.totalTrafficSpend || 0).toFixed(2)}</Data></Cell></Row>
+            <Row><Cell><Data ss:Type="String">Meta Ativa (R$)</Data></Cell><Cell ss:StyleID="brl"><Data ss:Type="Number">${Number(snap.activeGoal || 0).toFixed(2)}</Data></Cell></Row>
+          </Table>
+        </Worksheet>
+        <Worksheet ss:Name="Ranking">
+          <Table>
+            <Row>
+              <Cell ss:StyleID="hdr"><Data ss:Type="String">Posicao</Data></Cell>
+              <Cell ss:StyleID="hdr"><Data ss:Type="String">${xmlEsc(snap.colTitle)}</Data></Cell>
+              <Cell ss:StyleID="hdr"><Data ss:Type="String">Detalhe</Data></Cell>
+              <Cell ss:StyleID="hdr"><Data ss:Type="String">Total Leads</Data></Cell>
+              <Cell ss:StyleID="hdr"><Data ss:Type="String">Leads Qualificados</Data></Cell>
+              <Cell ss:StyleID="hdr"><Data ss:Type="String">Leads Convertidos</Data></Cell>
+              <Cell ss:StyleID="hdr"><Data ss:Type="String">Gasto Trafego (R$)</Data></Cell>
+              <Cell ss:StyleID="hdr"><Data ss:Type="String">Contratos Pagos</Data></Cell>
+              <Cell ss:StyleID="hdr"><Data ss:Type="String">Total Contratos</Data></Cell>
+              <Cell ss:StyleID="hdr"><Data ss:Type="String">Producao Bruta</Data></Cell>
+              <Cell ss:StyleID="hdr"><Data ss:Type="String">Valor Pago</Data></Cell>
+              <Cell ss:StyleID="hdr"><Data ss:Type="String">Meta</Data></Cell>
+            </Row>
+            ${rankingRowsXml}
+          </Table>
+        </Worksheet>
+        <Worksheet ss:Name="Contratos">
+          <Table>
+            <Row>
+              <Cell ss:StyleID="hdr"><Data ss:Type="String">Protocolo</Data></Cell>
+              <Cell ss:StyleID="hdr"><Data ss:Type="String">Data</Data></Cell>
+              <Cell ss:StyleID="hdr"><Data ss:Type="String">Cliente</Data></Cell>
+              <Cell ss:StyleID="hdr"><Data ss:Type="String">Vendedor</Data></Cell>
+              <Cell ss:StyleID="hdr"><Data ss:Type="String">Supervisor</Data></Cell>
+              <Cell ss:StyleID="hdr"><Data ss:Type="String">Convenio</Data></Cell>
+              <Cell ss:StyleID="hdr"><Data ss:Type="String">Produto</Data></Cell>
+              <Cell ss:StyleID="hdr"><Data ss:Type="String">Status</Data></Cell>
+              <Cell ss:StyleID="hdr"><Data ss:Type="String">Producao Bruta</Data></Cell>
+              <Cell ss:StyleID="hdr"><Data ss:Type="String">Valor Pago</Data></Cell>
+            </Row>
+            ${contractRowsXml}
+          </Table>
+        </Worksheet>
+      </Workbook>`;
+    _downloadDashFile(`relatorio_dashboard_soublu_${stamp}.xls`, xml, 'application/vnd.ms-excel');
+    if (typeof showToast === 'function') showToast('Relatório Excel exportado.', 'success');
+  }
+}
+window.exportDashboardData = exportDashboardData;
 
 /* ══════════════════════════════════════════════
    PAINEL MASTER
@@ -6633,13 +8243,11 @@ async function generateReport() {
 
     const _rc=document.getElementById('reportContent'); if(!_rc) return;
     _rc.innerHTML = `
-      <!-- Cabeçalho do funcionário --><div style="display:flex;align-items:center;gap:20px;padding:20px;background:linear-gradient(135deg,var(--color-primary-dark),var(--color-primary));border-radius:var(--radius-xl);color:#fff;margin-bottom:20px;">
+      <!-- Cabeçalho do funcionário --><div style="display:flex;align-items:center;gap:20px;padding:20px;background:#0b1d3a;border-radius:var(--radius-xl);color:#fff;margin-bottom:20px;">
         ${avatarHtml(emp.name,'avatar-lg',emp.photo_url||'')}
-        <div><div style="font-family:var(--font-display);font-size:22px;font-weight:900;">${emp.name}</div><div style="opacity:.85;">${emp.department} · Matrícula: ${emp.matricula}</div><div style="opacity:.85;">${emp.email}</div></div><div style="margin-left:auto;text-align:right;"><div style="font-size:12px;opacity:.8;">Saldo atual</div><div style="font-family:var(--font-display);font-size:28px;font-weight:900;">${pts.toLocaleString('pt-BR')}</div><div style="font-size:12px;opacity:.8;">pontos</div></div></div><!-- Stats --><div class="stat-grid" style="margin-bottom:20px;">${[
-      statCardHtml({ icon: 'trendUp', color: 'green', label: 'Total Ganho', value: `${earned.toLocaleString('pt-BR')} pts`, valueStyle: 'font-size:18px;' }),
-      statCardHtml({ icon: 'trendDown', color: 'orange', label: 'Total Gasto', value: `${spent.toLocaleString('pt-BR')} pts`, valueStyle: 'font-size:18px;' }),
-      statCardHtml({ icon: 'orders', color: 'yellow', label: 'Pedidos', value: orders.length }),
-      statCardHtml({ icon: 'feedback', color: advertencias > 0 ? 'orange' : 'blue', label: 'Feedbacks', value: `${feedbacks.length} <small style="font-size:12px;">(${elogios} elogios / ${advertencias} advert.)</small>` }),
+        <div><div style="font-family:var(--font-display);font-size:22px;font-weight:900;">${emp.name}</div><div style="opacity:.85;">${emp.department} · Matrícula: ${emp.matricula}</div><div style="opacity:.85;">${emp.email}</div></div></div><!-- Stats --><div class="stat-grid" style="margin-bottom:20px;">${[
+      statCardHtml({ icon: 'orders', color: 'blue', label: 'Pedidos', value: orders.length }),
+      statCardHtml({ icon: 'feedback', color: 'blue', label: 'Feedbacks', value: `${feedbacks.length} <small style="font-size:12px;">(${elogios} elogios / ${advertencias} advert.)</small>` }),
     ].join('')}</div><!-- Histórico de feedbacks --><div class="card card-padded" style="margin-bottom:16px;"><h3 style="font-family:var(--font-display);font-weight:800;margin-bottom:16px;">Histórico de Feedbacks</h3>
         ${feedbacks.length ? feedbacks.map(f=>`
           <div style="display:flex;align-items:flex-start;gap:12px;padding:10px 0;border-bottom:1px solid var(--color-border);"><span style="font-size:18px;flex-shrink:0;">${typeConfig[f.type]||''}</span><div style="flex:1;"><div style="font-weight:700;font-size:13px;">${f.title}</div><div style="font-size:12px;color:var(--color-text-muted);">${f.content}</div></div><span style="font-size:11px;color:var(--color-text-muted);white-space:nowrap;">${formatDate(f.created_at)}</span></div>`).join('')
@@ -6966,3 +8574,470 @@ async function masterGrantTestRouletteCoins(amount = 10) {
   }
 }
 window.masterGrantTestRouletteCoins = masterGrantTestRouletteCoins;
+
+/* ==========================================================================
+   Dropdown Animado Customizado para Filtros de Cabeçalho (VENDEDOR / STATUS)
+   Substitui o popup nativo do Windows mantendo o <select> sincronizado.
+   ========================================================================== */
+(function initProposalHeaderCustomMenus() {
+  let activeMenu = null;
+  let activeTrigger = null;
+
+  function closeActiveMenu() {
+    if (activeMenu) {
+      activeMenu.classList.remove('is-open');
+      const closing = activeMenu;
+      setTimeout(() => { try { closing.remove(); } catch (_) {} }, 180);
+      activeMenu = null;
+    }
+    if (activeTrigger) {
+      activeTrigger.classList.remove('is-open');
+      activeTrigger.setAttribute('aria-expanded', 'false');
+      activeTrigger = null;
+    }
+  }
+
+  function enhanceSelect(selectId, defaultLabel) {
+    const sel = document.getElementById(selectId);
+    if (!sel || sel.dataset.customDropdown === '1') return;
+    const wrap = sel.closest('.header-filter-wrapper');
+    if (!wrap) return;
+    sel.dataset.customDropdown = '1';
+    sel.classList.add('prop-hf-native');
+
+    const oldChev = wrap.querySelector('.header-filter-chevron');
+    if (oldChev) oldChev.style.display = 'none';
+
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'prop-hf-trigger';
+    btn.setAttribute('aria-haspopup', 'listbox');
+    btn.setAttribute('aria-expanded', 'false');
+    btn.innerHTML = `<span class="prop-hf-trigger__label">${escapeHtml(defaultLabel)}</span>`
+      + `<span class="prop-hf-trigger__chev" aria-hidden="true"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"></polyline></svg></span>`;
+    wrap.appendChild(btn);
+
+    const syncLabel = () => {
+      const opt = sel.options[sel.selectedIndex];
+      const val = String(sel.value || '');
+      const rawTxt = String(opt?.textContent || defaultLabel).trim();
+      const isFiltered = val !== '' && val.toLowerCase() !== 'todos';
+      const lbl = btn.querySelector('.prop-hf-trigger__label');
+      if (lbl) lbl.textContent = isFiltered ? rawTxt : defaultLabel;
+      btn.classList.toggle('is-filtered', isFiltered);
+      btn.title = rawTxt;
+    };
+
+    syncLabel();
+    sel.addEventListener('change', syncLabel);
+
+    const obs = new MutationObserver(() => syncLabel());
+    obs.observe(sel, { childList: true, subtree: true, attributes: true });
+
+    btn.addEventListener('click', (ev) => {
+      ev.preventDefault();
+      ev.stopPropagation();
+      if (activeTrigger === btn) {
+        closeActiveMenu();
+        return;
+      }
+      closeActiveMenu();
+
+      const opts = Array.from(sel.options).map((o) => ({
+        value: o.value,
+        label: String(o.textContent || '').trim(),
+      }));
+      const curVal = sel.value;
+
+      const pop = document.createElement('div');
+      pop.className = 'prop-hf-popover';
+      pop.setAttribute('role', 'listbox');
+
+      const showSearch = opts.length > 6;
+      pop.innerHTML = `
+        <div class="prop-hf-popover__head">
+          <span>Filtrar por ${escapeHtml(defaultLabel)}</span>
+          ${curVal && curVal !== 'todos' ? '<button type="button" class="prop-hf-clear">Limpar</button>' : ''}
+        </div>
+        ${showSearch ? '<div class="prop-hf-search-wrap"><input type="search" class="prop-hf-search" placeholder="Pesquisar..." autocomplete="off"></div>' : ''}
+        <div class="prop-hf-list"></div>
+      `;
+
+      const listEl = pop.querySelector('.prop-hf-list');
+      const renderItems = (query) => {
+        const q = String(query || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim();
+        const filtered = q
+          ? opts.filter((o) => o.label.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().includes(q))
+          : opts;
+        if (!filtered.length) {
+          listEl.innerHTML = '<div class="prop-hf-empty">Nenhuma opção encontrada.</div>';
+          return;
+        }
+        listEl.innerHTML = filtered.map((o) => {
+          const isSel = o.value === curVal;
+          return `<button type="button" class="prop-hf-item${isSel ? ' is-selected' : ''}" role="option" aria-selected="${isSel ? 'true' : 'false'}" data-val="${escapeHtml(o.value)}">
+            <span class="prop-hf-item__txt">${escapeHtml(o.label)}</span>
+            ${isSel ? '<svg class="prop-hf-item__check" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"></polyline></svg>' : ''}
+          </button>`;
+        }).join('');
+        listEl.querySelectorAll('.prop-hf-item').forEach((itemBtn) => {
+          itemBtn.addEventListener('click', (e) => {
+            e.stopPropagation();
+            sel.value = itemBtn.dataset.val ?? '';
+            syncLabel();
+            sel.dispatchEvent(new Event('change', { bubbles: true }));
+            closeActiveMenu();
+          });
+        });
+      };
+
+      renderItems('');
+
+      const clearBtn = pop.querySelector('.prop-hf-clear');
+      if (clearBtn) {
+        clearBtn.addEventListener('click', (e) => {
+          e.stopPropagation();
+          sel.value = '';
+          syncLabel();
+          sel.dispatchEvent(new Event('change', { bubbles: true }));
+          closeActiveMenu();
+        });
+      }
+
+      const searchIn = pop.querySelector('.prop-hf-search');
+      if (searchIn) {
+        searchIn.addEventListener('input', () => renderItems(searchIn.value));
+        searchIn.addEventListener('click', (e) => e.stopPropagation());
+      }
+
+      document.body.appendChild(pop);
+      const rect = btn.getBoundingClientRect();
+      const popW = Math.max(220, Math.min(270, rect.width + 80));
+      pop.style.width = popW + 'px';
+      let left = rect.left;
+      if (left + popW > window.innerWidth - 12) left = Math.max(12, window.innerWidth - popW - 12);
+      const spaceBelow = window.innerHeight - rect.bottom - 14;
+      const popH = Math.min(340, pop.scrollHeight || 300);
+      const top = spaceBelow >= 180 || spaceBelow >= rect.top
+        ? rect.bottom + 6
+        : Math.max(12, rect.top - popH - 6);
+      pop.style.left = Math.round(left) + 'px';
+      pop.style.top = Math.round(top) + 'px';
+
+      activeMenu = pop;
+      activeTrigger = btn;
+      btn.classList.add('is-open');
+      btn.setAttribute('aria-expanded', 'true');
+      requestAnimationFrame(() => {
+        pop.classList.add('is-open');
+        if (searchIn) { try { searchIn.focus({ preventScroll: true }); } catch (_) {} }
+      });
+    });
+  }
+
+  function boot() {
+    enhanceSelect('proposalVendorFilterHeader', 'Vendedor');
+    enhanceSelect('proposalStatusFilterHeader', 'Status');
+  }
+
+  document.addEventListener('click', (e) => {
+    if (activeMenu && !activeMenu.contains(e.target) && activeTrigger && !activeTrigger.contains(e.target)) {
+      closeActiveMenu();
+    }
+  });
+
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape') closeActiveMenu();
+  });
+  window.addEventListener('scroll', () => closeActiveMenu(), { passive: true });
+  window.addEventListener('resize', () => closeActiveMenu(), { passive: true });
+
+  window.enhanceProposalHeaderSelect = enhanceSelect;
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', boot);
+  } else {
+    boot();
+  }
+})();
+
+/* ==========================================================================
+   Toggle animado do Filtro de Período (ícone Filtrar na toolbar de Propostas)
+   ========================================================================== */
+function _syncProposalPeriodFilterBadge() {
+  const fromEl = document.getElementById('proposalDateFrom');
+  const toEl = document.getElementById('proposalDateTo');
+  const btn = document.getElementById('proposalPeriodFilterToggle');
+  const dot = document.getElementById('proposalPeriodFilterDot');
+  const hasFilter = !!(String(fromEl?.value || '').trim() || String(toEl?.value || '').trim());
+  if (btn) btn.classList.toggle('is-filtered', hasFilter);
+  if (dot) dot.style.display = hasFilter ? '' : 'none';
+}
+
+function toggleProposalPeriodFilter(ev) {
+  if (ev) ev.stopPropagation();
+  const panel = document.getElementById('proposalLivecredDateFilter');
+  const btn = document.getElementById('proposalPeriodFilterToggle');
+  if (!panel) return;
+  const willOpen = !panel.classList.contains('is-open');
+  panel.classList.toggle('is-open', willOpen);
+  if (btn) {
+    btn.classList.toggle('is-open', willOpen);
+    btn.setAttribute('aria-expanded', willOpen ? 'true' : 'false');
+  }
+  if (willOpen) {
+    const applyBtn = document.getElementById('proposalDateApplyBtn');
+    const clearBtn = document.getElementById('proposalDateClearBtn');
+    if (applyBtn && !applyBtn.dataset.drawerSync) {
+      applyBtn.dataset.drawerSync = '1';
+      applyBtn.addEventListener('click', () => {
+        setTimeout(() => {
+          _syncProposalPeriodFilterBadge();
+          panel.classList.remove('is-open');
+          if (btn) { btn.classList.remove('is-open'); btn.setAttribute('aria-expanded', 'false'); }
+        }, 60);
+      });
+    }
+    if (clearBtn && !clearBtn.dataset.drawerSync) {
+      clearBtn.dataset.drawerSync = '1';
+      clearBtn.addEventListener('click', () => {
+        setTimeout(() => {
+          _syncProposalPeriodFilterBadge();
+          panel.classList.remove('is-open');
+          if (btn) { btn.classList.remove('is-open'); btn.setAttribute('aria-expanded', 'false'); }
+        }, 60);
+      });
+    }
+  }
+}
+window.toggleProposalPeriodFilter = toggleProposalPeriodFilter;
+
+function _syncRankingFilterDot() {
+  const period = document.getElementById('salesRankPeriodAdmin')?.value || 'month';
+  const billing = document.getElementById('salesRankBillingAdmin')?.value || 'total';
+  const status = document.getElementById('salesRankStatusAdmin')?.value || '';
+  const hasExtra = (period && period !== 'month') || (billing && billing !== 'total') || !!status;
+  const btn = document.getElementById('rkFilterToggleBtn');
+  const dot = document.getElementById('rkFilterDot');
+  if (btn) btn.classList.toggle('is-filtered', hasExtra);
+  if (dot) dot.style.display = hasExtra ? '' : 'none';
+}
+
+function toggleRankingFilterDrawer(ev) {
+  if (ev) ev.stopPropagation();
+  const drawer = document.getElementById('rkFilterDrawer');
+  const btn = document.getElementById('rkFilterToggleBtn');
+  if (!drawer) return;
+  const willOpen = !drawer.classList.contains('is-open');
+  drawer.classList.toggle('is-open', willOpen);
+  if (btn) {
+    btn.classList.toggle('is-open', willOpen);
+    btn.setAttribute('aria-expanded', willOpen ? 'true' : 'false');
+  }
+  _syncRankingFilterDot();
+  if (willOpen && !drawer.dataset.dotWired) {
+    drawer.dataset.dotWired = '1';
+    drawer.addEventListener('change', _syncRankingFilterDot);
+    drawer.addEventListener('click', (e) => {
+      if (e.target.closest('.rk-seg__btn')) setTimeout(_syncRankingFilterDot, 30);
+    });
+  }
+}
+window.toggleRankingFilterDrawer = toggleRankingFilterDrawer;
+
+document.addEventListener('click', (e) => {
+  const rkDrawer = document.getElementById('rkFilterDrawer');
+  const rkBtn = document.getElementById('rkFilterToggleBtn');
+  if (!rkDrawer || !rkDrawer.classList.contains('is-open')) return;
+  if (rkDrawer.contains(e.target) || rkBtn?.contains(e.target)) return;
+  rkDrawer.classList.remove('is-open');
+  if (rkBtn) { rkBtn.classList.remove('is-open'); rkBtn.setAttribute('aria-expanded', 'false'); }
+});
+
+document.addEventListener('keydown', (e) => {
+  if (e.key !== 'Escape') return;
+  const panel = document.getElementById('proposalLivecredDateFilter');
+  const btn = document.getElementById('proposalPeriodFilterToggle');
+  if (panel && panel.classList.contains('is-open')) {
+    panel.classList.remove('is-open');
+    if (btn) { btn.classList.remove('is-open'); btn.setAttribute('aria-expanded', 'false'); }
+  }
+  const rkDrawer = document.getElementById('rkFilterDrawer');
+  const rkBtn = document.getElementById('rkFilterToggleBtn');
+  if (rkDrawer && rkDrawer.classList.contains('is-open')) {
+    rkDrawer.classList.remove('is-open');
+    if (rkBtn) { rkBtn.classList.remove('is-open'); rkBtn.setAttribute('aria-expanded', 'false'); }
+  }
+});
+
+/* ==========================================================================
+   Navegação Horizontal Silky-Smooth (Setas Flutuantes Glass + Animação
+   Cubic Ease-Out + Arraste com Inércia) na tabela de Propostas
+   ========================================================================== */
+(function initProposalFluidTopScroll() {
+  function wireCard(card) {
+    const wrap = card?.querySelector('.table-wrap');
+    const table = wrap?.querySelector('table.data-table');
+    if (!card || !wrap || !table) return;
+    if (wrap.dataset.topScrollWired === '1') return;
+    wrap.dataset.topScrollWired = '1';
+
+    let stage = wrap.closest('.prop-table-stage');
+    if (!stage) {
+      stage = document.createElement('div');
+      stage.className = 'prop-table-stage';
+      wrap.parentNode.insertBefore(stage, wrap);
+      stage.appendChild(wrap);
+    }
+
+    stage.querySelectorAll('.prop-edge-fab').forEach(el => el.remove());
+
+    const fabLeft = document.createElement('button');
+    fabLeft.type = 'button';
+    fabLeft.className = 'prop-edge-fab prop-edge-fab--left';
+    fabLeft.setAttribute('aria-label', 'Deslizar para a esquerda');
+    fabLeft.innerHTML = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"></polyline></svg>';
+
+    const fabRight = document.createElement('button');
+    fabRight.type = 'button';
+    fabRight.className = 'prop-edge-fab prop-edge-fab--right';
+    fabRight.setAttribute('aria-label', 'Deslizar para a direita');
+    fabRight.innerHTML = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"></polyline></svg>';
+
+    stage.appendChild(fabLeft);
+    stage.appendChild(fabRight);
+
+    let animRaf = 0;
+    const cancelAnim = () => {
+      if (animRaf) { cancelAnimationFrame(animRaf); animRaf = 0; }
+    };
+
+    // Animação customizada cubic-bezier easeOutQuint (super macia e responsiva)
+    const smoothScrollTo = (targetLeft, duration = 380) => {
+      cancelAnim();
+      const startLeft = wrap.scrollLeft;
+      const maxScroll = Math.max(0, (table.scrollWidth || wrap.scrollWidth) - wrap.clientWidth);
+      const clamped = Math.max(0, Math.min(maxScroll, targetLeft));
+      const delta = clamped - startLeft;
+      if (Math.abs(delta) < 1) return;
+      const t0 = performance.now();
+      const tick = (now) => {
+        const p = Math.min(1, (now - t0) / duration);
+        const eased = 1 - Math.pow(1 - p, 4);
+        wrap.scrollLeft = startLeft + delta * eased;
+        if (p < 1) {
+          animRaf = requestAnimationFrame(tick);
+        } else {
+          animRaf = 0;
+        }
+      };
+      animRaf = requestAnimationFrame(tick);
+    };
+
+    const updateState = () => {
+      const sw = table.scrollWidth || wrap.scrollWidth || 0;
+      const cw = wrap.clientWidth || 0;
+      const maxScroll = Math.max(0, sw - cw);
+      const needsScroll = maxScroll > 6;
+      stage.classList.toggle('has-left', needsScroll && wrap.scrollLeft > 8);
+      stage.classList.toggle('has-right', needsScroll && wrap.scrollLeft < maxScroll - 8);
+      fabLeft.classList.toggle('is-visible', needsScroll && wrap.scrollLeft > 8);
+      fabRight.classList.toggle('is-visible', needsScroll && wrap.scrollLeft < maxScroll - 8);
+    };
+
+    const glideStep = (dir) => {
+      const step = Math.max(240, Math.round(wrap.clientWidth * 0.45));
+      smoothScrollTo(wrap.scrollLeft + dir * step, 380);
+    };
+    fabLeft.addEventListener('click', () => glideStep(-1));
+    fabRight.addEventListener('click', () => glideStep(1));
+
+    wrap.addEventListener('scroll', updateState, { passive: true });
+
+    // Arrastar com o mouse + inércia suave
+    let dragging = false;
+    let startX = 0;
+    let startLeft = 0;
+    let lastX = 0;
+    let lastT = 0;
+    let velocity = 0;
+
+    wrap.addEventListener('mousedown', (e) => {
+      if (e.button !== 0) return;
+      if (e.target.closest('button, a, input, select, textarea, label, .prop-hf-trigger')) return;
+      cancelAnim();
+      dragging = true;
+      startX = lastX = e.pageX;
+      startLeft = wrap.scrollLeft;
+      lastT = performance.now();
+      velocity = 0;
+      wrap.classList.add('is-dragging');
+    });
+
+    window.addEventListener('mousemove', (e) => {
+      if (!dragging) return;
+      const now = performance.now();
+      const dt = Math.max(1, now - lastT);
+      velocity = ((e.pageX - lastX) / dt) * 16;
+      lastX = e.pageX;
+      lastT = now;
+      const totalDx = e.pageX - startX;
+      if (Math.abs(totalDx) > 3) {
+        wrap.scrollLeft = startLeft - totalDx;
+      }
+    });
+
+    const stopDrag = () => {
+      if (!dragging) return;
+      dragging = false;
+      wrap.classList.remove('is-dragging');
+      if (Math.abs(velocity) > 0.6) {
+        let v = velocity;
+        const step = () => {
+          wrap.scrollLeft -= v;
+          v *= 0.91;
+          if (Math.abs(v) > 0.3) {
+            animRaf = requestAnimationFrame(step);
+          } else {
+            animRaf = 0;
+          }
+        };
+        animRaf = requestAnimationFrame(step);
+      }
+    };
+    window.addEventListener('mouseup', stopDrag);
+    window.addEventListener('mouseleave', stopDrag);
+
+    // Shift + roda do mouse desliza com easing suave
+    wrap.addEventListener('wheel', (e) => {
+      if (e.shiftKey && Math.abs(e.deltaY) > 0) {
+        e.preventDefault();
+        smoothScrollTo(wrap.scrollLeft + e.deltaY * 1.8, 220);
+      }
+    }, { passive: false });
+
+    if (typeof ResizeObserver !== 'undefined') {
+      const ro = new ResizeObserver(updateState);
+      ro.observe(wrap);
+      ro.observe(table);
+    }
+    const mo = new MutationObserver(updateState);
+    mo.observe(table, { childList: true, subtree: true });
+    window.addEventListener('resize', updateState, { passive: true });
+    setTimeout(updateState, 120);
+    setTimeout(updateState, 600);
+  }
+
+  window.wireFluidTableScroll = wireCard;
+
+  function boot() {
+    const card = document.querySelector('#secManageProposals .proposals-list-card');
+    if (card) wireCard(card);
+  }
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', boot);
+  } else {
+    boot();
+  }
+})();

@@ -12,39 +12,27 @@
   <link href="css/bootstrap.min.css?v=bs533" rel="stylesheet" crossorigin="anonymous"/>
   <link rel="stylesheet" href="css/variables.css?v=bs-tokens1"/>
   <link rel="stylesheet" href="css/global.css?v=credstatus1795119686950"/>
-  <link rel="stylesheet" href="css/login.css?v=word2"/><link rel="stylesheet" href="css/bootstrap-bridge.css?v=prop-cfg-pro2"/>
+  <link rel="stylesheet" href="css/login.css?v=mob20261211a"/><link rel="stylesheet" href="css/bootstrap-bridge.css?v=prop-cfg-pro2"/>
   <style>
-    /* Logo da tela de entrada: wordmark Sou+blu, sem o ícone e sem o texto ao lado. */
-    .login-left .brand-logo img {
-      width: auto;
-      height: 64px;
-      min-width: 0;
-      min-height: 0;
-      max-width: min(380px, 100%);
-      object-fit: contain;
-      border-radius: 0;
-      box-shadow: none;
-    }
-    /* Chrome autofill pintava o e-mail de azul e a senha de branco */
     .form-group input:-webkit-autofill,
     .form-group input:-webkit-autofill:hover,
     .form-group input:-webkit-autofill:focus {
-      -webkit-box-shadow: 0 0 0 1000px #f9f9f9 inset !important;
-      -webkit-text-fill-color: #333 !important;
-      caret-color: #333;
-      border-color: #e0e0e0;
+      -webkit-box-shadow: 0 0 0 1000px #f8fafc inset !important;
+      -webkit-text-fill-color: #0f172a !important;
+      caret-color: #0f172a;
+      border-color: #cbd5e1;
       transition: background-color 99999s ease-out;
     }
   </style>
   <script>window.SOUBLU_CONFIG=window.SOUBLU_CONFIG||{};</script>
-  <script src="js/db-connect.js?v=dbg-guard1"></script>
+  <script src="js/db-connect.js?v=mob20261211a"></script>
   <script src="js/config.js?v=clubeoff1795118274" defer></script>
   <script src="js/db.js?v=brclock1795116682" defer></script>
   <script src="js/br-holidays.js?v=1781704178" defer></script>
   <script src="js/attendance-penalty.js?v=1781704178" defer></script>
   <script src="js/vendor-tier-points.js?v=1781704178" defer></script>
   <script>(function(g){if(!g||!g.location)return;var SK='soublu_session',LK='soublu_prt_loop';function role(){try{var r=g.sessionStorage.getItem(SK)||g.localStorage.getItem(SK);return r?String(JSON.parse(r).role||'').toLowerCase():'';}catch(e){return'';}}function inP(){return/(^|\/)pages(\/|$)/i.test(String(g.location.pathname||'').replace(/\\/g,'/'));}function adm(){var rel=inP()?'admin.html':'pages/admin.html';try{return new URL(rel,g.location.href).href;}catch(e){return rel;}}var rl=role();if(rl!=='portaria')return;var p=String(g.location.pathname||'');if(/employee\.html/i.test(p)){var n=parseInt(g.sessionStorage.getItem(LK)||'0',10)+1;if(n>12)return;g.sessionStorage.setItem(LK,String(n));g.location.replace(adm());return;}if(/admin\.html/i.test(p)){g.sessionStorage.removeItem(LK);g.SOUBLU_PORTARIA_BOOT=true;}})(window);</script>
-  <script src="js/auth.js?v=loginfast1795112608" defer></script>
+  <script src="js/auth.js?v=loginfast20261204c" defer></script>
 </head>
 <body class="login-body">
 <div class="login-wrapper">
@@ -54,43 +42,49 @@
       <div class="brand-logo">
         <img data-soublu-logo="images/logo-sou-blu.png?v=word2" src="images/logo-sou-blu.png?v=word2" alt="Sou+blu"/>
       </div>
-      <h1 class="login-headline">Reconhecimento<br/>que transforma.</h1>
-      <p class="login-sub">Seu saldo, seus prêmios,<br/>sua conquista.</p>
+      <div>
+        <h1 class="login-headline">Gestão integrada<br/>SOU+BLU.</h1>
+        <p class="login-sub">Operações comerciais, financeiro, RH e treinamentos em um único ambiente.</p>
+      </div>
     </div>
-    <div class="login-illustration"></div>
+    <div class="login-left-foot">Plataforma Corporativa SOU+BLU</div>
   </div>
 
   <div class="login-right">
     <div class="login-card">
+      <div class="login-mobile-brand">
+        <img data-soublu-logo="images/logo.png?v=blu1" src="images/logo.png?v=blu1" alt="SOU+BLU"/>
+        <span>SOU <b>+ BLU</b></span>
+      </div>
 
-      <h2 style="text-align:center;margin-bottom:4px;">Entrar na plataforma</h2>
-      <p class="login-desc" style="text-align:center;">Informe suas credenciais</p>
+      <h2>Entrar na plataforma</h2>
+      <p class="login-desc">Informe suas credenciais de acesso</p>
 
       <div id="loginError" class="alert alert-error" style="display:none;margin-top:12px;"></div>
 
       <form id="loginForm" autocomplete="off" novalidate style="margin-top:20px;">
         <div class="form-group">
           <label for="loginEmail">E-mail ou Matrícula</label>
-          <input type="text" id="loginEmail" placeholder="seu@email.com" autocomplete="username" required/>
+          <input type="text" id="loginEmail" placeholder="seu@email.com" autocomplete="username" inputmode="email" autocapitalize="none" spellcheck="false" required/>
         </div>
         <div class="form-group">
           <label for="loginPassword">Senha</label>
-          <div class="password-wrap" style="position: relative;">
+          <div class="password-wrap">
             <input type="password" id="loginPassword" placeholder="••••••••" autocomplete="current-password" required/>
-            <button type="button" class="toggle-pass" onclick="togglePassword('loginPassword',this)" style="position: absolute; right: 10px; top: 50%; transform: translateY(-50%); background: none; border: none; font-size: 12px; font-weight: 700; color: var(--color-primary); cursor: pointer;">Mostrar</button>
+            <button type="button" class="toggle-pass" onclick="togglePassword('loginPassword',this)">Mostrar</button>
           </div>
         </div>
-        <button type="submit" class="btn btn-primary btn-full btn-lg" id="loginBtn" style="margin-top:10px;">
+        <button type="submit" class="btn btn-primary btn-full btn-lg" id="loginBtn">
           <span class="btn-text">Entrar</span>
           <span class="btn-loader" style="display:none;">Verificando...</span>
         </button>
       </form>
 
-      <p class="login-footer" style="margin-top:28px;">SOU + BLU &copy; 2026</p>
+      <p class="login-footer">SOU + BLU &copy; 2026</p>
     </div>
   </div>
 </div>
-<script src="js/ui.js?v=storage-20261110" defer></script>
-<script src="js/login.js?v=loginfast1795112608" defer></script>
+<script src="js/ui.js?v=mob20261211a" defer></script>
+<script src="js/login.js?v=loginfast20261204d" defer></script>
 <script src="js/bootstrap.bundle.min.js?v=bs533" defer crossorigin="anonymous"></script></body>
 </html>

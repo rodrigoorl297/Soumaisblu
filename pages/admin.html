@@ -10,22 +10,22 @@
 <link rel="icon" href="../images/logo.png?v=blu1" type="image/png" sizes="32x32"/>
 <link rel="apple-touch-icon" href="../images/logo.png?v=blu1"/>
 <link rel="preconnect" href="https://fonts.googleapis.com"/>
-<script src="../js/db-connect.js?v=soumaisblu886549">
+<script src="../js/db-connect.js?v=mob20261211a">
 </script>
-<script src="../js/security-guard.js?v=1781704178">
+<script src="../js/security-guard.js?v=mob20261211a">
 </script>
-<script src="../js/pix-config.js?v=api-timeout1">
+<script src="../js/pix-config.js?v=mob20261211a">
 </script>
 <script>window.SOUBLU_CONFIG=window.SOUBLU_CONFIG||{};</script>
 <script src="../js/config.js?v=failover1" defer>
 </script>
 <script src="../js/db.js?v=soumaisblu886549" defer>
 </script>
-<script src="../js/auth.js?v=20261103-main" defer>
+<script src="../js/auth.js?v=20261208-nodp" defer>
 </script>
 <script src="../js/partners.js?v=photo-fix1" defer>
 </script>
-<script src="../js/proposals.js?v=cf21de3de38a" defer>
+<script src="../js/proposals.js?v=cf21de3de38d" defer>
 </script>
 <script src="../js/tabelas-fitech.js?v=fit2" defer>
 </script>
@@ -43,7 +43,7 @@
 </script>
 <script src="../js/commission-engine.js?v=company1" defer>
 </script>
-<link rel="stylesheet" href="../css/juris-app.css"/>
+<link rel="stylesheet" href="../css/juris-app.css?v=mob20261211a"/>
 </head>
 <body>
 <div class="app-layout">
@@ -136,32 +136,6 @@
 </svg>
 </span>
 <span class="nav-label">Funcionários</span>
-</button>
-<!-- Master + Gerente + Financeiro + RH: pontos, produtos, pedidos -->
-<button class="nav-item master-only" data-section="secBalance" style="display:none;">
-<span class="nav-icon">
-<svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-<line x1="4" y1="21" x2="4" y2="14">
-</line>
-<line x1="4" y1="10" x2="4" y2="3">
-</line>
-<line x1="12" y1="21" x2="12" y2="12">
-</line>
-<line x1="12" y1="8" x2="12" y2="3">
-</line>
-<line x1="20" y1="21" x2="20" y2="16">
-</line>
-<line x1="20" y1="12" x2="20" y2="3">
-</line>
-<line x1="1" y1="14" x2="7" y2="14">
-</line>
-<line x1="9" y1="8" x2="15" y2="8">
-</line>
-<line x1="17" y1="16" x2="23" y2="16">
-</line>
-</svg>
-</span>
-<span class="nav-label">Gerenciar Pontos</span>
 </button>
 <!-- Master: cadastro/gestão de produtos e pedidos -->
 <button class="nav-item   hide-from-sidebar" data-section="secProducts" style="display:none;">
@@ -387,6 +361,13 @@
 <header class="topbar">
 <span class="topbar-title" id="topbarTitle">Dashboard</span>
 <div class="topbar-actions">
+<button type="button" class="btn btn-outline btn-sm rk-topbar-telao-btn" id="btnRankingTelao" title="Modo Telão (TV)" aria-label="Abrir Modo Telão" onclick="window.RankingTelao && RankingTelao.open()">
+<svg xmlns="http://www.w3.org/2000/svg" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="3" width="20" height="14" rx="2"/><line x1="8" y1="21" x2="16" y2="21"/><line x1="12" y1="17" x2="12" y2="21"/></svg>
+</button>
+<button type="button" class="btn btn-outline btn-sm rk-topbar-filter-btn" id="rkFilterToggleBtn" title="Filtros do Ranking" aria-label="Filtros do Ranking" aria-expanded="false" aria-controls="rkFilterDrawer" onclick="toggleRankingFilterDrawer(event)">
+<svg xmlns="http://www.w3.org/2000/svg" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="22 3 2 3 10 12.46 10 19 14 21 14 12.46 22 3"/></svg>
+<span class="prop-filter-dot" id="rkFilterDot" style="display:none;"></span>
+</button>
 <button type="button" class="btn btn-outline btn-sm minha-conta-topbar" onclick="openMinhaConta()">
 <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="margin-right: 4px;vertical-align: middle;">
 <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2">
@@ -401,7 +382,7 @@
 <line x1="5" y1="12" x2="19" y2="12">
 </line>
 </svg>Funcionário</button>
-<button class="btn btn-ghost btn-sm" onclick="Auth.logout()">
+<a href="/index.html" class="btn btn-ghost btn-sm" style="text-decoration:none;display:inline-flex;align-items:center;" onclick="Auth.logout(true)">
 <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="margin-right: 4px;vertical-align: middle;">
 <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4">
 </path>
@@ -409,7 +390,7 @@
 </polyline>
 <line x1="21" y1="12" x2="9" y2="12">
 </line>
-</svg>Sair</button>
+</svg>Sair</a>
 </div>
 </header>
 <main class="page-content">
@@ -603,14 +584,36 @@
 <div class="skeleton-kpi"><div class="skeleton skeleton-avatar--sm skeleton"></div><div class="skeleton skeleton-line skeleton-line--short"></div><div class="skeleton skeleton-line skeleton-line--lg skeleton-line--mid"></div></div>
 <div class="skeleton-kpi"><div class="skeleton skeleton-avatar--sm skeleton"></div><div class="skeleton skeleton-line skeleton-line--short"></div><div class="skeleton skeleton-line skeleton-line--lg skeleton-line--mid"></div></div>
 </div>
-<!-- GRÁFICO DE FATURAMENTO POR EQUIPE -->
+<!-- GRÁFICO E ANÁLISE DE PRODUÇÃO COMERCIAL E PAGAMENTOS -->
 <div class="team-billing-card team-billing-panel team-billing-analytics" id="teamBillingCard" style="display:none;margin-top:var(--space-lg);">
-<h3 class="team-billing-title">Análise de Faturamento por Equipe</h3>
+<div class="team-billing-head">
+<h3 class="team-billing-title" style="margin:0;">Análise de Produção Comercial e Pagamentos</h3>
+<div class="team-billing-actions">
+<button type="button" class="btn btn-ghost btn-sm" id="btnDashLeads" style="display:none;" onclick="openDashLeadsModal()">
+<svg xmlns="http://www.w3.org/2000/svg" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="margin-right:5px;"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"></path><circle cx="9" cy="7" r="4"></circle><polyline points="16 11 18 13 22 9"></polyline></svg>Leads e Tráfego
+</button>
+<button type="button" class="btn btn-ghost btn-sm" id="btnDashGoals" style="display:none;" onclick="openDashGoalsModal()">
+<svg xmlns="http://www.w3.org/2000/svg" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="margin-right:5px;"><circle cx="12" cy="12" r="10"></circle><circle cx="12" cy="12" r="6"></circle><circle cx="12" cy="12" r="2"></circle></svg>Definir Metas
+</button>
+<div class="dash-export-pop" id="dashExportPop">
+<button type="button" class="btn btn-primary btn-sm" id="btnDashExport" onclick="toggleDashExportMenu(event)">
+<svg xmlns="http://www.w3.org/2000/svg" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="margin-right:5px;"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="7 10 12 15 17 10"></polyline><line x1="12" y1="15" x2="12" y2="3"></line></svg>Exportar
+</button>
+<div class="dash-export-menu" id="dashExportMenu">
+<button type="button" onclick="exportDashboardData('xls')"><svg xmlns="http://www.w3.org/2000/svg" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2"></rect><path d="M3 9h18M9 21V9"></path></svg>Relatório Excel (.xls)</button>
+<button type="button" onclick="exportDashboardData('csv')"><svg xmlns="http://www.w3.org/2000/svg" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline></svg>Tabela Atual (.csv)</button>
+<button type="button" onclick="exportDashboardData('contracts')"><svg xmlns="http://www.w3.org/2000/svg" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="8" y1="6" x2="21" y2="6"></line><line x1="8" y1="12" x2="21" y2="12"></line><line x1="8" y1="18" x2="21" y2="18"></line></svg>Contratos Detalhados (.csv)</button>
+<button type="button" onclick="exportDashboardData('print')"><svg xmlns="http://www.w3.org/2000/svg" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 6 2 18 2 18 9"></polyline><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"></path><rect x="6" y="14" width="12" height="8"></rect></svg>Imprimir / Salvar PDF</button>
+</div>
+</div>
+</div>
+</div>
 <div class="team-billing-toolbar">
 <div class="team-billing-filter-group">
 <span class="team-billing-filter-label">PERÍODO</span>
 <div class="team-billing-pills" role="group" aria-label="Período">
 <button type="button" class="team-billing-pill" id="filterBtnDay" onclick="setTeamFilter('day')">Hoje</button>
+<button type="button" class="team-billing-pill" id="filterBtnWeek" onclick="setTeamFilter('week')">Semana</button>
 <button type="button" class="team-billing-pill team-billing-pill--active" id="filterBtnMonth" onclick="setTeamFilter('month')">Este Mês</button>
 <button type="button" class="team-billing-pill" id="filterBtnYear" onclick="setTeamFilter('year')">Este Ano</button>
 <button type="button" class="team-billing-pill" id="filterBtnAll" onclick="setTeamFilter('all')">Tudo</button>
@@ -634,12 +637,64 @@
 <option value="canceladas">Canceladas</option>
 </select>
 </div>
+<div class="team-billing-filter-group">
+<span class="team-billing-filter-label">CONVÊNIO / ÓRGÃO</span>
+<select id="dashConvenioFilter" class="team-billing-status-select" aria-label="Convênio ou órgão" onchange="setDashDimFilter('convenio', this.value)">
+<option value="">Todos os convênios</option>
+</select>
 </div>
-<div id="teamBillingKpis" style="display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-bottom:18px;">
+<div class="team-billing-filter-group" id="dashSupFilterWrap">
+<span class="team-billing-filter-label">SUPERVISOR</span>
+<select id="dashSupervisorFilter" class="team-billing-status-select" aria-label="Supervisor" onchange="setDashDimFilter('supervisor', this.value)">
+<option value="">Todos supervisores</option>
+</select>
+</div>
+<div class="team-billing-filter-group">
+<span class="team-billing-filter-label">VENDEDOR</span>
+<select id="dashVendorFilter" class="team-billing-status-select" aria-label="Vendedor" onchange="setDashDimFilter('vendor', this.value)">
+<option value="">Todos vendedores</option>
+</select>
+</div>
+<div class="team-billing-filter-group">
+<span class="team-billing-filter-label">PRODUTO</span>
+<select id="dashProductFilter" class="team-billing-status-select" aria-label="Produto" onchange="setDashDimFilter('product', this.value)">
+<option value="">Todos produtos</option>
+</select>
+</div>
+</div>
+<div id="teamBillingKpis" class="dash-kpi-grid">
+</div>
+<div id="dashPlaceHighlights" class="dash-place-strip" style="display:none;">
+</div>
+<div class="dash-chart-box">
+<div class="dash-chart-box__head">
+<div class="team-billing-pills" id="dashChartTabs" role="group" aria-label="Visão do gráfico">
+<button type="button" class="team-billing-pill team-billing-pill--active" data-chart-mode="compare" onclick="setDashChartMode('compare')">Produção × Pagos</button>
+<button type="button" class="team-billing-pill" data-chart-mode="paid" onclick="setDashChartMode('paid')">Contratos Pagos (R$)</button>
+<button type="button" class="team-billing-pill" data-chart-mode="qty" onclick="setDashChartMode('qty')">Qtd. Contratos Pagos</button>
+<button type="button" class="team-billing-pill" data-chart-mode="team" onclick="setDashChartMode('team')">Por Equipe</button>
+<button type="button" class="team-billing-pill" data-chart-mode="convenio" onclick="setDashChartMode('convenio')">Lugares / Convênios</button>
+<button type="button" class="team-billing-pill" data-chart-mode="leads" onclick="setDashChartMode('leads')">Leads × Tráfego</button>
+</div>
+<div class="team-billing-pills" id="dashChartGranularity" role="group" aria-label="Agrupamento do gráfico">
+<button type="button" class="team-billing-pill team-billing-pill--active" data-chart-gran="month" onclick="setDashChartGranularity('month')">Mensal</button>
+<button type="button" class="team-billing-pill" data-chart-gran="week" onclick="setDashChartGranularity('week')">Semanal</button>
+<button type="button" class="team-billing-pill" data-chart-gran="day" onclick="setDashChartGranularity('day')">Diário</button>
+</div>
 </div>
 <div id="teamBillingChart" class="team-billing-chart-host">
 </div>
-<div id="teamBillingTable" style="margin-top:18px;">
+</div>
+<div class="dash-table-head-bar">
+<div class="team-billing-pills" id="dashViewTabs" role="group" aria-label="Visão da tabela">
+<button type="button" class="team-billing-pill team-billing-pill--active" data-view-mode="vendor" onclick="setDashViewMode('vendor')">Ranking de Vendedores</button>
+<button type="button" class="team-billing-pill" data-view-mode="team" onclick="setDashViewMode('team')">Detalhes por Equipe</button>
+<button type="button" class="team-billing-pill" data-view-mode="convenio" onclick="setDashViewMode('convenio')">Lugares / Convênios</button>
+<button type="button" class="team-billing-pill" data-view-mode="product" onclick="setDashViewMode('product')">Produtos</button>
+</div>
+<input type="text" id="dashTableSearch" class="team-billing-status-select dash-table-search" placeholder="Filtrar na tabela…" oninput="setDashTableSearch(this.value)">
+</div>
+<div id="teamBillingTable" style="margin-top:12px;">
 </div>
 </div>
 </section>
@@ -701,51 +756,6 @@
 <tbody id="employeesTbody">
 </tbody>
 </table>
-</div>
-</div>
-</section>
-<!-- SALDO -->
-<section class="section" id="secBalance">
-<div class="page-header">
-<div class="page-header-text">
-<h2 id="balancePageTitle"> Gerenciar Pontos</h2>
-<p id="balancePageSubtitle">Adicione, remova ou defina pontos dos colaboradores SOU+BLU (rede parceira usa R$ em Parceiros)</p>
-</div>
-</div>
-<div style="display:grid;grid-template-columns:1fr 1.2fr;gap:var(--space-lg);">
-<div class="card card-padded">
-<h3 id="balanceFormTitle" style="font-family:var(--font-display);font-weight:800;margin-bottom:16px;"> Ajustar pontos</h3>
-<form id="addBalanceForm">
-<div class="form-group">
-<label>Funcionário</label>
-<select id="balanceEmployee" required>
-<option value="">Selecione...</option>
-</select>
-</div>
-<div class="form-group">
-<label>Operação</label>
-<select id="balanceOperation">
-<option value="add"> Adicionar pontos</option>
-<option value="remove"> Remover pontos</option>
-<option value="set"> Definir valor exato</option>
-</select>
-</div>
-<div class="form-group">
-<label id="balanceAmountLabel">Quantidade de pontos</label>
-<input type="number" id="balanceAmount" min="1" step="1" placeholder="Ex: 500" required/>
-</div>
-<div class="form-group">
-<label>Motivo</label>
-<textarea id="balanceReason" rows="3" placeholder="Ex: Meta mensal atingida..." required>
-</textarea>
-</div>
-<button type="submit" class="btn btn-primary btn-full"> Confirmar</button>
-</form>
-</div>
-<div class="card card-padded">
-<h3 style="font-family:var(--font-display);font-weight:800;margin-bottom:16px;"> Histórico</h3>
-<div id="balanceHistory">
-</div>
 </div>
 </div>
 </section>
@@ -942,7 +952,7 @@
 <input type="number" id="simMargemAdicional" class="form-control" placeholder="0,00" step="0.01" min="0" value="0"/>
 </div>
 <div class="sim-troco-row sim-troco-row--full sim-troco-row--hidden">
-<span>Margem liberada (margem Ã· fator da tabela)</span>
+<span>Margem liberada (margem ÷ fator da tabela)</span>
 <strong id="simMargemLiberada">—</strong>
 </div>
 </div>
@@ -1033,9 +1043,8 @@
 </p>
 </div>
 <div class="proposal-toolbar">
-<div class="search-bar" style="width:260px;">
-<span class="search-icon">
-</span>
+<div class="search-bar prop-search-bar">
+<span class="search-icon" aria-hidden="true"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg></span>
 <input type="search" id="proposalSearch" name="sb_proposal_list_q" placeholder="Buscar proposta, cliente ou CPF..." autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" data-lpignore="true" data-1p-ignore="true" data-form-type="other" readonly onfocus="this.removeAttribute('readonly');if(window.Proposals&&Proposals._onProposalSearchFocus)Proposals._onProposalSearchFocus(this)" onkeydown="if(window.Proposals)Proposals._markProposalSearchTyped()" onpaste="if(window.Proposals)Proposals._markProposalSearchTyped()" oninput="Proposals._onProposalSearchInput()" />
 </div>
 <span class="proposal-date-filter" style="display:inline-flex;align-items:center;gap:6px;flex-wrap:wrap;">
@@ -1044,7 +1053,12 @@
 <label style="display:inline-flex;align-items:center;gap:4px;font-size:12px;color:var(--color-text-muted);margin:0;white-space:nowrap;">Data final<input type="date" id="proposalDateTo" class="form-control" style="width:138px;min-height:36px;padding:4px 8px;" onchange="Proposals.onAdminDateFilter()" title="Data fim" />
 </label>
 </span>
-<button type="button" class="btn btn-outline btn-sm" id="proposalVendorSortBtn" onclick="Proposals.toggleAdminVendorSort()" title="Ordenar propostas por nome de funcionário (vendedor), A-Z">Vendedor A-Z</button>
+<button type="button" class="btn btn-outline btn-sm" id="proposalVendorSortBtn" style="display:none;" onclick="Proposals.toggleAdminVendorSort()" title="Ordenar propostas por nome de funcionário (vendedor), A-Z">Vendedor A-Z</button>
+<button type="button" class="btn btn-outline btn-sm prop-filter-toggle-btn" id="proposalPeriodFilterToggle" onclick="toggleProposalPeriodFilter(event)" aria-expanded="false" title="Filtrar propostas por período">
+<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polygon points="22 3 2 3 10 12.46 10 19 14 21 14 12.46 22 3"></polygon></svg>
+<span>Filtrar</span>
+<span class="prop-filter-dot" id="proposalPeriodFilterDot" style="display:none;"></span>
+</button>
 <button type="button" class="btn btn-outline btn-sm" onclick="Proposals.exportAdminExcel()" title="Exportar propostas visíveis (Excel) com os filtros atuais, incluindo a data em que cada uma foi paga">Exportar planilha</button>
 <button class="btn btn-outline proposal-new-client" onclick="openClientModalAdmin()">+ Novo Cliente</button>
 <button class="btn btn-primary" onclick="openProposalModalAdmin()">+ Nova Proposta</button>
@@ -1307,7 +1321,7 @@
 <select id="proposalVendorFilterHeader" class="header-filter" onchange="Proposals.onAdminVendorFilter()">
 <option value="">VENDEDOR</option>
 </select>
-<span class="header-filter-chevron" aria-hidden="true">â–¾</span>
+<span class="header-filter-chevron" aria-hidden="true"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"></polyline></svg></span>
 </div>
 </th>
 <th>Cliente</th>
@@ -1339,7 +1353,7 @@
 <option value="Pendenciado">PENDENCIADO</option>
 <option value="Cancelado">CANCELADO</option>
 </select>
-<span class="header-filter-chevron" aria-hidden="true">â–¾</span>
+<span class="header-filter-chevron" aria-hidden="true"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"></polyline></svg></span>
 </div>
 </th>
 <th>Data pagamento</th>
@@ -1565,11 +1579,19 @@
 <p>Classificação por faturamento deste mês.</p>
 </div>
 </div>
-<div class="card card-padded" style="margin-bottom:var(--space-md);">
+<div class="rk-filter-popover" id="rkFilterDrawer" role="dialog" aria-label="Filtros do Ranking">
+<div class="rk-filter-popover__head">
+<span>Filtros do Ranking</span>
+<button type="button" class="rk-filter-popover__close" aria-label="Fechar filtros" onclick="toggleRankingFilterDrawer(event)">
+<svg xmlns="http://www.w3.org/2000/svg" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+</button>
+</div>
+<div class="rk-filter-popover__body">
 <div id="salesRankingFiltersAdmin">
 </div>
-<p id="salesRankingSummaryAdmin" class="form-hint" style="margin-top:10px;margin-bottom:0;">
+<p id="salesRankingSummaryAdmin" class="form-hint" style="display:none !important;">
 </p>
+</div>
 </div>
 <div class="card card-padded">
 <div class="ranking-list" id="adminRankingList">
@@ -1733,10 +1755,7 @@
 <label>Senha</label>
 <input type="text" id="empPassword" value="123456"/>
 </div>
-<div class="form-group">
-<label>Pontos Iniciais</label>
-<input type="number" id="empBalance" value="0" min="0" step="1"/>
-</div>
+<input type="hidden" id="empBalance" value="0"/>
 </div>
 </div>
 <div class="modal-footer">
@@ -3178,7 +3197,7 @@
 </div>
 </div>
 <script>window.SOUBLU_ADMIN_PROFILE=true;</script>
-<script src="../js/ui.js?v=31809b78df7a" defer>
+<script src="../js/ui.js?v=mob20261211a" defer>
 </script>
 <!-- section scripts lazy -->
 <script src="../js/profile.js?v=estrategico1" defer>
@@ -3194,13 +3213,15 @@
 </script>
 <script src="../js/tabelas-compra-divida.js?v=71562b15ef13" defer>
 </script>
-<script src="../js/esteira-compra-divida.js?v=clientbank1795434127" defer>
+<script src="../js/esteira-compra-divida.js?v=cd20261207a" defer>
 </script>
 <script src="../js/br-holidays.js?v=pend1" defer>
 </script>
-<script src="../js/simulacao.js?v=simcpf6" defer>
+<script src="../js/simulacao.js?v=simtroco20261207b" defer>
 </script>
-<script src="../js/admin.js?v=b2c0696b6f98" defer>
+<script src="../js/admin.js?v=trn20261211a" defer>
+</script>
+<script src="../js/ranking-telao.js?v=telao20261208d" defer>
 </script>
 <script src="../js/internal-chat.js?v=ichat-off1" defer>
 </script>

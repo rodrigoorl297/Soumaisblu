@@ -466,7 +466,7 @@
     for (let i = 1; i <= 5; i++) {
       html += `<div class="cd-port-row">
         <div style="display:flex;align-items:center;justify-content:center;">
-          <input type="checkbox" id="cd_port_on_${i}" onchange="EsteiraCompraDivida.onPortChange()" style="width:18px;height:18px;cursor:pointer;accent-color:#ea580c;"/>
+          <input type="checkbox" id="cd_port_on_${i}" onchange="EsteiraCompraDivida.onPortChange()" style="width:18px;height:18px;cursor:pointer;accent-color:var(--blue,#1d56c2);"/>
         </div>
         <input type="text" class="form-control" id="cd_port_contrato_${i}" placeholder="Nº Contrato ${i}" style="height:38px;font-size:13px;"/>
         <select class="form-control" id="cd_port_banco_${i}" style="height:38px;font-size:13px;"><option value="">Banco portado...</option>${bankOpts}</select>
@@ -745,13 +745,20 @@ ${showMine ? `<div class="card card-padded" style="border-radius:14px;">
    */
   function boHtml() {
     return `
-<div class="cd-bo-toolbar" style="display:flex;justify-content:flex-end;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:14px;">
-  <div class="search-bar" style="flex:1;min-width:200px;max-width:320px;">
-    <input type="search" id="cd_bo_q" placeholder="Buscar proposta..." oninput="EsteiraCompraDivida.refreshBo(true)"/>
+<div class="cd-bo-toolbar">
+  <div class="search-bar">
+    <svg class="search-bar-icon" xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+    <input type="search" id="cd_bo_q" placeholder="Buscar proposta, cliente ou CPF..." oninput="EsteiraCompraDivida.refreshBo(true)"/>
   </div>
-  <button type="button" class="btn btn-outline btn-sm" id="cd_bo_sort_btn" onclick="EsteiraCompraDivida.toggleVendorSort()">Vendedor A-Z</button>
-  <button type="button" class="btn btn-outline btn-sm" onclick="EsteiraCompraDivida.exportCsv()">Baixar Planilha</button>
-  <button type="button" class="btn btn-primary btn-sm" onclick="EsteiraCompraDivida.openNova()">+ Nova Proposta</button>
+  <div class="cd-bo-toolbar__actions">
+    <button type="button" class="btn btn-outline btn-sm prop-filter-toggle-btn" id="cdPeriodFilterToggle" aria-expanded="false" aria-controls="cdDateFilter" onclick="EsteiraCompraDivida.togglePeriodFilter(event)">
+      <svg xmlns="http://www.w3.org/2000/svg" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="22 3 2 3 10 12.46 10 19 14 21 14 12.46 22 3"/></svg>
+      <span>Filtrar</span>
+      <span class="prop-filter-dot" id="cdPeriodFilterDot" style="display:none;"></span>
+    </button>
+    <button type="button" class="btn btn-outline btn-sm" onclick="EsteiraCompraDivida.exportCsv()">Baixar Planilha</button>
+    <button type="button" class="btn btn-primary btn-sm" onclick="EsteiraCompraDivida.openNova()">+ Nova Proposta</button>
+  </div>
 </div>
 <div class="proposal-date-filter proposal-date-filter--livecred" id="cdDateFilter">
   <div class="prop-date-filter__title">Consulta por período</div>
@@ -764,7 +771,7 @@ ${showMine ? `<div class="card card-padded" style="border-radius:14px;">
     <div class="prop-date-filter__field"><label for="cd_bo_from">Data Inicial</label><input type="date" id="cd_bo_from" class="form-control"/></div>
     <div class="prop-date-filter__field"><label for="cd_bo_to">Data Final</label><input type="date" id="cd_bo_to" class="form-control"/></div>
     <div class="prop-date-filter__actions">
-      <button type="button" class="btn btn-primary btn-sm" onclick="EsteiraCompraDivida.refreshBo()">Consultar</button>
+      <button type="button" class="btn btn-primary btn-sm" onclick="EsteiraCompraDivida.applyPeriodFilter()">Consultar</button>
       <button type="button" class="btn btn-outline btn-sm" onclick="EsteiraCompraDivida.clearBoFilters()">Limpar</button>
     </div>
   </div>
@@ -984,12 +991,15 @@ ${cdModalStyles()}
       const statusOpts = optsHtml(cat().STATUS_BO || []);
       const head = `<thead><tr>
         <th>Nº</th>
-        <th><select id="cd_bo_vendor" class="header-filter" onchange="EsteiraCompraDivida.refreshBo(true)"><option value="">VENDEDOR</option>${vendors.map((v) => `<option value="${esc(v)}"${v === curVendor ? ' selected' : ''}>${esc(v)}</option>`).join('')}</select></th>
+        <th><span class="header-filter-wrapper"><select id="cd_bo_vendor" class="header-filter" onchange="EsteiraCompraDivida.refreshBo(true)"><option value="">VENDEDOR</option>${vendors.map((v) => `<option value="${esc(v)}"${v === curVendor ? ' selected' : ''}>${esc(v)}</option>`).join('')}</select></span></th>
         <th>Cliente</th><th>Produto</th><th>Convênio</th><th>Protocolo</th><th>Valor</th><th>Valor Final</th><th>Data / Digitação</th>
-        <th><select id="cd_bo_status_filter" class="header-filter" onchange="EsteiraCompraDivida.refreshBo(true)"><option value="">STATUS</option><option value="todos"${curStatus === 'todos' ? ' selected' : ''}>TODOS OS STATUS</option>${(cat().STATUS_BO || []).map((s) => `<option value="${esc(s)}"${s === curStatus ? ' selected' : ''}>${esc(s)}</option>`).join('')}</select></th>
+        <th><span class="header-filter-wrapper"><select id="cd_bo_status_filter" class="header-filter" onchange="EsteiraCompraDivida.refreshBo(true)"><option value="">STATUS</option><option value="todos"${curStatus === 'todos' ? ' selected' : ''}>TODOS OS STATUS</option>${(cat().STATUS_BO || []).map((s) => `<option value="${esc(s)}"${s === curStatus ? ' selected' : ''}>${esc(s)}</option>`).join('')}</select></span></th>
         <th>Data pagamento</th><th>Ações</th></tr></thead>`;
       if (!all.length) {
         root.innerHTML = `<div class="table-wrap"><table class="data-table">${head}<tbody><tr><td colspan="12" style="text-align:center;color:var(--color-text-muted);padding:24px;">Nenhuma proposta encontrada.</td></tr></tbody></table></div>`;
+        window.enhanceProposalHeaderSelect?.('cd_bo_vendor', 'VENDEDOR');
+        window.enhanceProposalHeaderSelect?.('cd_bo_status_filter', 'STATUS');
+        window.wireFluidTableScroll?.(root.closest('.proposals-list-card'));
         return;
       }
       root.innerHTML = `<div class="table-wrap"><table class="data-table">${head}
@@ -1009,7 +1019,7 @@ ${cdModalStyles()}
             ? `<div style="display:flex;gap:4px;margin-top:4px;flex-wrap:wrap;">${attList.map((a) => {
                 const url = a.att?.url || a.att?.caminho || '';
                 const nome = a.att?.nome || a.label;
-                return `<a href="${esc(url)}" target="_blank" rel="noopener noreferrer" class="badge badge-info" style="font-size:10px;text-decoration:none;padding:2px 6px;" title="${esc(nome)}">📎 ${a.label}</a>`;
+                return `<a href="${esc(url)}" target="_blank" rel="noopener noreferrer" class="badge badge-info" style="font-size:10px;text-decoration:none;padding:2px 6px;" title="${esc(nome)}">${a.label}</a>`;
               }).join('')}</div>`
             : '';
           return `<tr>
@@ -1030,6 +1040,9 @@ ${cdModalStyles()}
             <td>${cdActionsHtml(p)}</td>
           </tr>`;
         }).join('')}</tbody></table></div>`;
+      window.enhanceProposalHeaderSelect?.('cd_bo_vendor', 'VENDEDOR');
+      window.enhanceProposalHeaderSelect?.('cd_bo_status_filter', 'STATUS');
+      window.wireFluidTableScroll?.(root.closest('.proposals-list-card'));
     } catch (e) {
       root.innerHTML = `<p style="color:#dc2626;padding:16px;">${esc(e.message || 'Falha ao carregar')}</p>`;
     }
@@ -1078,7 +1091,7 @@ ${cdModalStyles()}
       if (nomeEl) nomeEl.value = nome;
       if (info) {
         info.innerHTML = nome
-          ? `<div style="display:inline-flex;align-items:center;gap:6px;background:#ecfdf5;color:#065f46;border:1px solid #a7f3d0;padding:4px 10px;border-radius:6px;font-weight:600;font-size:12px;margin-top:2px;">
+          ? `<div style="display:inline-flex;align-items:center;gap:6px;background:var(--blue-soft,#ebf2ff);color:var(--blue,#1d56c2);border:1px solid #c9dafc;padding:4px 10px;border-radius:8px;font-weight:600;font-size:12px;margin-top:2px;">
               <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/></svg>
               <span>${esc(nome)}</span>
              </div>`
@@ -1200,6 +1213,38 @@ ${cdModalStyles()}
 
     refreshBo(cached) { return renderBo({ cached: cached === true }); },
 
+    _syncPeriodFilterBadge() {
+      const fromEl = document.getElementById('cd_bo_from');
+      const toEl = document.getElementById('cd_bo_to');
+      const btn = document.getElementById('cdPeriodFilterToggle');
+      const dot = document.getElementById('cdPeriodFilterDot');
+      const hasFilter = !!(String(fromEl?.value || '').trim() || String(toEl?.value || '').trim());
+      if (btn) btn.classList.toggle('is-filtered', hasFilter);
+      if (dot) dot.style.display = hasFilter ? '' : 'none';
+    },
+
+    togglePeriodFilter(ev) {
+      if (ev) ev.stopPropagation();
+      const panel = document.getElementById('cdDateFilter');
+      const btn = document.getElementById('cdPeriodFilterToggle');
+      if (!panel) return;
+      const willOpen = !panel.classList.contains('is-open');
+      panel.classList.toggle('is-open', willOpen);
+      if (btn) {
+        btn.classList.toggle('is-open', willOpen);
+        btn.setAttribute('aria-expanded', willOpen ? 'true' : 'false');
+      }
+    },
+
+    applyPeriodFilter() {
+      this._syncPeriodFilterBadge();
+      const panel = document.getElementById('cdDateFilter');
+      const btn = document.getElementById('cdPeriodFilterToggle');
+      if (panel) panel.classList.remove('is-open');
+      if (btn) { btn.classList.remove('is-open'); btn.setAttribute('aria-expanded', 'false'); }
+      return renderBo({ cached: true });
+    },
+
     clearBoFilters() {
       ['cd_bo_q', 'cd_bo_from', 'cd_bo_to', 'cd_bo_vendor', 'cd_bo_status_filter'].forEach((id) => {
         const el = document.getElementById(id);
@@ -1207,6 +1252,11 @@ ${cdModalStyles()}
       });
       const first = document.querySelector('input[name="cdDateFieldRadio"][value="criacao"]');
       if (first) first.checked = true;
+      this._syncPeriodFilterBadge();
+      const panel = document.getElementById('cdDateFilter');
+      const btn = document.getElementById('cdPeriodFilterToggle');
+      if (panel) panel.classList.remove('is-open');
+      if (btn) { btn.classList.remove('is-open'); btn.setAttribute('aria-expanded', 'false'); }
       return renderBo({ cached: true });
     },
 

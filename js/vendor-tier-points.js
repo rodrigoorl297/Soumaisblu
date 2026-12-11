@@ -353,6 +353,7 @@ const VendorTierPoints = (() => {
   }
 
   async function onLogin(user) {
+    if (!ELIGIBLE_ROLES.has(String(user?.role || '').trim().toLowerCase())) return { synced: false };
     // Garante cache de parceiros antes de decidir elegibilidade (evita crédito indevido no login).
     if (typeof refreshPartnerRootIdsCache === 'function') {
       try { await refreshPartnerRootIdsCache(); } catch (_) { /* noop */ }

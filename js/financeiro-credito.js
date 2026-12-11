@@ -223,8 +223,8 @@
 
   function finGridRow(label, fieldHtml) {
     return `<tr>
-      <th style="width:34%;text-align:left;padding:10px 12px;background:var(--color-surface-2);font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:.03em;white-space:nowrap;">${esc(label)}</th>
-      <td style="padding:8px 12px;">${fieldHtml}</td>
+      <th class="fin-grid-th">${esc(label)}</th>
+      <td class="fin-grid-td">${fieldHtml}</td>
     </tr>`;
   }
 

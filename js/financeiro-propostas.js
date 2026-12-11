@@ -60,13 +60,13 @@
   }
 
   function blackBar(title) {
-    return `<div style="background:#111;color:#fff;padding:10px 16px;font-family:var(--font-display,'Nunito',sans-serif);font-weight:800;font-size:13px;letter-spacing:.04em;text-transform:uppercase;margin:0 0 0;border-radius:var(--radius-md,8px) var(--radius-md,8px) 0 0;">${esc(title)}</div>`;
+    return `<div class="fin-card-head-bar">${esc(title)}</div>`;
   }
 
   function finGridRow(label, fieldHtml) {
     return `<tr>
-      <th style="width:34%;text-align:left;padding:10px 12px;background:var(--color-surface-2);font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:.03em;white-space:nowrap;">${esc(label)}</th>
-      <td style="padding:8px 12px;">${fieldHtml}</td>
+      <th class="fin-grid-th">${esc(label)}</th>
+      <td class="fin-grid-td">${fieldHtml}</td>
     </tr>`;
   }
 
@@ -668,7 +668,7 @@
               </tbody>
             </table>
           </div>
-          <div style="background:#111;color:#fff;padding:10px 16px;font-weight:800;font-size:13px;text-transform:uppercase;letter-spacing:.04em;border-radius:var(--radius-md,8px);margin-bottom:12px;text-align:center;">Debitar parceiro</div>
+          <div class="fin-card-head-bar" style="border-radius:12px;margin-bottom:12px;">Debitar parceiro</div>
           <button type="button" class="btn btn-primary btn-full" onclick="FinPropostas.salvarDebitoParceiro('${prefix}')">Confirmar débito ao parceiro</button>
         </div>
       </div>${embedded ? '' : '<div id="debHistorico" style="margin-top:20px;"></div>'}`;

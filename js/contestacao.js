@@ -82,48 +82,14 @@
 
   const Contestacao = {
     ensureUi() {
-      const isJuridicoHub = /juridico-manager\.html/i.test(String(location.pathname || ''))
-        || document.body.classList.contains('leads-app');
-      const nav = document.querySelector('.sidebar-nav');
-      const main = document.querySelector('.page-content');
-      if (!nav || !main) return;
-
-      if (!isJuridicoHub && !document.getElementById('navContestacao') && (canRespond() || canManage())) {
-        const btn = document.createElement('button');
-        btn.type = 'button';
-        btn.className = 'nav-item contestacao-nav';
-        btn.id = 'navContestacao';
-        btn.dataset.section = 'secContestacao';
-        btn.innerHTML = `${navIconHtml('scale')}<span class="nav-label">${canManage() && !canRespond() ? 'Esteira Contestação' : 'Contestação'}</span>`;
-        const anchor = document.getElementById('navTimEsteira') || document.getElementById('navManageProposals');
-        if (anchor?.nextSibling) anchor.parentNode.insertBefore(btn, anchor.nextSibling);
-        else nav.appendChild(btn);
-      }
-
-      const navBtn = document.getElementById('navContestacao');
-      if (navBtn && !navBtn.dataset.navWired) {
-        navBtn.dataset.navWired = '1';
-        navBtn.addEventListener('click', () => {
-          if (typeof window.navigateTo === 'function') window.navigateTo('secContestacao');
-          else if (typeof navigateTo === 'function') navigateTo('secContestacao');
-          this.render();
-        });
-        if (typeof window.wireNavButton === 'function') window.wireNavButton(navBtn);
-      }
-
-      if (!isJuridicoHub && !document.getElementById('secContestacao')) {
-        const sec = document.createElement('section');
-        sec.className = 'section';
-        sec.id = 'secContestacao';
-        sec.innerHTML = '<div id="contestacaoRoot"></div>';
-        main.appendChild(sec);
-      }
-      this.ensureModals();
+      /* Esteira Contestação removida da interface */
+      document.querySelectorAll('#navContestacao, .contestacao-nav, #secContestacao').forEach(el => el.remove());
     },
 
-    applyNavVisibility(cfg) {
-      const show = cfg?.canContestacao !== false && (canRespond() || canManage());
-      document.querySelectorAll('.contestacao-nav').forEach(el => { el.style.display = show ? '' : 'none'; });
+    applyNavVisibility() {
+      document.querySelectorAll('#navContestacao, .contestacao-nav, #secContestacao').forEach(el => {
+        el.style.display = 'none';
+      });
     },
 
     async render() {
