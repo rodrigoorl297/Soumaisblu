@@ -2326,3 +2326,25 @@ window.clearSkeleton = clearSkeleton;
     attach();
   }
 })();
+
+/* Calendario pessoal: link comum a todos os perfis; permissoes validadas pela API. */
+(function () {
+  function addCalendarLink() {
+    const nav = document.querySelector('#sidebar .sidebar-nav, #finSidebarNav, .sidebar-nav');
+    if (!nav || document.getElementById('navCalendar')) return;
+    const link = document.createElement('a');
+    link.id = 'navCalendar';
+    link.className = 'nav-item calendar-nav';
+    link.href = typeof Auth !== 'undefined' && typeof Auth.pageHref === 'function' ? Auth.pageHref('calendario.html') : (location.pathname.includes('/pages/') ? 'calendario.html' : 'pages/calendario.html');
+    const icon = document.createElement('span');
+    icon.className = 'nav-icon';
+    icon.setAttribute('aria-hidden', 'true');
+    icon.textContent = '▦';
+    const label = document.createElement('span');
+    label.textContent = 'Calendário';
+    link.append(icon, label);
+    nav.append(link);
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', addCalendarLink, { once: true });
+  else addCalendarLink();
+})();
