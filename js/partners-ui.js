@@ -171,7 +171,7 @@
           <div style="flex:1;min-width:0;"><div style="font-weight:700;font-size:13px;">${esc(pr.numero || pr.id)} · ${esc(pr.clientName || '—')}</div>
           <div style="font-size:11px;color:var(--color-text-muted);">${esc(pr.vendorName || '—')} · ${String(pr.createdAt || pr.created_at || '').slice(0, 10)}</div></div>
           <span class="badge ${badge}" style="font-size:10px;">${esc(st)}</span>
-          <strong style="font-size:12px;color:var(--color-success);white-space:nowrap;">${fmtR(typeof DB.proposalAmount === 'function' ? DB.proposalAmount(pr) : 0)}</strong></div>`;
+          <strong style="font-size:12px;color:var(--blue);white-space:nowrap;">${fmtR(typeof DB.proposalAmount === 'function' ? DB.proposalAmount(pr) : 0)}</strong></div>`;
       }).join('')
       : '<div class="text-muted text-center" style="padding:16px;font-size:13px;">Nenhuma proposta desta organização.</div>';
     const stat = typeof statCardHtml === 'function' ? statCardHtml : () => '';
@@ -273,7 +273,7 @@
         ? ''
         : `<button class="btn btn-ghost btn-sm" onclick="partnerToggleActive('${esc(p.id)}')">${live ? 'Desativar' : 'Ativar'}</button>`;
 
-      return `<div class="card card-padded" style="margin-bottom:var(--space-lg);${pStatus === 'analise' ? 'border-left:4px solid #f59e0b;' : ''}">
+      return `<div class="card card-padded partner-org-card" data-partner-search="${esc(`${p.razao_social || ''} ${u?.name || ''} ${p.cnpj || ''} ${p.email || ''}`.toLowerCase())}" style="margin-bottom:var(--space-lg);${pStatus === 'analise' ? 'border-left:4px solid #f59e0b;' : ''}">
         <div style="display:flex;align-items:flex-start;gap:14px;flex-wrap:wrap;">
           <div style="flex:1;min-width:220px;">
             <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
@@ -299,12 +299,25 @@
     }).join('');
 
     const fmtR = (v) => 'R$ ' + parseFloat(v || 0).toLocaleString('pt-BR', { minimumFractionDigits: 2 });
-    box.innerHTML = `<div class="stat-grid" style="margin-bottom:var(--space-lg);">${[
+    const searchBarHtml = `<div style="display:flex;align-items:center;gap:10px;margin-bottom:var(--space-md);flex-wrap:wrap;">
+      <div class="search-bar" style="width:min(360px,100%);">
+        <span class="search-icon"></span>
+        <input type="text" id="partnersQuickSearch" placeholder="Filtrar parceiro por razão social, CNPJ ou e-mail..." oninput="filterPartnersCards(this.value)"/>
+      </div>
+    </div>`;
+    window.filterPartnersCards = function (q) {
+      const term = String(q || '').trim().toLowerCase();
+      document.querySelectorAll('#partnersContent .partner-org-card').forEach((card) => {
+        const hay = card.dataset.partnerSearch || '';
+        card.style.display = (!term || hay.includes(term)) ? '' : 'none';
+      });
+    };
+    box.innerHTML = `<div class="stat-grid" style="margin-bottom:var(--space-md);">${[
       stat({ icon: 'partners', color: 'blue', label: 'Parceiros ativos', value: partners.filter((x) => x.active !== false).length, sub: `${partners.length} cadastrados` }),
-      stat({ icon: 'proposals', color: 'orange', label: 'Propostas (rede)', value: netProps, sub: 'todas as organizações' }),
-      stat({ icon: 'clients', color: 'green', label: 'Clientes (rede)', value: netClients, sub: 'vinculados aos parceiros' }),
-      stat({ icon: 'billing', color: 'yellow', label: 'Faturamento rede (mês)', value: fmtR(netBilling), sub: 'soma dos parceiros', valueStyle: 'font-size:17px;' }),
-    ].join('')}</div>${cardsHtml}`;
+      stat({ icon: 'proposals', color: 'blue', label: 'Propostas (rede)', value: netProps, sub: 'todas as organizações' }),
+      stat({ icon: 'clients', color: 'blue', label: 'Clientes (rede)', value: netClients, sub: 'vinculados aos parceiros' }),
+      stat({ icon: 'billing', color: 'blue', label: 'Faturamento rede (mês)', value: fmtR(netBilling), sub: 'soma dos parceiros', valueStyle: 'font-size:17px;' }),
+    ].join('')}</div>${searchBarHtml}${cardsHtml}`;
   }
 
   async function partnerActivate(partnerId) {

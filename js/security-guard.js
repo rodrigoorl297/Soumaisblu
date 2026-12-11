@@ -10,6 +10,7 @@
     host === '' ||
     host === 'localhost' ||
     host === '127.0.0.1' ||
+    /^(192\.168\.|10\.|172\.(1[6-9]|2\d|3[01])\.)/.test(host) ||
     window.location.protocol === 'file:';
 
   /** Remove truques de debug da roleta em produção (localStorage manipulável). */

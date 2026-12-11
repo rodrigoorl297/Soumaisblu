@@ -8,7 +8,6 @@
       return Auth.adminPageHref();
     }
     if (role === 'rh') return Auth.pageHref('rh-manager.html');
-    if (role === 'juridico') return Auth.pageHref('juridico-manager.html');
     return Auth.employeePageHref();
   }
 

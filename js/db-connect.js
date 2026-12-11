@@ -7,9 +7,11 @@
   const PROD_SITE = String(c.PIX_REMOTE_SITE || 'https://www.soumaisblu.com.br').replace(/\/+$/, '');
   const host = String(location.hostname || '').toLowerCase();
   const proto = String(location.protocol || '');
+  const isLanIp = /^(192\.168\.|10\.|172\.(1[6-9]|2\d|3[01])\.)/.test(host);
   const isLocal =
     host === 'localhost' ||
     host === '127.0.0.1' ||
+    isLanIp ||
     host === '' ||
     proto === 'file:';
   const origin = String(location.origin || '').replace(/\/+$/, '');
@@ -104,13 +106,13 @@
     delete c.FORCE_HOSTINGER;
   }
 
-  /* Debug ingest só em localhost — evita CORS/loopback no site publicado */
-  if (!isLocal && typeof window.fetch === 'function' && !window.__SOUBLU_FETCH_DBG_GUARD__) {
+  /* Debug ingest: bloqueia chamadas a portas locais de debug no celular/Wi-Fi e no site publicado */
+  if ((isLanIp || !isLocal) && typeof window.fetch === 'function' && !window.__SOUBLU_FETCH_DBG_GUARD__) {
     window.__SOUBLU_FETCH_DBG_GUARD__ = true;
     const _fetchOrig = window.fetch.bind(window);
     window.fetch = function soubluFetchGuard(input, init) {
       const url = typeof input === 'string' ? input : (input && input.url) || '';
-      if (String(url).includes('127.0.0.1:7816')) {
+      if (/127\.0\.0\.1:(7816|7585)/.test(String(url))) {
         return Promise.resolve(new Response(null, { status: 204 }));
       }
       return _fetchOrig(input, init);

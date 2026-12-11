@@ -1,0 +1,275 @@
+/* Tema visual inspirado no Juris (paleta azul SOU+BLU) — mapeado para as classes do rh-manager.html.
+   Carregado por último para sobrepor os estilos existentes. */
+@import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@400;500;600;700;800&display=swap');
+
+:root {
+  --jr-blue: #2563eb;
+  --jr-blue-hover: #1d4ed8;
+  --jr-ink: #1e293b;
+  --jr-muted: #64748b;
+  --jr-line: #e2e8f0;
+  --jr-bg: #fbfcfe;
+  --jr-panel: #ffffff;
+  --jr-inset: #f1f5fb;
+  --jr-mint: #dbeafe;
+  --jr-side: #0f1f3d;
+  --jr-radius: 22px;
+  --font-display: 'Manrope', 'DM Sans', Arial, sans-serif;
+  --font-body: 'DM Sans', Arial, sans-serif;
+  --bs-primary: #2563eb;
+  --bs-primary-rgb: 37, 99, 235;
+  --bs-body-color: #1e293b;
+  --bs-body-bg: #fbfcfe;
+  --bs-border-color: #e2e8f0;
+}
+
+body.leads-app {
+  background: var(--jr-bg) !important;
+  color: var(--jr-ink);
+  font-family: var(--font-body);
+  line-height: 1.6;
+}
+body.leads-app h1, body.leads-app h2, body.leads-app h3, body.leads-app h4 {
+  font-family: var(--font-display);
+  color: var(--jr-ink);
+  letter-spacing: -0.03em;
+}
+.text-muted { color: var(--jr-muted) !important; }
+
+/* ===== Sidebar flutuante escura ===== */
+.leads-app .sidebar {
+  background: var(--jr-side) !important;
+  color: #edf2fb;
+  border: 1px solid #2a3f66 !important;
+  border-radius: 30px;
+  position: fixed;
+  top: 15px; bottom: 15px; left: 16px;
+  height: auto;
+  width: 232px;
+  padding: 18px 14px;
+  display: flex;
+  flex-direction: column;
+  overflow-y: auto;
+  scrollbar-width: thin;
+  box-shadow: none;
+}
+.leads-app .sidebar-header {
+  display: flex; align-items: center; gap: 10px;
+  padding: 4px 8px 16px;
+  border-bottom: 1px solid #2a3f66;
+  background: transparent !important;
+}
+.leads-app .sidebar-header img { border-radius: 10px; }
+.leads-app .logo-text {
+  color: #f5f8ff !important;
+  font-family: var(--font-display);
+  font-size: 24px; font-weight: 800; letter-spacing: -1px;
+}
+.leads-app .logo-text span { color: #93c5fd !important; }
+
+.leads-app .sidebar-nav { display: flex; flex-direction: column; gap: 4px; padding: 0; }
+.leads-app .nav-section-label {
+  color: #8ea3c7 !important;
+  font-size: 12px; letter-spacing: 1.6px; text-transform: uppercase;
+  margin: 20px 10px 8px;
+}
+.leads-app .nav-item {
+  display: flex; align-items: center; gap: 12px;
+  color: #b8c6e0 !important;
+  padding: 10px 14px;
+  min-height: 42px;
+  border-radius: 999px;
+  font-size: 14px; font-weight: 500;
+  cursor: pointer;
+  background: transparent;
+  border: 0;
+  transition: background-color .16s ease, color .16s ease;
+}
+.leads-app .nav-item:hover { background: #1c2f55 !important; color: #fff !important; }
+.leads-app .nav-item.active {
+  background: var(--jr-mint) !important;
+  color: #0f2a5c !important;
+  font-weight: 600;
+  box-shadow: none;
+}
+.leads-app .nav-item.active::before, .leads-app .nav-item.active::after { display: none !important; }
+.leads-app .nav-icon { color: inherit !important; display: inline-flex; }
+
+.leads-app .sidebar-footer {
+  margin-top: auto; padding-top: 14px;
+  border-top: 1px solid #2a3f66;
+  background: transparent !important;
+}
+.leads-app .sidebar-user { display: flex; align-items: center; gap: 10px; cursor: pointer; background: transparent !important; }
+.leads-app .user-avatar {
+  width: 36px; height: 36px; border-radius: 50%;
+  background: #2a4473 !important; color: #cfe0ff !important;
+  display: grid; place-items: center; font-weight: 700;
+}
+.leads-app .user-name { color: #e6edf8 !important; font-weight: 600; }
+.leads-app .user-role { color: #9fb0cf !important; font-size: 13px; }
+
+/* ===== Área principal ===== */
+.leads-app .main-content {
+  margin-left: 264px !important;
+  background: var(--jr-bg) !important;
+  padding: 0 40px 40px;
+  min-height: 100vh;
+}
+.leads-app .topbar {
+  background: transparent !important;
+  border: 0 !important;
+  box-shadow: none !important;
+  height: 72px;
+  padding: 0;
+  display: flex; align-items: center; justify-content: space-between;
+}
+.leads-app .topbar h1, .leads-app #pageTitle {
+  font-size: clamp(26px, 2.6vw, 38px);
+  font-weight: 700;
+  letter-spacing: -0.055em;
+  margin: 0;
+}
+.leads-app .topbar-actions { display: flex; align-items: center; gap: 10px; }
+.leads-app .avatar, .leads-app .avatar-sm {
+  background: #edf1f5; color: #42617d; border-radius: 50%;
+}
+
+/* ===== Cards / painéis ===== */
+.leads-app .card,
+.leads-app .profile-header,
+.leads-app .kanban-col {
+  background: var(--jr-panel) !important;
+  border: 1px solid var(--jr-line) !important;
+  border-radius: var(--jr-radius) !important;
+  box-shadow: none !important;
+}
+.leads-app .card-padded { padding: clamp(17px, 1.9vw, 26px) !important; }
+.leads-app .page-header h2 { font-size: 26px !important; font-weight: 700 !important; letter-spacing: -0.04em; }
+.leads-app .kanban-col { background: var(--jr-inset) !important; }
+.leads-app .kanban-col-title { font-family: var(--font-display); font-weight: 650; color: var(--jr-ink); }
+
+/* ===== Botões ===== */
+.leads-app .btn { border-radius: 999px; font-weight: 600; font-family: var(--font-body); }
+.leads-app .btn-primary {
+  background: var(--jr-blue) !important;
+  border-color: var(--jr-blue) !important;
+  color: #fff !important;
+  box-shadow: none !important;
+}
+.leads-app .btn-primary:hover { background: var(--jr-blue-hover) !important; border-color: var(--jr-blue-hover) !important; }
+.leads-app .btn-outline, .leads-app .btn-outline-primary, .leads-app .btn-secondary {
+  background: #fff !important;
+  border: 1px solid var(--jr-line) !important;
+  color: var(--jr-ink) !important;
+}
+.leads-app .btn-outline:hover, .leads-app .btn-secondary:hover { background: var(--jr-inset) !important; }
+.leads-app .btn-ghost { background: transparent !important; color: var(--jr-muted) !important; border: 0 !important; }
+.leads-app .btn-ghost:hover { background: var(--jr-inset) !important; color: var(--jr-ink) !important; }
+
+/* ===== Tabelas ===== */
+.leads-app .table-wrap { border-radius: var(--jr-radius); overflow: auto; }
+.leads-app .data-table { width: 100%; border-collapse: collapse; }
+.leads-app .data-table th {
+  background: var(--jr-inset) !important;
+  color: var(--jr-muted) !important;
+  font-weight: 500; font-size: 13px;
+  text-transform: none; letter-spacing: 0;
+  padding: 13px 22px;
+  border-bottom: 1px solid var(--jr-line);
+}
+.leads-app .data-table td { padding: 16px 22px; border-bottom: 1px solid #eef2f7; color: var(--jr-ink); }
+.leads-app .data-table tbody tr:hover { background: #f5f8ff !important; }
+
+/* ===== Formulários ===== */
+.leads-app input:not([type=checkbox]):not([type=radio]),
+.leads-app select, .leads-app textarea, .leads-app .form-control, .leads-app .form-select {
+  border: 1px solid #dbe3ef !important;
+  border-radius: 10px !important;
+  background-color: #fff;
+  color: var(--jr-ink);
+}
+.leads-app input:focus, .leads-app select:focus, .leads-app textarea:focus,
+.leads-app .form-control:focus, .leads-app .form-select:focus {
+  outline: 2px solid #bfd4fb !important;
+  border-color: #5b8def !important;
+  box-shadow: none !important;
+}
+.leads-app input[type=checkbox], .leads-app input[type=radio] { accent-color: var(--jr-blue); }
+.leads-app label { color: #475569; font-weight: 500; }
+
+/* ===== Modais ===== */
+.leads-app .modal-overlay, .leads-app .modal-backdrop {
+  background: #14182b70 !important;
+  backdrop-filter: blur(5px);
+}
+.leads-app .modal-content, .leads-app .modal-box, .leads-app .modal-dialog .modal-content {
+  border-radius: 20px !important;
+  border: 1px solid var(--jr-line) !important;
+  box-shadow: 0 25px 90px #10152b30 !important;
+}
+
+/* ===== Badges ===== */
+.leads-app .badge { border-radius: 999px; font-weight: 500; }
+
+/* ===== Loader ===== */
+.leads-app .loader-overlay { background: var(--jr-bg) !important; }
+.leads-app .loader-spinner { border-top-color: var(--jr-blue) !important; }
+
+/* Foco acessível */
+.leads-app button:focus-visible, .leads-app a:focus-visible { outline: 2px solid #2563eb; outline-offset: 4px; }
+
+/* ===== Responsivo ===== */
+@media (max-width: 850px) {
+  .leads-app .sidebar { width: 66px; padding: 14px 8px; left: 9px; }
+  .leads-app .logo-text, .leads-app .nav-section-label, .leads-app .user-info { display: none; }
+  .leads-app .nav-item { font-size: 0; justify-content: center; padding: 12px 0; gap: 0; }
+  .leads-app .sidebar-header { justify-content: center; padding: 4px 0 14px; }
+  .leads-app .main-content { margin-left: 86px !important; padding: 0 20px 30px; }
+}
+@media (max-width: 580px) {
+  .leads-app .sidebar {
+    position: sticky; top: 8px; left: auto; bottom: auto;
+    width: auto; margin: 8px 10px 0; border-radius: 20px; padding: 6px;
+    flex-direction: row; overflow-x: auto; z-index: 20;
+  }
+  .leads-app .sidebar-header, .leads-app .sidebar-footer, .leads-app .nav-section-label { display: none; }
+  .leads-app .sidebar-nav { flex-direction: row; gap: 4px; }
+  .leads-app .nav-item { flex-shrink: 0; min-width: 48px; }
+  .leads-app .main-content { margin-left: 0 !important; padding: 0 16px 24px; }
+  .leads-app .app-layout { display: block !important; }
+}
+
+
+/* ===== Ajustes pela referência (Visão geral) ===== */
+.leads-app .page-header { align-items: flex-end !important; margin-bottom: 28px !important; }
+.leads-app .jr-page-title {
+  font-family: var(--font-display);
+  font-size: clamp(26px, 2.6vw, 36px);
+  font-weight: 700;
+  letter-spacing: -0.055em;
+  line-height: 1.15;
+  margin: 0 0 6px;
+  color: var(--jr-ink);
+}
+.leads-app .page-header-text p { color: var(--jr-muted) !important; font-size: 15px !important; margin: 0; }
+.leads-app .page-header .btn-primary { padding: 10px 20px; font-size: 14px; }
+
+/* Topbar: título à esquerda, ações em pílulas à direita */
+.leads-app #topbarUserName { font-size: 14px; font-weight: 600; color: var(--jr-ink) !important; }
+.leads-app .topbar-actions .btn-sm {
+  min-height: 40px; padding: 0 16px; font-size: 14px;
+  border: 1px solid var(--jr-line) !important;
+  background: #fff !important; color: var(--jr-ink) !important;
+}
+.leads-app .topbar-actions .btn-sm:hover { background: var(--jr-inset) !important; }
+.leads-app #topbarAvatar {
+  width: 36px; height: 36px; border-radius: 50%;
+  display: grid; place-items: center;
+  background: #e6edf8 !important; color: #2a4473 !important;
+  font-size: 13px; font-weight: 700; cursor: pointer;
+}
+
+/* Cards com cabeçalho no estilo "Seu resumo" */
+.leads-app .card h3 { font-size: 20px; letter-spacing: -0.035em; }
+.leads-app .card .card { background: var(--jr-inset) !important; border-radius: 18px !important; }

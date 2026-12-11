@@ -6,26 +6,52 @@
   <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate"/>
   <meta http-equiv="Pragma" content="no-cache"/>
   <meta http-equiv="Expires" content="0"/>
-  <script>window.SOUBLU_TREINAMENTOS_PAGE = true;</script>
-  <script>window.SOUBLU_SKIP_BACK_TRAP = true;</script>
-  <script charset="UTF-8" src="../js/base-path.js?v=trn-quiz4"></script>
-  <script charset="UTF-8" src="../js/db-connect.js?v=dbg-guard1"></script>
+  <script>
+    window.SOUBLU_TREINAMENTOS_PAGE = true;
+    window.SOUBLU_SKIP_BACK_TRAP = true;
+    window.SOUBLU_TRN_EMBED = (function () {
+      try {
+        return new URLSearchParams(window.location.search).get('embed') === '1' || window.self !== window.top;
+      } catch (_) { return false; }
+    })();
+    (function _syncTrnTheme() {
+      function apply(th) {
+        if (th === 'dark' || th === 'light') {
+          document.documentElement.setAttribute('data-theme', th);
+        }
+      }
+      try {
+        if (window.self !== window.top && window.parent && window.parent.document) {
+          const pRoot = window.parent.document.documentElement;
+          const pTheme = pRoot.getAttribute('data-theme');
+          if (pTheme) apply(pTheme);
+          new MutationObserver(() => apply(pRoot.getAttribute('data-theme'))).observe(pRoot, {
+            attributes: true,
+            attributeFilter: ['data-theme'],
+          });
+        }
+      } catch (_) { /* cross-origin fallback */ }
+      window.addEventListener('storage', (ev) => {
+        if (ev.key && /theme/i.test(ev.key) && ev.newValue) apply(ev.newValue);
+      });
+    })();
+  </script>
+  <script charset="UTF-8" src="../js/base-path.js?v=trn20261211a"></script>
+  <script charset="UTF-8" src="../js/db-connect.js?v=mob20261211a"></script>
   <title>Treinamentos · SOU+BLU</title>
   <meta name="description" content="Plataforma de Treinamentos - SOU+BLU"/>
-  <!-- LMS_BUILD=trn-rodrigo-exempt1 -->
   <link rel="icon" href="../images/logo.png?v=blu1" type="image/png" sizes="32x32"/>
   <link rel="apple-touch-icon" href="../images/logo.png?v=blu1"/>
   <link rel="preconnect" href="https://fonts.googleapis.com"/>
-  <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@600;700;800;900&family=Barlow:wght@400;500;600;700&display=swap" rel="stylesheet"/>
-  <link href="../css/bootstrap.min.css?v=bs533" rel="stylesheet" crossorigin="anonymous"/>
-  <link rel="stylesheet" href="../css/variables.css?v=bs-tokens1"/>
-  <link rel="stylesheet" href="../css/global.css?v=sim-fab2"/>
-  <link rel="stylesheet" href="../css/layout.css?v=prop-topbar1"/><link rel="stylesheet" href="../css/brand-blu.css?v=blu2"/>
-  <link rel="stylesheet" href="../css/colors-orange.css"/>
-  <link rel="stylesheet" href="../css/trainings.css?v=trn-quiz4"/>
-  <link rel="stylesheet" href="../css/training-tracks.css?v=trn-quiz4"/><link rel="stylesheet" href="../css/bootstrap-bridge.css?v=prop-cfg-pro2"/>
+  <link rel="stylesheet" href="../css/juris-app.css?v=mob20261211a"/>
+  <link rel="stylesheet" href="../css/trainings.css?v=trn20261211a"/>
+  <link rel="stylesheet" href="../css/training-tracks.css?v=trn20261211a"/>
 </head>
 <body class="treinamentos-app trn-no-sidebar">
+  <script>
+    if (window.SOUBLU_TRN_EMBED) document.body.classList.add('trn-embedded');
+  </script>
+
   <!-- Loader -->
   <div id="globalLoader" class="loader-overlay">
     <div class="loader-spinner"></div>
@@ -39,36 +65,50 @@
   <div class="app-layout" id="appLayout" style="display:none;">
     <div class="main-area" id="mainArea">
 
-      <!-- ── Topbar (Clube-style) ── -->
+      <!-- ── Topbar (somente modo standalone; oculto automaticamente em ?embed=1) ── -->
       <header class="topbar trn-topbar">
         <div class="trn-topbar-left">
-          <button type="button" class="trn-back-btn" onclick="navigateBack()" title="Voltar ao painel">
-            <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="19" y1="12" x2="5" y2="12"/><polyline points="12 19 5 12 12 5"/></svg>
-            <span>Voltar</span>
+          <button type="button" class="btn btn-outline btn-sm" onclick="navigateBack()" title="Voltar ao painel">
+            <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="margin-right:4px;vertical-align:middle;"><line x1="19" y1="12" x2="5" y2="12"/><polyline points="12 19 5 12 12 5"/></svg>Painel
           </button>
-          <span class="trn-topbar-brand">SOU+BLU Treinamentos</span>
-          <span class="trn-topbar-section" id="trnTopbarSection"></span>
+          <span class="trn-topbar-brand">Treinamentos</span>
+          <span class="trn-topbar-section" id="trnTopbarSection">Catálogo</span>
         </div>
-        <div class="trn-topbar-actions">
-          <button type="button" class="trn-nav-btn" id="trnNavCatalogo" onclick="trnGoTab('tab-catalog')" title="Catálogo de cursos">Catálogo</button>
-          <button type="button" class="trn-nav-btn" id="trnNavTrilhas" onclick="trnGoTab('tab-trilhas')" title="Trilhas de aprendizado">Trilhas</button>
-          <button type="button" class="trn-gestao-btn trainings-manage-nav" id="trnNavGestao" onclick="trnGoTab('tab-gestao')" style="display:none;">
-            <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
-            Gestão
+        <div class="topbar-actions">
+          <button type="button" class="btn btn-ghost btn-sm" onclick="Auth.logout()">
+            <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="margin-right:4px;vertical-align:middle;"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>Sair
           </button>
-          <button type="button" class="trn-nav-btn trainings-rh-nav" id="trnNavNotas" onclick="trnGoTab('tab-notas')" style="display:none;">Notas RH</button>
-          <div class="trn-topbar-user">
-            <div class="trn-topbar-avatar" id="userAvatar">?</div>
-            <div>
-              <div class="trn-topbar-user-name" id="userName">–</div>
-              <div class="trn-topbar-user-role" id="userRole">Colaborador</div>
-            </div>
-          </div>
         </div>
       </header>
 
       <!-- ── Page content ── -->
       <main class="page-content" id="trnPageContent">
+
+        <!-- ── Sub-navegação Editorial (visível em Desktop, Mobile e Embed) ── -->
+        <div class="trn-subnav-bar" id="trnSubnavBar">
+          <div class="trn-subnav-title">
+            <h1 id="trnHeaderTitle">Treinamentos</h1>
+            <p id="trnHeaderSub">Cursos obrigatórios, trilhas de formação, provas e acompanhamento de progresso.</p>
+          </div>
+          <nav class="trn-tabs" role="tablist" aria-label="Seções de Treinamentos">
+            <button type="button" class="trn-tab-btn is-active" id="trnNavCatalogo" onclick="trnGoTab('tab-catalog')">
+              <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg>
+              <span>Catálogo</span>
+            </button>
+            <button type="button" class="trn-tab-btn" id="trnNavTrilhas" onclick="trnGoTab('tab-trilhas')">
+              <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="22 7 13.5 15.5 8.5 10.5 2 17"/><polyline points="16 7 22 7 22 13"/></svg>
+              <span>Trilhas</span>
+            </button>
+            <button type="button" class="trn-tab-btn trainings-manage-nav" id="trnNavGestao" onclick="trnGoTab('tab-gestao')" style="display:none;">
+              <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/></svg>
+              <span>Gestão</span>
+            </button>
+            <button type="button" class="trn-tab-btn trainings-rh-nav" id="trnNavNotas" onclick="trnGoTab('tab-notas')" style="display:none;">
+              <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/><rect x="8" y="2" width="8" height="4" rx="1"/><path d="m9 14 2 2 4-4"/></svg>
+              <span>Notas RH</span>
+            </button>
+          </nav>
+        </div>
 
         <!-- ═══ TAB: Catálogo de Cursos ═══ -->
         <div class="tab-content active" id="tab-catalog">
@@ -106,22 +146,37 @@
   </div>
 
   <!-- Scripts -->
-  <script charset="UTF-8" src="../js/security-guard.js"></script>
+  <script charset="UTF-8" src="../js/security-guard.js?v=mob20261211a"></script>
   <script charset="UTF-8" src="../js/config.js?v=storage-20261110"></script>
-  <script charset="UTF-8" src="../js/ui.js?v=storage-20261110"></script>
+  <script charset="UTF-8" src="../js/ui.js?v=31e99c399615"></script>
   <script charset="UTF-8" src="../js/db.js?v=dbg-guard1"></script>
-  <script charset="UTF-8" src="../js/auth.js?v=trn-quiz4"></script>
-  <script charset="UTF-8" src="../js/trainings.js?v=no-trn-alert1"></script>
-  <script charset="UTF-8" src="../js/training-tracks.js?v=trn-quiz4"></script>
+  <script charset="UTF-8" src="../js/auth.js?v=trn20261211a"></script>
+  <script charset="UTF-8" src="../js/trainings.js?v=trn20261211a"></script>
+  <script charset="UTF-8" src="../js/training-tracks.js?v=trn20261211a"></script>
   <script>
-    /* ── Tab labels for topbar section ── */
-    const _TAB_LABELS = {
-      'tab-catalog': '',
-      'tab-meus':    '',
-      'tab-trilhas': 'Trilhas',
-      'tab-gestao':  'Gestão',
-      'tab-notas':   'Notas RH',
+    const _TAB_META = {
+      'tab-catalog': {
+        section: 'Catálogo',
+        title: 'Treinamentos',
+        sub: 'Cursos obrigatórios, materiais técnicos, provas e progresso salvo automaticamente.',
+      },
+      'tab-trilhas': {
+        section: 'Trilhas',
+        title: 'Trilhas de Formação',
+        sub: 'Jornadas estruturadas por setor e nível com emissão de certificado ao concluir.',
+      },
+      'tab-gestao': {
+        section: 'Gestão',
+        title: 'Gestão de Treinamentos',
+        sub: 'Cadastro de cursos, módulos, provas, trilhas e comunicados do mural.',
+      },
+      'tab-notas': {
+        section: 'Notas RH',
+        title: 'Notas e Aproveitamento · RH',
+        sub: 'Controle de aprovações, médias, prazos e histórico de avaliações por colaborador.',
+      },
     };
+
     const _TAB_NAV_IDS = {
       'tab-catalog': 'trnNavCatalogo',
       'tab-meus':    'trnNavCatalogo',
@@ -130,12 +185,13 @@
       'tab-notas':   'trnNavNotas',
     };
 
-    /* ── Tab switching ── */
     function switchTab(tabId) {
-      if (tabId === 'tab-meus') tabId = 'tab-catalog';
+      if (tabId === 'tab-meus' || !_TAB_META[tabId]) tabId = 'tab-catalog';
 
       const player = document.getElementById('coursePlayerRoot');
       if (player) player.style.display = 'none';
+      const subnav = document.getElementById('trnSubnavBar');
+      if (subnav) subnav.style.display = '';
 
       document.querySelectorAll('.tab-content').forEach(el => {
         el.classList.remove('active');
@@ -147,20 +203,20 @@
         target.style.display = '';
       }
 
-      // Update topbar section label
+      const meta = _TAB_META[tabId] || _TAB_META['tab-catalog'];
       const sec = document.getElementById('trnTopbarSection');
-      if (sec) sec.textContent = _TAB_LABELS[tabId] ?? '';
+      if (sec) sec.textContent = meta.section;
+      const hTitle = document.getElementById('trnHeaderTitle');
+      if (hTitle) hTitle.textContent = meta.title;
+      const hSub = document.getElementById('trnHeaderSub');
+      if (hSub) hSub.textContent = meta.sub;
 
-      // Update nav button active state
       Object.values(_TAB_NAV_IDS).forEach(id => {
         const el = document.getElementById(id);
         if (el) el.classList.remove('is-active');
       });
-      const activeNavId = _TAB_NAV_IDS[tabId];
-      if (activeNavId) {
-        const activeNav = document.getElementById(activeNavId);
-        if (activeNav) activeNav.classList.add('is-active');
-      }
+      const activeNav = document.getElementById(_TAB_NAV_IDS[tabId]);
+      if (activeNav) activeNav.classList.add('is-active');
 
       if (tabId === 'tab-catalog') LMS.renderCatalog();
       if (tabId === 'tab-trilhas' && window.TrainingTracks) TrainingTracks.renderTracks('tracksRoot');
@@ -168,18 +224,25 @@
       if (tabId === 'tab-notas' && window.Trainings) Trainings.renderRhReport();
     }
 
-    /* ── Navigate to tab (from topbar buttons) ── */
     function trnGoTab(tabId) {
       switchTab(tabId);
     }
 
-    /* ── Navigate back to panel ── */
     function navigateBack() {
-      const href = typeof Auth !== 'undefined' && Auth.adminPageHrefFresh
+      const role = String(Auth.getSession?.()?.role || '').trim().toLowerCase();
+      if (role === 'vendedor' || role === 'employee') {
+        const empHref = Auth.employeePageHref ? Auth.employeePageHref() : 'employee.html';
+        window.location.replace(empHref);
+        return;
+      }
+      if (role === 'rh') {
+        const rhHref = Auth.rhManagerPageHrefFresh ? Auth.rhManagerPageHrefFresh() : 'rh-manager.html';
+        window.location.replace(rhHref);
+        return;
+      }
+      const href = Auth.adminPageHrefFresh
         ? Auth.adminPageHrefFresh()
-        : (typeof Auth !== 'undefined' && Auth.adminPageHref
-          ? Auth.adminPageHref()
-          : 'admin.html');
+        : (Auth.adminPageHref ? Auth.adminPageHref() : 'admin.html');
       window.location.replace(href);
     }
 
@@ -212,17 +275,6 @@
       _refreshTrainingsAfterBfcache();
     });
 
-    /* ── Modals ── */
-    window.openModal = function(id) {
-      const el = document.getElementById(id);
-      if (el) el.classList.add('open');
-    };
-    window.closeModal = function(id) {
-      const el = document.getElementById(id);
-      if (el) el.classList.remove('open');
-    };
-
-    /* ── Placeholder filter functions (for legacy compat) ── */
     function filterMeusTreinamentos() {}
     function filterGestaoColab() {}
     function filterRhNotas() {}
@@ -237,6 +289,9 @@
        ══════════════════════════════════════════════ */
     const LMS = {
       _currentCategory: 'all',
+      _searchQuery: '',
+      _allCache: [],
+      _userCache: null,
       _courseData: null,
       _currentTraining: null,
       _currentLessonIdx: 0,
@@ -244,9 +299,7 @@
       _playerView: 'lesson',
       _quizModuleIdx: null,
       _userId: null,
-      /** @type {Map<string, object>} trainingId -> attempt (in-memory for catalog/player) */
       _attemptsByTraining: new Map(),
-      /** Soft-migrate localStorage → DB once per training+user */
       _migratedKeys: new Set(),
 
       _CATEGORY_COLORS: {
@@ -262,7 +315,7 @@
         regimento: 'Regimento',
       },
       _categorySvg(cat) {
-        const common = 'xmlns="http://www.w3.org/2000/svg" width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"';
+        const common = 'xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"';
         if (cat === 'obrigatorio') {
           return `<svg ${common}><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>`;
         }
@@ -276,7 +329,6 @@
       },
 
       _progressKey(trainingId, userId) {
-        // v3: invalida progresso local antigo que remigrava após reset no servidor
         return `lms_progress_v3_${trainingId}_${userId}`;
       },
       _clearLegacyLocalProgress(trainingId, userId) {
@@ -318,7 +370,6 @@
         const fromLocal = this._localProgress(trainingId, userId);
         const dbKeys = Object.keys(fromDb.completed || {});
         const localKeys = Object.keys(fromLocal.completed || {});
-        // Após reset no servidor (pending + lesson_progress zerado), ignorar localStorage antigo.
         if (att?.lesson_progress && typeof att.lesson_progress === 'object'
           && (att.status === 'pending' || att.status == null) && !att.passed
           && dbKeys.length === 0
@@ -330,7 +381,6 @@
         if (!dbKeys.length && !localKeys.length) return { completed: {}, module_quiz_scores: {} };
         if (!dbKeys.length) return fromLocal;
         if (!localKeys.length) return fromDb;
-        // Union: DB is source of truth, keep any local-only keys until next persist.
         return {
           completed: { ...fromLocal.completed, ...fromDb.completed },
           percent: fromDb.percent != null ? fromDb.percent : fromLocal.percent,
@@ -376,7 +426,7 @@
         if (!modules.length) return { total: 0, done: 0, pct: 0 };
         let total = 0, done = 0;
         modules.forEach((m, mi) => {
-          (m.lessons || []).forEach((l, li) => {
+          (m.lessons || []).forEach((_, li) => {
             total++;
             if (this.isLessonComplete(training.id, userId, mi, li)) done++;
           });
@@ -397,7 +447,6 @@
         }
       },
 
-      /** Soft-migrate localStorage → DB when attempt has no lesson_progress yet. */
       async _migrateLocalProgress(trainingId, userId) {
         const key = `${trainingId}_${userId}`;
         if (this._migratedKeys.has(key)) return;
@@ -409,21 +458,16 @@
         const rawCompleted = att?.lesson_progress?.completed;
         const dbCompleted = Array.isArray(rawCompleted) ? {} : (rawCompleted && typeof rawCompleted === 'object' ? rawCompleted : {});
         const dbDone = Object.keys(dbCompleted).length > 0;
-        // Servidor foi resetado (pending + 0%): NÃO reenviar progresso antigo do navegador.
         const serverReset = !!(att?.lesson_progress && typeof att.lesson_progress === 'object'
           && (att.status === 'pending' || att.status == null) && !att.passed
           && Number(att.lesson_progress.percent) === 0
           && !dbDone
           && (att.score == null || att.score === ''));
         if (serverReset) {
-          // #region agent log
-          fetch('http://127.0.0.1:7585/ingest/dedb3b14-4a31-406e-8669-bb6fd84699d1',{method:'POST',headers:{'Content-Type':'application/json','X-Debug-Session-Id':'7e786d'},body:JSON.stringify({sessionId:'7e786d',runId:'post-fix',hypothesisId:'RESET',location:'treinamentos.html:_migrateLocalProgress',message:'blocked local remigrate after server reset',data:{trainingId,localKeys:Object.keys(local.completed||{}).length},timestamp:Date.now()})}).catch(()=>{});
-          // #endregion
           this._writeLocalProgress(trainingId, userId, { completed: {}, percent: 0, module_quiz_scores: {} });
           return;
         }
         if (dbDone) {
-          // Prefer DB as source of truth; refresh local cache.
           this._writeLocalProgress(trainingId, userId, this._progressFromAttempt(att));
           return;
         }
@@ -464,31 +508,18 @@
 
       _statusForCourse(att, progress) {
         if (att?.passed || att?.status === 'passed') {
-          return { text: 'Aprovado', kind: 'ok', go: 'REVER' };
+          return { text: 'Aprovado', kind: 'ok', go: 'Rever conteúdo' };
         }
         if (att?.status === 'penalized') {
-          return { text: 'Penalizado', kind: 'bad', go: 'CONTINUAR' };
+          return { text: 'Penalizado', kind: 'bad', go: 'Continuar curso' };
         }
         if (att?.status === 'failed' || (att?.score != null && !att.passed)) {
-          return { text: 'Reprovado', kind: 'bad', go: 'CONTINUAR' };
+          return { text: 'Reprovado', kind: 'bad', go: 'Refazer avaliação' };
         }
         if (progress.done > 0) {
-          return { text: 'Em andamento', kind: 'progress', go: 'CONTINUAR' };
+          return { text: 'Em andamento', kind: 'progress', go: 'Continuar curso' };
         }
-        return { text: 'Pendente', kind: 'pending', go: 'ABRIR' };
-      },
-
-      _dbgLog(hypothesisId, location, message, data) {
-        const payload = { sessionId: '7e786d', runId: 'post-fix', hypothesisId, location, message, data: data || {}, timestamp: Date.now() };
-        try {
-          const key = 'debug_7e786d_logs';
-          const prev = JSON.parse(sessionStorage.getItem(key) || '[]');
-          prev.push(payload);
-          sessionStorage.setItem(key, JSON.stringify(prev.slice(-80)));
-        } catch { /* noop */ }
-        // #region agent log
-        fetch('http://127.0.0.1:7585/ingest/dedb3b14-4a31-406e-8669-bb6fd84699d1',{method:'POST',headers:{'Content-Type':'application/json','X-Debug-Session-Id':'7e786d'},body:JSON.stringify(payload)}).catch(()=>{});
-        // #endregion
+        return { text: 'Pendente', kind: 'pending', go: 'Iniciar curso' };
       },
 
       _parseCourse(training) {
@@ -522,11 +553,6 @@
         try { const p = JSON.parse(str); return p && typeof p === 'object'; } catch { return false; }
       },
 
-      /**
-       * _getFinalQuestions — perguntas da prova geral do curso.
-       * Fonte: content_body.final_quiz / final_questions OU coluna questions do treinamento
-       * (o editor de gestão grava a "Prova Final" em tr.questions).
-       */
       _getFinalQuestions(tr) {
         const course = this._parseCourse(tr);
         const fromCourse = course?.final_quiz?.questions || course?.final_questions || [];
@@ -537,7 +563,7 @@
 
       _finalQuizTitle(tr) {
         const course = this._parseCourse(tr);
-        return course?.final_quiz?.title || 'Perguntas Gerais';
+        return course?.final_quiz?.title || 'Prova Final';
       },
 
       _isFinalQuizComplete(tr, userId) {
@@ -603,13 +629,8 @@
         return { q, options, correct };
       },
 
-      /**
-       * _getModuleQuestions — só usa perguntas do módulo.
-       * Não redistribui tr.questions (prova final) entre módulos — isso sumia a prova geral.
-       */
-      _getModuleQuestions(tr, modIdx, module, modules) {
-        const modQs = (module?.questions || []).map(q => this._normQuestion(q)).filter(Boolean);
-        return modQs;
+      _getModuleQuestions(tr, modIdx, module) {
+        return (module?.questions || []).map(q => this._normQuestion(q)).filter(Boolean);
       },
 
       _courseHasQuizzes(tr, modules) {
@@ -628,9 +649,11 @@
         const u = String(url || '').trim();
         const safe = this._esc(u);
         return `<div class="lms-media-fallback">
-          <div class="lms-media-fallback__icon" aria-hidden="true">▶</div>
+          <div class="lms-media-fallback__icon" aria-hidden="true">
+            <svg xmlns="http://www.w3.org/2000/svg" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="5 3 19 12 5 21 5 3"/></svg>
+          </div>
           <p class="lms-media-fallback__title">${this._esc(label || 'Não foi possível embutir o conteúdo')}</p>
-          <p class="lms-media-fallback__hint">Abra em uma nova aba ou confira o link do material na Gestão.</p>
+          <p class="lms-media-fallback__hint">Abra em uma nova aba ou confira o link do material na aba Gestão.</p>
           ${u ? `<a class="lms-media-fallback__btn" href="${safe}" target="_blank" rel="noopener">Abrir conteúdo</a>` : ''}
         </div>`;
       },
@@ -645,9 +668,6 @@
           else if (/\.(mp4|webm|ogg|mov)(\?|#|$)/i.test(rawUrl)) type = 'video';
           else if (/(youtube\.com|youtu\.be|vimeo\.com)/i.test(rawUrl)) type = 'video';
         }
-        // #region agent log
-        fetch('http://127.0.0.1:7585/ingest/dedb3b14-4a31-406e-8669-bb6fd84699d1',{method:'POST',headers:{'Content-Type':'application/json','X-Debug-Session-Id':'7e786d'},body:JSON.stringify({sessionId:'7e786d',runId:'pre-fix',hypothesisId:'A,B',location:'treinamentos.html:_lessonMediaHtml',message:'lesson media resolve',data:{rawType:lesson.type,resolvedType:type,urlHost:(()=>{try{return new URL(rawUrl,location.origin).host}catch(_){return ''}})(),ext:(rawUrl.split('?')[0].split('.').pop()||'').slice(0,8),hasUrl:!!rawUrl},timestamp:Date.now()})}).catch(()=>{});
-        // #endregion
         if (type === 'video') {
           if (!rawUrl) return this._mediaFallback('', 'Vídeo sem URL cadastrada');
           return this._embedVideo(rawUrl) || this._mediaFallback(rawUrl, 'Vídeo indisponível');
@@ -684,10 +704,6 @@
         return score != null ? Number(score) : null;
       },
 
-      /**
-       * _findResumePosition — primeira aula ou prova pendente no curso.
-       * Ordem: aulas do módulo → prova do módulo → próximo módulo → prova geral.
-       */
       _findResumePosition(tr, userId) {
         const modules = this._getModules(tr);
         for (let mi = 0; mi < modules.length; mi++) {
@@ -716,10 +732,6 @@
         return { view: 'lesson', moduleIdx: 0, lessonIdx: 0, quizModuleIdx: null };
       },
 
-      /**
-       * _hasMoreLearningAhead — ainda há aula/prova à frente da posição atual.
-       * Usado para habilitar o botão "Próxima" sem pular provas de módulo.
-       */
       _hasMoreLearningAhead(tr, userId, mi, li) {
         const modules = this._getModules(tr);
         const lessons = modules[mi]?.lessons || [];
@@ -736,10 +748,6 @@
         return !!(finalQs.length && this._isFinalQuizUnlocked(tr, userId) && !this._isFinalQuizComplete(tr, userId));
       },
 
-      /**
-       * _advanceFromCurrentLesson — após concluir a última aula do módulo, abre a prova
-       * antes de ir para o próximo módulo.
-       */
       _advanceFromCurrentLesson(opts = {}) {
         const tr = this._currentTraining;
         if (!tr || !this._userId) return;
@@ -756,7 +764,7 @@
         const qs = this._getModuleQuestions(tr, mi, modules[mi], modules);
         if (qs.length && !this._isModuleQuizComplete(tr, this._userId, mi)) {
           if (typeof showToast === 'function' && opts.toastQuiz) {
-            showToast('Agora responda a prova deste módulo para continuar.', 'info', 5000);
+            showToast('Responda a prova deste módulo para continuar.', 'info', 5000);
           }
           this._openModuleQuiz(mi);
           return;
@@ -770,7 +778,7 @@
         const finalQs = this._getFinalQuestions(tr);
         if (finalQs.length && this._isFinalQuizUnlocked(tr, this._userId) && !this._isFinalQuizComplete(tr, this._userId)) {
           if (typeof showToast === 'function' && opts.toastQuiz) {
-            showToast('Responda a prova geral para concluir o curso.', 'info', 5000);
+            showToast('Responda a prova final para concluir o curso.', 'info', 5000);
           }
           this._openFinalQuiz();
           return;
@@ -797,7 +805,6 @@
 
         const all = await this._getAllTrainingsForUser(user);
         await this._loadAttemptsForUser(user.id);
-        // Descarta progresso local legado e alinha com reset do servidor.
         for (const tr of all) {
           this._clearLegacyLocalProgress(tr.id, user.id);
           const att = this._getAttempt(tr.id);
@@ -809,68 +816,110 @@
             this._writeLocalProgress(tr.id, user.id, { completed: {}, percent: 0, module_quiz_scores: {} });
           }
         }
-        // Soft-migrate local progress for visible courses (non-blocking batch).
         await Promise.all(all.map(tr => this._migrateLocalProgress(tr.id, user.id).catch(() => null)));
+
+        this._allCache = all;
+        this._userCache = user;
+        this._drawCatalogUI();
+      },
+
+      _drawCatalogUI() {
+        const root = document.getElementById('catalogRoot');
+        const user = this._userCache;
+        const all = this._allCache || [];
+        if (!root || !user) return;
 
         const cat = this._currentCategory === 'mural' ? 'all' : this._currentCategory;
         this._currentCategory = cat;
-        const filtered = cat === 'all' ? all : all.filter(t => t.category === cat);
+        const q = String(this._searchQuery || '').trim().toLowerCase();
+
+        const filtered = all.filter(t => {
+          if (cat !== 'all' && t.category !== cat) return false;
+          if (!q) return true;
+          const hay = `${t.title || ''} ${t.description || ''} ${this._CATEGORY_LABELS[t.category] || ''}`.toLowerCase();
+          return hay.includes(q);
+        });
 
         let totalCourses = all.length, completed = 0, inProgress = 0, pending = 0;
         for (const tr of all) {
           const att = this._getAttempt(tr.id);
           const progress = this.getCourseProgress(tr, user.id);
-          if (att?.passed) completed++;
+          if (att?.passed || att?.status === 'passed') completed++;
           else if (progress.done > 0) inProgress++;
           else pending++;
         }
 
         let html = `
           <div class="trn-catalog">
-            <section class="trn-hero">
-              <div class="trn-hero-kicker">SOU+BLU Treinamentos</div>
-              <h2>Seus cursos em um só lugar</h2>
-              <p>Aprenda no seu ritmo — conteúdos, provas e progresso salvos automaticamente.</p>
-              <div class="trn-hero-meta">
-                <div class="trn-chip">${totalCourses} curso${totalCourses !== 1 ? 's' : ''} disponíve${totalCourses !== 1 ? 'is' : 'l'}</div>
-              </div>
-            </section>
-
             <div class="trn-metrics" aria-label="Resumo do progresso">
+              <div class="trn-metric is-primary">
+                <div class="trn-metric-label">Cursos disponíveis</div>
+                <div class="trn-metric-value">${totalCourses}</div>
+                <div class="trn-metric-sub">Liberados para seu perfil</div>
+              </div>
               <div class="trn-metric is-progress">
                 <div class="trn-metric-label">Em andamento</div>
                 <div class="trn-metric-value">${inProgress}</div>
+                <div class="trn-metric-sub">Aulas iniciadas</div>
               </div>
               <div class="trn-metric is-ok">
                 <div class="trn-metric-label">Concluídos</div>
                 <div class="trn-metric-value">${completed}</div>
+                <div class="trn-metric-sub">Aprovados</div>
               </div>
               <div class="trn-metric is-pending">
                 <div class="trn-metric-label">Pendentes</div>
                 <div class="trn-metric-value">${pending}</div>
+                <div class="trn-metric-sub">Aguardando início</div>
               </div>
             </div>
 
-            <div class="trn-filters" role="tablist" aria-label="Categorias">
-              <button type="button" class="trn-filter ${cat === 'all' ? 'active' : ''}" onclick="LMS.filterCategory('all')">Todos</button>
-              <button type="button" class="trn-filter ${cat === 'obrigatorio' ? 'active' : ''}" onclick="LMS.filterCategory('obrigatorio')">Obrigatórios</button>
-              <button type="button" class="trn-filter ${cat === 'video_vendas' ? 'active' : ''}" onclick="LMS.filterCategory('video_vendas')">Vendas</button>
-              <button type="button" class="trn-filter ${cat === 'curso_institucional' ? 'active' : ''}" onclick="LMS.filterCategory('curso_institucional')">Institucionais</button>
-              <button type="button" class="trn-filter ${cat === 'regimento' ? 'active' : ''}" onclick="LMS.filterCategory('regimento')">Regimento</button>
-            </div>`;
+            <div class="trn-toolbar">
+              <div class="trn-filters" role="tablist" aria-label="Categorias">
+                <button type="button" class="trn-filter ${cat === 'all' ? 'active' : ''}" onclick="LMS.filterCategory('all')">Todos (${totalCourses})</button>
+                <button type="button" class="trn-filter ${cat === 'obrigatorio' ? 'active' : ''}" onclick="LMS.filterCategory('obrigatorio')">Obrigatórios</button>
+                <button type="button" class="trn-filter ${cat === 'video_vendas' ? 'active' : ''}" onclick="LMS.filterCategory('video_vendas')">Vendas</button>
+                <button type="button" class="trn-filter ${cat === 'curso_institucional' ? 'active' : ''}" onclick="LMS.filterCategory('curso_institucional')">Institucionais</button>
+                <button type="button" class="trn-filter ${cat === 'regimento' ? 'active' : ''}" onclick="LMS.filterCategory('regimento')">Regimento</button>
+              </div>
+              <div class="trn-search-box">
+                <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+                <input type="search" id="trnCatalogSearch" value="${this._esc(this._searchQuery)}" placeholder="Buscar curso..." oninput="LMS.onSearchInput(this.value)"/>
+              </div>
+            </div>
 
-        if (!filtered.length) {
-          html += '<div class="trn-empty"><p>Nenhum curso nesta categoria</p></div>';
-        } else {
-          html += '<div class="trn-hub" aria-label="Catálogo de cursos">';
-          for (const tr of filtered) {
-            html += this._renderCourseCard(tr, user);
-          }
-          html += '</div>';
-        }
+            <div id="trnCatalogGridHost">${this._buildCatalogGridHtml(filtered, user)}</div>
+          </div>`;
 
-        html += '</div>';
         root.innerHTML = html;
+      },
+
+      _buildCatalogGridHtml(filtered, user) {
+        if (!filtered.length) {
+          return '<div class="trn-empty"><p>Nenhum curso encontrado para este filtro.</p></div>';
+        }
+        let html = '<div class="trn-hub" aria-label="Catálogo de cursos">';
+        for (const tr of filtered) {
+          html += this._renderCourseCard(tr, user);
+        }
+        html += '</div>';
+        return html;
+      },
+
+      onSearchInput(val) {
+        this._searchQuery = String(val || '');
+        const host = document.getElementById('trnCatalogGridHost');
+        const user = this._userCache;
+        if (!host || !user) return;
+        const cat = this._currentCategory;
+        const q = this._searchQuery.trim().toLowerCase();
+        const filtered = (this._allCache || []).filter(t => {
+          if (cat !== 'all' && t.category !== cat) return false;
+          if (!q) return true;
+          const hay = `${t.title || ''} ${t.description || ''} ${this._CATEGORY_LABELS[t.category] || ''}`.toLowerCase();
+          return hay.includes(q);
+        });
+        host.innerHTML = this._buildCatalogGridHtml(filtered, user);
       },
 
       _renderCourseCard(tr, user) {
@@ -882,11 +931,11 @@
         const totalLessons = modules.reduce((sum, m) => sum + (m.lessons?.length || 0), 0);
         const id = this._esc(tr.id);
         const status = this._statusForCourse(att, progress);
-        const notaText = att?.score != null ? String(att.score) : '—';
-        const prazoText = tr.deadline_at ? this._fmtDt(tr.deadline_at).split(',')[0] : '—';
+        const notaText = att?.score != null ? `${att.score}%` : '—';
+        const prazoText = tr.deadline_at ? this._fmtDt(tr.deadline_at).split(',')[0] : 'Sem prazo';
         const lessonsHint = totalLessons
           ? `${progress.done}/${totalLessons} aula${totalLessons !== 1 ? 's' : ''}`
-          : '';
+          : (tr.description ? String(tr.description).slice(0, 72) : 'Conteúdo direto');
 
         return `
           <button type="button" class="trn-hub-tile ${tileClass}" onclick="LMS.openCourse('${id}')">
@@ -899,7 +948,7 @@
             </span>
             <span class="trn-hub-copy">
               <strong>${this._esc(tr.title)}</strong>
-              ${lessonsHint ? `<small>${this._esc(lessonsHint)}</small>` : ''}
+              <small>${this._esc(lessonsHint)}</small>
             </span>
             <span class="trn-hub-facts" aria-label="Prazo e nota">
               <span class="trn-hub-fact"><span class="trn-hub-fact-label">Prazo</span><span class="trn-hub-fact-value">${this._esc(prazoText)}</span></span>
@@ -913,11 +962,10 @@
                 <span class="trn-hub-progress-pct">${progress.pct}%</span>
               </span>
             </span>
-            <span class="trn-hub-go">${status.go}</span>
+            <span class="trn-hub-go">${this._esc(status.go)}</span>
           </button>`;
       },
 
-      /** @deprecated Progresso agora vive nos cards do Catálogo; mantido para compat. */
       async renderProgress() {
         return this.renderCatalog();
       },
@@ -940,17 +988,6 @@
         await this._migrateLocalProgress(trainingId, user.id);
 
         const modules = this._getModules(tr);
-        const course = this._parseCourse(tr);
-        const finalQ = this._getFinalQuestions(tr);
-        this._dbgLog('A', 'treinamentos.html:openCourse', 'opened course with cache bypass', {
-          trainingId,
-          modules: modules.length,
-          hasCourse: !!course,
-          finalQ: finalQ.length,
-          finalTitle: this._finalQuizTitle(tr),
-          bodyType: typeof tr.content_body,
-          bodyHasFinal: typeof tr.content_body === 'string' ? /"final_quiz"/.test(tr.content_body) : !!(course && course.final_quiz),
-        });
         if (!modules.length) {
           if (window.Trainings) Trainings.openTake(trainingId);
           return;
@@ -979,15 +1016,10 @@
         const lesson = inQuiz ? null : modules[mi]?.lessons?.[li];
         const progress = this.getCourseProgress(tr, userId);
         const finalQuestions = this._getFinalQuestions(tr);
-        this._dbgLog('A', 'treinamentos.html:_renderPlayer', 'final quiz render state', {
-          finalQ: finalQuestions.length,
-          inFinalQuiz,
-          unlocked: this._isFinalQuizUnlocked(tr, userId),
-          done: this._isFinalQuizComplete(tr, userId),
-          title: this._finalQuizTitle(tr),
-        });
 
         document.querySelectorAll('.tab-content').forEach(el => { el.classList.remove('active'); el.style.display = 'none'; });
+        const subnav = document.getElementById('trnSubnavBar');
+        if (subnav) subnav.style.display = 'none';
         const playerRoot = document.getElementById('coursePlayerRoot');
         playerRoot.style.display = '';
 
@@ -998,21 +1030,21 @@
 
         if (inFinalQuiz) {
           lessonTitle = this._finalQuizTitle(tr);
-          lessonDesc = 'Prova geral do módulo — responda as questões abaixo.';
+          lessonDesc = 'Avaliação geral do curso — responda todas as questões abaixo.';
           contentHtml = this._renderQuizForm(finalQuestions, 'final');
           navHtml = `
-            <button class="lms-nav-btn" onclick="LMS._exitQuiz()">← Voltar às aulas</button>
-            <button class="lms-nav-btn btn-next" onclick="LMS._submitFinalQuiz()">Enviar prova geral</button>`;
+            <button type="button" class="lms-nav-btn" onclick="LMS._exitQuiz()">Voltar às aulas</button>
+            <button type="button" class="lms-nav-btn btn-next" onclick="LMS._submitFinalQuiz()">Enviar prova final</button>`;
         } else if (inQuiz) {
           const modIdx = this._quizModuleIdx;
           const mod = modules[modIdx] || {};
           const modQuestions = this._getModuleQuestions(tr, modIdx, mod, modules);
-          lessonTitle = `Prova — ${mod.title || 'Treinamento ' + (modIdx + 1)}`;
-          lessonDesc = 'Responda as questões abaixo para concluir este treinamento.';
+          lessonTitle = `Prova — ${mod.title || 'Módulo ' + (modIdx + 1)}`;
+          lessonDesc = 'Responda as questões abaixo para concluir este módulo.';
           contentHtml = this._renderQuizForm(modQuestions, modIdx);
           navHtml = `
-            <button class="lms-nav-btn" onclick="LMS._exitQuiz()">← Voltar às aulas</button>
-            <button class="lms-nav-btn btn-next" onclick="LMS._submitModuleQuiz()">Enviar prova</button>`;
+            <button type="button" class="lms-nav-btn" onclick="LMS._exitQuiz()">Voltar às aulas</button>
+            <button type="button" class="lms-nav-btn btn-next" onclick="LMS._submitModuleQuiz()">Enviar prova</button>`;
         } else {
           contentHtml = this._lessonMediaHtml(lesson);
           lessonTitle = lesson?.title || 'Aula';
@@ -1022,10 +1054,10 @@
           const isFirst = mi === 0 && li === 0;
           const isComplete = this.isLessonComplete(tr.id, userId, mi, li);
           navHtml = `
-            <button class="lms-nav-btn" onclick="LMS._prevLesson()" ${isFirst ? 'disabled style="opacity:.4;cursor:not-allowed;"' : ''}>← Anterior</button>
-            <button class="lms-nav-btn btn-next" onclick="LMS._nextLesson()" ${hasMore ? '' : 'disabled style="opacity:.4;cursor:not-allowed;"'}>Próxima →</button>
-            <button class="lms-nav-btn btn-complete ${isComplete ? 'completed' : ''}" onclick="LMS._markComplete()">
-              ${isComplete ? '✓ Concluída' : '☐ Marcar como concluída'}
+            <button type="button" class="lms-nav-btn" onclick="LMS._prevLesson()" ${isFirst ? 'disabled style="opacity:.45;cursor:not-allowed;"' : ''}>Anterior</button>
+            <button type="button" class="lms-nav-btn btn-next" onclick="LMS._nextLesson()" ${hasMore ? '' : 'disabled style="opacity:.45;cursor:not-allowed;"'}>Próxima</button>
+            <button type="button" class="lms-nav-btn btn-complete ${isComplete ? 'completed' : ''}" onclick="LMS._markComplete()">
+              ${isComplete ? 'Aula concluída' : 'Marcar como concluída'}
             </button>`;
         }
 
@@ -1043,7 +1075,7 @@
           sidebarHtml += `
             <div class="lms-module ${isOpen ? 'open' : ''}" data-module="${modIdx}">
               <div class="lms-module-header" onclick="LMS._toggleModule(${modIdx})">
-                <span class="lms-module-chevron">▶</span>
+                <span class="lms-module-chevron">▸</span>
                 <span class="lms-module-name">${this._esc(mod.title || 'Módulo ' + (modIdx + 1))}</span>
                 <span class="lms-module-progress">${modDone}/${modTotal}</span>
               </div>
@@ -1064,20 +1096,19 @@
                       ${l.duration ? `<span class="lms-lesson-duration">${this._esc(l.duration)}</span>` : ''}
                     </div>`;
                 }).join('')}
-                ${showModuleQuizzes && this._getModuleQuestions(tr, modIdx, mod, modules).length ? (() => {
+                ${showModuleQuizzes && modQuestions.length ? (() => {
                   const quizUnlocked = this._isModuleLessonsComplete(tr, userId, modIdx);
-                  const quizDone = this._isModuleQuizComplete(tr, userId, modIdx);
                   const quizActive = inQuiz && !inFinalQuiz && this._quizModuleIdx === modIdx;
                   const quizScore = this._moduleQuizScore(tr, userId, modIdx);
                   const statusLabel = quizDone
-                    ? (quizScore != null ? `${quizScore}%` : '✓')
+                    ? (quizScore != null ? `${quizScore}%` : 'Concluída')
                     : (quizUnlocked ? 'Liberada' : 'Bloqueada');
                   return `
                     <div class="lms-lesson-item lms-quiz-item ${quizActive ? 'active' : ''} ${quizDone ? 'completed' : ''} ${quizUnlocked ? '' : 'is-locked'}"
                       onclick="LMS._openModuleQuiz(${modIdx})">
                       <div class="lms-lesson-check">${quizDone ? '✓' : ''}</div>
-                      <span class="lms-lesson-type-icon" title="Prova">?</span>
-                      <span class="lms-lesson-name">Prova — ${this._esc(mod.title || 'Treinamento ' + (modIdx + 1))}</span>
+                      <span class="lms-lesson-type-icon" title="Prova">P</span>
+                      <span class="lms-lesson-name">Prova — ${this._esc(mod.title || 'Módulo ' + (modIdx + 1))}</span>
                       <span class="lms-lesson-duration">${this._esc(statusLabel)}</span>
                     </div>`;
                 })() : ''}
@@ -1089,11 +1120,11 @@
           const unlocked = this._isFinalQuizUnlocked(tr, userId);
           const done = this._isFinalQuizComplete(tr, userId);
           const score = this._finalQuizScore(tr, userId);
-          const statusLabel = done ? (score != null ? `${score}%` : '✓') : (unlocked ? 'Liberada' : 'Bloqueada');
+          const statusLabel = done ? (score != null ? `${score}%` : 'Concluída') : (unlocked ? 'Liberada' : 'Bloqueada');
           sidebarHtml += `
             <div class="lms-module ${inFinalQuiz ? 'open' : ''}">
               <div class="lms-module-header" style="cursor:default;">
-                <span class="lms-module-chevron">▶</span>
+                <span class="lms-module-chevron">▸</span>
                 <span class="lms-module-name">${this._esc(this._finalQuizTitle(tr))}</span>
                 <span class="lms-module-progress">${statusLabel}</span>
               </div>
@@ -1101,7 +1132,7 @@
                 <div class="lms-lesson-item lms-quiz-item ${inFinalQuiz ? 'active' : ''} ${done ? 'completed' : ''} ${unlocked ? '' : 'is-locked'}"
                   onclick="LMS._openFinalQuiz()">
                   <div class="lms-lesson-check">${done ? '✓' : ''}</div>
-                  <span class="lms-lesson-type-icon" title="Prova geral">?</span>
+                  <span class="lms-lesson-type-icon" title="Prova final">P</span>
                   <span class="lms-lesson-name">${this._esc(this._finalQuizTitle(tr))}</span>
                   <span class="lms-lesson-duration">${this._esc(statusLabel)}</span>
                 </div>
@@ -1113,7 +1144,10 @@
           <div class="lms-player">
             <div class="lms-player-main">
               <div class="lms-player-topbar">
-                <button class="lms-player-back" onclick="LMS._closePlayer()" title="Voltar ao catálogo">←</button>
+                <button type="button" class="lms-player-back" onclick="LMS._closePlayer()" title="Voltar ao catálogo">
+                  <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="19" y1="12" x2="5" y2="12"/><polyline points="12 19 5 12 12 5"/></svg>
+                  <span>Catálogo</span>
+                </button>
                 <div class="lms-player-course-title">${this._esc(tr.title)}</div>
                 <div class="lms-player-progress-mini">
                   <div class="mini-bar"><div class="mini-bar-fill" style="width:${progress.pct}%"></div></div>
@@ -1130,7 +1164,7 @@
             <div class="lms-player-sidebar">
               <div class="lms-sidebar-header">
                 <div class="lms-sidebar-title">Conteúdo do curso</div>
-                <div class="lms-sidebar-subtitle">${progress.done} de ${progress.total} aulas concluídas${finalQuestions.length ? ' · + Perguntas Gerais' : ''}</div>
+                <div class="lms-sidebar-subtitle">${progress.done} de ${progress.total} aulas concluídas${finalQuestions.length ? ' · + Prova Final' : ''}</div>
               </div>
               <div class="lms-modules-list">${sidebarHtml}</div>
             </div>
@@ -1141,15 +1175,16 @@
         if (!questions.length) {
           return '<div class="lms-text-content">Nenhuma questão cadastrada para este treinamento.</div>';
         }
-        return `<div class="lms-quiz-form" style="padding:24px 32px;max-width:800px;margin:0 auto;">
+        return `<div class="lms-quiz-form">
           ${questions.map((item, i) => {
             const opts = (item.options || []).map((o, j) =>
-              `<label style="display:block;margin:8px 0;font-size:15px;cursor:pointer;">
-                <input type="radio" name="lmsQ_${modIdx}_${i}" value="${j}" style="margin-right:8px;"/> ${this._esc(o)}
+              `<label>
+                <input type="radio" name="lmsQ_${modIdx}_${i}" value="${j}"/>
+                <span>${this._esc(o)}</span>
               </label>`
             ).join('');
-            return `<div class="lms-quiz-question" style="margin-bottom:24px;padding-bottom:20px;border-bottom:1px solid var(--color-border,#eee);">
-              <div style="font-weight:700;margin-bottom:10px;font-size:16px;">${i + 1}. ${this._esc(item.q)}</div>
+            return `<div class="lms-quiz-question">
+              <div class="lms-quiz-question-title">${i + 1}. ${this._esc(item.q)}</div>
               ${opts}
             </div>`;
           }).join('')}
@@ -1213,14 +1248,9 @@
         const tr = this._currentTraining;
         if (!tr || !this._userId) return;
         if (!this._isModuleLessonsComplete(tr, this._userId, modIdx)) {
-          if (typeof showToast === 'function') showToast('Complete todas as aulas deste treinamento antes da prova.', 'warning');
+          if (typeof showToast === 'function') showToast('Conclua todas as aulas deste módulo antes da prova.', 'warning');
           return;
         }
-        const modules = this._getModules(tr);
-        const qs = this._getModuleQuestions(tr, modIdx, modules[modIdx], modules);
-        // #region agent log
-        fetch('http://127.0.0.1:7585/ingest/dedb3b14-4a31-406e-8669-bb6fd84699d1',{method:'POST',headers:{'Content-Type':'application/json','X-Debug-Session-Id':'7e786d'},body:JSON.stringify({sessionId:'7e786d',runId:'pre-fix',hypothesisId:'C',location:'treinamentos.html:_openModuleQuiz',message:'opening module quiz',data:{modIdx,qCount:qs.length,titles:qs.map(q=>String(q.q||'').slice(0,60))},timestamp:Date.now()})}).catch(()=>{});
-        // #endregion
         this._playerView = 'quiz';
         this._quizModuleIdx = modIdx;
         this._renderPlayer();
@@ -1287,7 +1317,6 @@
           this._writeLocalProgress(tr.id, userId, p);
           await this._persistLessonProgress(tr.id, userId);
           this._renderPlayer();
-          return;
         }
       },
 
@@ -1295,17 +1324,12 @@
         const tr = this._currentTraining;
         if (!tr || !this._userId) return;
         const qs = this._getFinalQuestions(tr);
-        this._dbgLog('B', 'treinamentos.html:_openFinalQuiz', 'open final quiz attempt', {
-          qCount: qs.length,
-          unlocked: this._isFinalQuizUnlocked(tr, this._userId),
-          modsDone: this._allModuleQuizzesDone(tr, this._userId),
-        });
         if (!qs.length) {
-          if (typeof showToast === 'function') showToast('Prova geral ainda não cadastrada.', 'warning');
+          if (typeof showToast === 'function') showToast('Prova final ainda não cadastrada.', 'warning');
           return;
         }
         if (!this._isFinalQuizUnlocked(tr, this._userId)) {
-          if (typeof showToast === 'function') showToast('Conclua todas as aulas e provas dos treinamentos antes da prova geral.', 'warning');
+          if (typeof showToast === 'function') showToast('Conclua todas as aulas e provas dos módulos antes da prova final.', 'warning');
           return;
         }
         this._playerView = 'quiz';
@@ -1336,14 +1360,11 @@
 
         const score = Math.round((correct / questions.length) * 100);
         const passing = tr.passing_score || 70;
-        this._dbgLog('D', 'treinamentos.html:_submitFinalQuiz', 'final quiz scored', {
-          correct, total: questions.length, score, passing,
-        });
         this.setModuleQuizComplete(tr.id, userId, 'final', score);
         await this._persistLessonProgress(tr.id, userId);
 
         if (score >= passing) {
-          if (typeof showToast === 'function') showToast(`Prova geral aprovada! Nota: ${score}%`, 'success');
+          if (typeof showToast === 'function') showToast(`Prova final aprovada! Nota: ${score}%`, 'success');
         } else {
           if (typeof showToast === 'function') showToast(`Nota: ${score}% — mínimo ${passing}%. Você pode tentar novamente.`, 'warning');
           const p = this.getProgress(tr.id, userId);
@@ -1377,21 +1398,13 @@
 
         const finalQs = this._getFinalQuestions(tr);
         if (finalQs.length) {
-          if (!this._isFinalQuizComplete(tr, userId)) {
-            // #region agent log
-            fetch('http://127.0.0.1:7585/ingest/dedb3b14-4a31-406e-8669-bb6fd84699d1',{method:'POST',headers:{'Content-Type':'application/json','X-Debug-Session-Id':'7e786d'},body:JSON.stringify({sessionId:'7e786d',runId:'pre-fix',hypothesisId:'D',location:'treinamentos.html:_checkCourseCompletion',message:'waiting final quiz before course complete',data:{quizCount,finalQ:finalQs.length},timestamp:Date.now()})}).catch(()=>{});
-            // #endregion
-            return;
-          }
+          if (!this._isFinalQuizComplete(tr, userId)) return;
           quizCount++;
           totalScore += this._finalQuizScore(tr, userId) || 0;
         }
 
         const avgScore = quizCount ? Math.round(totalScore / quizCount) : 100;
         const passed = avgScore >= (tr.passing_score || 70);
-        // #region agent log
-        fetch('http://127.0.0.1:7585/ingest/dedb3b14-4a31-406e-8669-bb6fd84699d1',{method:'POST',headers:{'Content-Type':'application/json','X-Debug-Session-Id':'7e786d'},body:JSON.stringify({sessionId:'7e786d',runId:'pre-fix',hypothesisId:'D',location:'treinamentos.html:_checkCourseCompletion',message:'course completion saved',data:{quizCount,avgScore,passed,hasFinal:!!finalQs.length},timestamp:Date.now()})}).catch(()=>{});
-        // #endregion
         try {
           const saved = await DB.saveTrainingAttempt({
             training_id: tr.id,
@@ -1410,7 +1423,6 @@
         }
       },
 
-      /** @deprecated Use _openModuleQuiz — mantido para compatibilidade */
       _openQuiz() {
         const tr = this._currentTraining;
         if (!tr) return;
@@ -1428,6 +1440,8 @@
       _closePlayer() {
         const playerRoot = document.getElementById('coursePlayerRoot');
         if (playerRoot) playerRoot.style.display = 'none';
+        const subnav = document.getElementById('trnSubnavBar');
+        if (subnav) subnav.style.display = '';
         switchTab('tab-catalog');
       },
 
@@ -1438,11 +1452,8 @@
 
         const driveId = this._driveFileId(u) || this._driveFileId(url);
         if (driveId) {
-          // #region agent log
-          fetch('http://127.0.0.1:7585/ingest/dedb3b14-4a31-406e-8669-bb6fd84699d1',{method:'POST',headers:{'Content-Type':'application/json','X-Debug-Session-Id':'7e786d'},body:JSON.stringify({sessionId:'7e786d',runId:'pre-fix',hypothesisId:'A',location:'treinamentos.html:_embedVideo',message:'embed path drive',data:{driveId},timestamp:Date.now()})}).catch(()=>{});
-          // #endregion
           return `<iframe class="lms-pdf-viewer" src="https://drive.google.com/file/d/${driveId}/preview" allow="autoplay" allowfullscreen></iframe>
-            <div style="padding:12px 32px;"><a href="https://drive.google.com/file/d/${driveId}/view" target="_blank" rel="noopener" style="color:#667eea;font-weight:600;font-size:13px;">Abrir vídeo no Google Drive</a></div>`;
+            <div class="lms-media-link-bar"><a href="https://drive.google.com/file/d/${driveId}/view" target="_blank" rel="noopener">Abrir vídeo no Google Drive</a></div>`;
         }
 
         let embed = u;
@@ -1452,31 +1463,23 @@
           const vm = u.match(/vimeo\.com\/(?:video\/)?(\d+)/i);
           if (vm) embed = `https://player.vimeo.com/video/${vm[1]}`;
         }
-        // #region agent log
-        fetch('http://127.0.0.1:7585/ingest/dedb3b14-4a31-406e-8669-bb6fd84699d1',{method:'POST',headers:{'Content-Type':'application/json','X-Debug-Session-Id':'7e786d'},body:JSON.stringify({sessionId:'7e786d',runId:'pre-fix',hypothesisId:'A,D',location:'treinamentos.html:_embedVideo',message:'embed path chosen',data:{isYt:!!yt,embedHost:(()=>{try{return new URL(embed).host}catch(_){return ''}})(),cspFrame:(document.querySelector('meta[http-equiv="Content-Security-Policy"]')||{}).content||'header-only',frameSrcHint:String((performance.getEntriesByType&&'')||'')},timestamp:Date.now()})}).catch(()=>{});
-        // #endregion
         if (/youtube\.com\/embed|youtube-nocookie\.com\/embed|player\.vimeo\.com/.test(embed)) {
-          return `<div class="lms-video-frame"><iframe src="${this._esc(embed)}" title="Vídeo" allowfullscreen loading="lazy" referrerpolicy="strict-origin-when-cross-origin" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" style="width:100%;aspect-ratio:16/9;border:0;display:block;border-radius:12px;background:#000;"></iframe></div>
-            <div style="padding:12px 32px;"><a href="${this._esc(u)}" target="_blank" rel="noopener" style="color:#667eea;font-weight:600;font-size:13px;">Abrir no YouTube / Vimeo</a></div>`;
+          return `<div class="lms-video-frame"><iframe src="${this._esc(embed)}" title="Vídeo" allowfullscreen loading="lazy" referrerpolicy="strict-origin-when-cross-origin" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" style="width:100%;aspect-ratio:16/9;border:0;display:block;background:#000;"></iframe></div>
+            <div class="lms-media-link-bar"><a href="${this._esc(u)}" target="_blank" rel="noopener">Abrir vídeo externo em nova aba</a></div>`;
         }
 
         return `
-          <video controls playsinline controlsList="nodownload" style="width:100%;max-height:65vh;background:#000;border-radius:12px;margin:0 auto;display:block;">
+          <video controls playsinline controlsList="nodownload" style="width:100%;max-height:65vh;background:#000;margin:0 auto;display:block;">
             <source src="${this._esc(u)}">
           </video>
-          <div style="padding:12px 32px;"><a href="${this._esc(u)}" target="_blank" rel="noopener" style="color:#667eea;font-weight:600;font-size:13px;">Abrir vídeo em nova aba</a></div>
+          <div class="lms-media-link-bar"><a href="${this._esc(u)}" target="_blank" rel="noopener">Abrir vídeo em nova aba</a></div>
         `;
       },
 
       _embedOffice(url) {
-        // Office Online costuma falhar no nosso host ("Arquivo não encontrado").
-        // Materiais foram convertidos para PDF — usar visualizador nativo.
         const resolved = this._resolveMediaUrl(url);
         const u = resolved || String(url || '').trim();
         if (!u) return this._mediaFallback('', 'Material indisponível');
-        // #region agent log
-        fetch('http://127.0.0.1:7585/ingest/dedb3b14-4a31-406e-8669-bb6fd84699d1',{method:'POST',headers:{'Content-Type':'application/json','X-Debug-Session-Id':'7e786d'},body:JSON.stringify({sessionId:'7e786d',runId:'post-fix',hypothesisId:'E',location:'treinamentos.html:_embedOffice',message:'office avoided — route to pdf/fallback',data:{urlHost:(()=>{try{return new URL(u,location.origin).host}catch(_){return ''}})(),ext:(u.split('?')[0].split('.').pop()||'').slice(0,8)},timestamp:Date.now()})}).catch(()=>{});
-        // #endregion
         if (/\.pdf(\?|#|$)/i.test(u) || /file\.php/i.test(u)) {
           return this._embedPdf(u);
         }
@@ -1489,10 +1492,7 @@
         if (!u) return '';
 
         if (/\.(pptx?|docx?|xlsx?)(\?|#|$)/i.test(u) || /\.(pptx?|docx?|xlsx?)(\?|#|$)/i.test(url)) {
-          // #region agent log
-          fetch('http://127.0.0.1:7585/ingest/dedb3b14-4a31-406e-8669-bb6fd84699d1',{method:'POST',headers:{'Content-Type':'application/json','X-Debug-Session-Id':'7e786d'},body:JSON.stringify({sessionId:'7e786d',runId:'post-fix',hypothesisId:'B',location:'treinamentos.html:_embedPdf',message:'still pptx url unexpected',data:{u:u.slice(0,120)},timestamp:Date.now()})}).catch(()=>{});
-          // #endregion
-          return this._mediaFallback(u, 'Material em formato antigo — peça atualização do PDF');
+          return this._mediaFallback(u, 'Material em formato antigo — solicite atualização em PDF');
         }
 
         const driveId = this._driveFileId(u) || this._driveFileId(url);
@@ -1500,15 +1500,11 @@
           return `<iframe class="lms-pdf-viewer" src="https://drive.google.com/file/d/${driveId}/preview" allowfullscreen></iframe>`;
         }
 
-        // Carrega via blob: evita CSP do file.php que quebra o PDF no iframe.
         const mountId = `lmsPdf_${Date.now()}_${Math.floor(Math.random() * 1e6)}`;
         const cleanUrl = u.split('#')[0];
-        // #region agent log
-        fetch('http://127.0.0.1:7585/ingest/dedb3b14-4a31-406e-8669-bb6fd84699d1',{method:'POST',headers:{'Content-Type':'application/json','X-Debug-Session-Id':'7e786d'},body:JSON.stringify({sessionId:'7e786d',runId:'post-fix',hypothesisId:'B,E',location:'treinamentos.html:_embedPdf',message:'pdf blob hydrate scheduled',data:{mountId,host:(()=>{try{return new URL(cleanUrl,location.origin).host}catch(_){return ''}})(),isFilePhp:/file\.php/i.test(cleanUrl)},timestamp:Date.now()})}).catch(()=>{});
-        // #endregion
         setTimeout(() => { try { this._hydratePdfViewer(mountId, cleanUrl); } catch (_) {} }, 0);
         return `<div id="${mountId}" class="lms-pdf-mount">
-          <div class="lms-media-fallback"><p class="lms-media-fallback__title">Carregando slides...</p></div>
+          <div class="lms-media-fallback"><p class="lms-media-fallback__title">Carregando documento...</p></div>
         </div>`;
       },
 
@@ -1524,17 +1520,11 @@
           const head = new Uint8Array(buf.slice(0, 5));
           const sig = String.fromCharCode(...head);
           const blobUrl = URL.createObjectURL(new Blob([buf], { type: 'application/pdf' }));
-          // #region agent log
-          fetch('http://127.0.0.1:7585/ingest/dedb3b14-4a31-406e-8669-bb6fd84699d1',{method:'POST',headers:{'Content-Type':'application/json','X-Debug-Session-Id':'7e786d'},body:JSON.stringify({sessionId:'7e786d',runId:'post-fix',hypothesisId:'B,E',location:'treinamentos.html:_hydratePdfViewer',message:'pdf blob ready',data:{mountId,bytes:buf.byteLength,sig,ok:sig==='%PDF-',fetchUrlHost:(()=>{try{return new URL(fetchUrl).pathname.slice(-40)}catch(_){return ''}})()},timestamp:Date.now()})}).catch(()=>{});
-          // #endregion
           if (sig !== '%PDF-') throw new Error('Arquivo não é PDF válido');
-          el.innerHTML = `<iframe class="lms-pdf-viewer" src="${blobUrl}#toolbar=1&navpanes=0&view=FitH" title="Slides do treinamento"></iframe>
-            <div class="lms-slide-hint">Use as setas do visualizador ou o scroll para passar os slides.</div>`;
+          el.innerHTML = `<iframe class="lms-pdf-viewer" src="${blobUrl}#toolbar=1&navpanes=0&view=FitH" title="Documento do treinamento"></iframe>
+            <div class="lms-slide-hint">Use a rolagem ou os controles do visualizador para navegar pelas páginas.</div>`;
         } catch (e) {
-          // #region agent log
-          fetch('http://127.0.0.1:7585/ingest/dedb3b14-4a31-406e-8669-bb6fd84699d1',{method:'POST',headers:{'Content-Type':'application/json','X-Debug-Session-Id':'7e786d'},body:JSON.stringify({sessionId:'7e786d',runId:'post-fix',hypothesisId:'B,E',location:'treinamentos.html:_hydratePdfViewer',message:'pdf hydrate failed',data:{mountId,err:String(e&&e.message||e)},timestamp:Date.now()})}).catch(()=>{});
-          // #endregion
-          el.innerHTML = this._mediaFallback(url, 'Não foi possível exibir os slides no navegador');
+          el.innerHTML = this._mediaFallback(url, 'Não foi possível exibir o documento no navegador');
         }
       },
 
@@ -1545,7 +1535,8 @@
 
       filterCategory(cat) {
         this._currentCategory = cat === 'mural' ? 'all' : (cat || 'all');
-        this.renderCatalog();
+        if (this._userCache) this._drawCatalogUI();
+        else this.renderCatalog();
       },
 
       async _getUser() {
@@ -1572,7 +1563,7 @@
 
     window.LMS = LMS;
 
-    /* ── Auth & Role check on load ── */
+    /* ── Boot & permissões ── */
     document.addEventListener('DOMContentLoaded', async () => {
       const loader = document.getElementById('globalLoader');
       const layout = document.getElementById('appLayout');
@@ -1594,21 +1585,13 @@
       if (loader) loader.style.display = 'none';
       if (layout) layout.style.display = '';
 
-      // Fill topbar user info
+      let canManage = false;
+      let canRh = false;
       try {
         const u = Auth.getSession() || {};
-        const name = u.name || 'Usuário';
         const role = (u.role || 'colaborador').toLowerCase();
-
-        const elName = document.getElementById('userName');
-        const elRole = document.getElementById('userRole');
-        const elAvatar = document.getElementById('userAvatar');
-        if (elName) elName.textContent = name;
-        if (elRole) elRole.textContent = role.charAt(0).toUpperCase() + role.slice(1);
-        if (elAvatar) elAvatar.textContent = name.charAt(0).toUpperCase();
-
-        const canManage = ['master','dev','desenvolvedor','supervisor','gerente','gerencia','rh','financeiro','backoffice','admin','fundador','parceiro'].includes(role);
-        const canRh     = ['master','dev','desenvolvedor','rh','supervisor','gerente','gerencia','fundador'].includes(role);
+        canManage = ['master','dev','desenvolvedor','supervisor','gerente','gerencia','rh','financeiro','backoffice','admin','fundador','parceiro'].includes(role);
+        canRh = ['master','dev','desenvolvedor','rh','supervisor','gerente','gerencia','fundador'].includes(role);
 
         document.querySelectorAll('.trainings-manage-nav').forEach(el => {
           el.style.display = canManage ? '' : 'none';
@@ -1616,19 +1599,29 @@
         document.querySelectorAll('.trainings-rh-nav').forEach(el => {
           el.style.display = canRh ? '' : 'none';
         });
-      } catch(e) { console.warn('[Treinamentos] user info:', e); }
+      } catch (e) { console.warn('[Treinamentos] user info:', e); }
 
-      // Initialize trainings module
       if (window.Trainings && typeof Trainings.init === 'function') {
         try { Trainings.init(); } catch (e) { console.warn('[Trainings] init:', e); }
       }
 
-      // Render catalog
+      // Aba inicial via query param (?tab=tab-notas | tab-gestao | tab-trilhas | tab-catalog)
+      let initialTab = 'tab-catalog';
       try {
-        await LMS.renderCatalog();
-        // Highlight catalog nav
-        const catNav = document.getElementById('trnNavCatalogo');
-        if (catNav) catNav.classList.add('is-active');
+        const requested = new URLSearchParams(window.location.search).get('tab') || '';
+        if (requested === 'tab-notas' && canRh) initialTab = 'tab-notas';
+        else if (requested === 'tab-gestao' && canManage) initialTab = 'tab-gestao';
+        else if (requested === 'tab-trilhas') initialTab = 'tab-trilhas';
+      } catch (_) { /* noop */ }
+
+      try {
+        if (initialTab !== 'tab-catalog') {
+          switchTab(initialTab);
+        } else {
+          await LMS.renderCatalog();
+          const catNav = document.getElementById('trnNavCatalogo');
+          if (catNav) catNav.classList.add('is-active');
+        }
       } catch (e) {
         console.error('[Treinamentos] catalog:', e);
         const root = document.getElementById('catalogRoot');
@@ -1638,5 +1631,5 @@
       }
     });
   </script>
-<script src="../js/bootstrap.bundle.min.js?v=bs533" defer crossorigin="anonymous"></script></body>
+</body>
 </html>

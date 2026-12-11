@@ -57,33 +57,7 @@
     return true;
   }
 
-  function _dbgFiscalNav(location, show, extra) {
-    const s = typeof Auth !== 'undefined' ? Auth.getSession() : null;
-    const payload = {
-      sessionId: '97c411',
-      location,
-      message: 'fiscal nav visibility',
-      data: {
-        show: !!show,
-        partnerRoot: window.PARTNER_ROOT_ID || null,
-        inPartnerOrg: !!(window.__ADMIN_NAV_CFG__?._inPartnerOrg),
-        canFiscalParceiro: window.__ADMIN_NAV_CFG__?.canFiscalParceiro,
-        isPartnerViewer: isPartnerOrgViewer(),
-        role: s?.role || null,
-        ...(extra || {}),
-      },
-      timestamp: Date.now(),
-      hypothesisId: 'fiscal-partner-hide',
-      runId: '97c411bol8',
-    };
-    // #region agent log
-    fetch('http://127.0.0.1:7816/ingest/dedb3b14-4a31-406e-8669-bb6fd84699d1', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json', 'X-Debug-Session-Id': '97c411' },
-      body: JSON.stringify(payload),
-    }).catch(() => {});
-    // #endregion
-  }
+  function _dbgFiscalNav() { /* debug removido */ }
 
   function canManageFechamento() {
     const s = Auth.getSession();

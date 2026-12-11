@@ -1,33 +1,24 @@
 /* SOU+BLU — Boot do módulo Financeiro */
 (function () {
   const SECTION_LABELS = {
-    secContaCorrenteGestao: 'Gestão de conta',
+    secContaCorrenteGestao: 'Conta corrente',
     secWithdrawals: 'Saque PIX',
-    secBalance: 'Gerenciador de pontos',
-    secFornecedorFinanceiro: 'Fornecedor',
-    secPrestadorServicos: 'Cadastro prestador serviço',
-    secFiscalParceiro: 'Fiscal parceiro',
-    secContaCorrente: 'Conta corrente administrar',
-    secEsteiraCredito: 'Esteira de crédito',
-    secRetornoPropostas: 'Retorno de propostas',
-    secAdiantamentoSalarial: 'Adiantamento salarial',
-    secSolicitarReembolso: 'Solicitar reembolso',
-    secManageProposals: 'Gestão de Propostas',
-    secFinPropostas: 'Operações de proposta',
-    secPartners: 'Cadastrar parceiros',
-    secPartnerOps: 'Gestão de Parceiros',
+    secFornecedorFinanceiro: 'Fornecedores e prestadores',
+    secManageProposals: 'Gestão de comissões',
+    secFinPropostas: 'Gestão de comissões',
+    secPartners: 'Parceiros',
   };
 
   const FIN_PROP_NAV_TITLES = {
-    baixa: 'Baixa comissões',
-    prejuizo: 'Emitir prejuízo colaborador',
-    debitar: 'Emitir prejuízo parceiro',
+    baixa: 'Gestão de comissões',
+    prejuizo: 'Gestão de comissões',
+    debitar: 'Gestão de comissões',
   };
 
   function sectionsUrl() {
     const rel = (typeof Auth !== 'undefined' && Auth._isInPagesDir && Auth._isInPagesDir())
-      ? 'financeiro-sections.html?v=fin-clean1'
-      : 'pages/financeiro-sections.html?v=fin-clean1';
+      ? 'financeiro-sections.html?v=fin-clean10'
+      : 'pages/financeiro-sections.html?v=fin-clean10';
     return typeof Auth !== 'undefined' && Auth.resolveHref
       ? Auth.resolveHref(rel)
       : rel;
@@ -194,10 +185,7 @@
     if (isFinInjectedAdminNav(el)) return false;
     if (el.dataset.tab === 'inicio') return true;
     if (el.dataset.section) return true;
-    if (el.id === 'navFinVoltar') return true;
-    if (el.getAttribute('onclick')?.includes('Auth.logout')) return true;
-    if (el.classList.contains('fin-nav-black-bar') && el.getAttribute('role') === 'presentation') return true;
-    if (el.classList.contains('nav-section-label')) return true;
+    if (el.classList.contains('sidebar-section-label') || el.classList.contains('sidebar-divider')) return true;
     return false;
   }
 
@@ -214,20 +202,7 @@
         el.style.display = 'none';
       }
     });
-    const blackBars = nav.querySelectorAll('a.fin-nav-black-bar[data-section]');
-    blackBars.forEach((el) => { el.style.display = ''; });
-  }
-
-  function folhaPagamentoHref() {
-    if (typeof Auth !== 'undefined' && Auth.folhaPagamentoPageHref) {
-      return Auth.folhaPagamentoPageHref();
-    }
-    const rel = (typeof Auth !== 'undefined' && Auth._isInPagesDir && Auth._isInPagesDir())
-      ? 'folha-pagamento.html'
-      : 'pages/folha-pagamento.html';
-    return typeof Auth !== 'undefined' && Auth.resolveHref
-      ? Auth.resolveHref(rel)
-      : rel;
+    applyFinanceiroPartnerNavVisibility();
   }
 
   function isFinanceiroOnlyUser() {
@@ -259,18 +234,12 @@
       });
     });
 
-    nav.querySelectorAll('#navFinFolha, #navFinFolhaGerar').forEach(el => {
-      el.addEventListener('click', (e) => {
-        e.preventDefault();
-        window.location.href = folhaPagamentoHref();
-      });
-    });
-
-    const voltar = document.getElementById('navFinVoltar');
+    const voltar = document.getElementById('finBtnVoltar');
     if (voltar) {
       if (isFinanceiroOnlyUser()) {
         voltar.style.display = 'none';
       } else {
+        voltar.style.display = '';
         voltar.addEventListener('click', (e) => {
           e.preventDefault();
           const href = typeof Auth.adminPageHrefFresh === 'function'
@@ -292,26 +261,27 @@
 
     const renders = {
       secWithdrawals: () => (typeof renderWithdrawalsTable === 'function' ? renderWithdrawalsTable() : Promise.resolve()),
-      secBalance: async () => {
-        if (typeof populateBalanceSelect === 'function') await populateBalanceSelect();
-        if (typeof renderBalanceHistory === 'function') await renderBalanceHistory();
-      },
       secManageProposals: async () => {
         if (window.FinPropostas) {
           FinPropostas._injectGestaoComissaoColumn?.();
           FinPropostas._injectGestaoBanner?.();
         }
         if (window.Proposals?.renderAdminList) await Proposals.renderAdminList();
+        if (typeof window.enhanceProposalHeaderSelect === 'function') {
+          const vSel = document.getElementById('proposalVendorFilterHeader');
+          const sSel = document.getElementById('proposalStatusFilterHeader');
+          if (vSel) window.enhanceProposalHeaderSelect(vSel);
+          if (sSel) window.enhanceProposalHeaderSelect(sSel);
+        }
+        if (typeof window.wireFluidTableScroll === 'function') {
+          const card = document.querySelector('#secManageProposals .proposals-list-card')
+            || document.querySelector('#secManageProposals .card');
+          if (card) window.wireFluidTableScroll(card);
+        }
       },
       secFornecedorFinanceiro: () => window.FornecedorFinanceiro?.render?.(),
       secPrestadorServicos: () => window.PrestadorServicos?.render?.(),
-      secFiscalParceiro: () => window.FiscalParceiro?.render?.(),
-      secContaCorrente: () => window.ContaCorrente?.render?.(),
       secContaCorrenteGestao: () => window.ContaCorrente?.renderGestao?.(),
-      secEsteiraCredito: () => window.EsteiraCredito?.render?.(),
-      secRetornoPropostas: () => window.FinanceiroCredito?.renderRetorno?.(),
-      secAdiantamentoSalarial: () => window.FinanceiroCredito?.renderAdiantamento?.(),
-      secSolicitarReembolso: () => window.FinanceiroReembolso?.render?.(),
       secFinPropostas: () => window.FinPropostas?.render?.(),
       secPartners: async () => {
         if (typeof canViewFinanceiroPartnerNav === 'function' && !canViewFinanceiroPartnerNav()) {
@@ -354,12 +324,11 @@
     if (inicio) { inicio.classList.remove('active'); inicio.style.display = 'none'; }
     if (modulos) { modulos.classList.add('active'); modulos.style.display = 'block'; }
     finNavigateTo(sectionId);
+    window.Proposals?._syncProposalTopbarToolsVisibility?.();
     const title = document.getElementById('pageTitle');
     if (title) {
       if (window._finNavIntent && FIN_PROP_NAV_TITLES[window._finNavIntent.tab]) {
         title.textContent = FIN_PROP_NAV_TITLES[window._finNavIntent.tab];
-      } else if (sectionId === 'secFornecedorFinanceiro' && window._finLastTab === 'despesas') {
-        title.textContent = 'Emitir cobranças';
       } else {
         title.textContent = SECTION_LABELS[sectionId] || 'Financeiro';
       }
@@ -382,15 +351,14 @@
     const modulos = document.getElementById('tab-modulos');
     if (modulos) { modulos.classList.remove('active'); modulos.style.display = 'none'; }
     if (inicio) { inicio.classList.add('active'); inicio.style.display = 'block'; }
+    document.querySelectorAll('#finPageContent .section').forEach(s => s.classList.remove('active'));
+    window.Proposals?._syncProposalTopbarToolsVisibility?.();
     document.querySelectorAll('#finSidebarNav .nav-item[data-section]').forEach(n => n.classList.remove('active'));
     document.querySelectorAll('#finSidebarNav .nav-item[data-tab="inicio"], #navFinInicio').forEach(n => {
       n.classList.add('active');
     });
     const title = document.getElementById('pageTitle');
-    if (title) title.textContent = 'Painel dos Sonhos';
-    if (window.PainelSonhos) {
-      PainelSonhos.render('painelSonhosRoot').catch((e) => console.warn('[fin inicio]', e));
-    }
+    if (title) title.textContent = 'Painel Financeiro';
     window._finLastTab = '';
     window._finNavIntent = null;
   }
@@ -405,15 +373,17 @@
       }
       ensureFinanceiroSidebarVisible();
       applyFinanceiroPartnerNavVisibility();
-      wireBalanceForm();
       if (typeof wirePartnerBalanceForm === 'function') wirePartnerBalanceForm();
       wireSidebar();
-      if (window.WhatsAppChat?.applyNavVisibility) WhatsAppChat.applyNavVisibility();
     },
 
     async openSection(sectionId, opts) {
       const tab = typeof opts === 'string' ? opts : (opts?.tab || '');
       const proposalId = typeof opts === 'object' ? opts?.proposalId : '';
+
+      if (sectionId === 'secContaCorrente') sectionId = 'secContaCorrenteGestao';
+      if (sectionId === 'secPrestadorServicos') { sectionId = 'secFornecedorFinanceiro'; opts = 'prestadores'; }
+      if (sectionId === 'secPartnerOps') sectionId = 'secPartners';
 
       if (sectionId === 'secFinPropostas') {
         const tabMap = { baixa: 'comissao', prejuizo: 'prejuizo', debitar: 'debito' };

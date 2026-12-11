@@ -514,7 +514,7 @@ window.Proposals = {
       cfgBtn.id = 'btnPropManageConfig';
       cfgBtn.className = 'btn btn-outline btn-sm';
       cfgBtn.title = 'Filtro de data, exportar CSV, limpar clones e cadastro';
-      cfgBtn.textContent = '⚙ Configuração';
+      cfgBtn.innerHTML = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg><span>Configuração</span>';
       cfgBtn.onclick = () => this.openManageConfigModal();
       const clienteBtn = headerActions.querySelector('button[onclick*="openClientModalAdmin"]');
       if (clienteBtn) headerActions.insertBefore(cfgBtn, clienteBtn);
@@ -795,11 +795,11 @@ window.Proposals = {
           <button type="button" class="modal-close prop-catalog-hero__close" onclick="closeModal('propCatalogConfigModal')" aria-label="Fechar"></button>
         </div>
         <div class="prop-catalog-tabs" role="tablist">
-          <button type="button" class="prop-catalog-tab active" data-tab="propCatPanelProdutos" onclick="Proposals.switchCatalogConfigTab('propCatPanelProdutos', this)">📦 Produtos</button>
-          <button type="button" class="prop-catalog-tab" data-tab="propCatPanelConvenios" onclick="Proposals.switchCatalogConfigTab('propCatPanelConvenios', this)">🏛 Convênios</button>
-          <button type="button" class="prop-catalog-tab" data-tab="propCatPanelEntidades" onclick="Proposals.switchCatalogConfigTab('propCatPanelEntidades', this)">🏢 Entidades</button>
-          <button type="button" class="prop-catalog-tab" data-tab="propCatPanelSituacoes" onclick="Proposals.switchCatalogConfigTab('propCatPanelSituacoes', this)">📋 Status</button>
-          <button type="button" class="prop-catalog-tab" data-tab="propCatPanelBancos" onclick="Proposals.switchCatalogConfigTab('propCatPanelBancos', this)">🏦 Bancos</button>
+          <button type="button" class="prop-catalog-tab active" data-tab="propCatPanelProdutos" onclick="Proposals.switchCatalogConfigTab('propCatPanelProdutos', this)">Produtos</button>
+          <button type="button" class="prop-catalog-tab" data-tab="propCatPanelConvenios" onclick="Proposals.switchCatalogConfigTab('propCatPanelConvenios', this)">Convênios</button>
+          <button type="button" class="prop-catalog-tab" data-tab="propCatPanelEntidades" onclick="Proposals.switchCatalogConfigTab('propCatPanelEntidades', this)">Entidades</button>
+          <button type="button" class="prop-catalog-tab" data-tab="propCatPanelSituacoes" onclick="Proposals.switchCatalogConfigTab('propCatPanelSituacoes', this)">Status</button>
+          <button type="button" class="prop-catalog-tab" data-tab="propCatPanelBancos" onclick="Proposals.switchCatalogConfigTab('propCatPanelBancos', this)">Bancos</button>
         </div>
         <div class="modal-body prop-catalog-body">
           <div id="propCatPanelProdutos" class="prop-catalog-panel active">
@@ -3084,9 +3084,7 @@ return filtered;
 
   _finGestaoActionBtns: function(id) {
     const safeId = this._escAttr(id);
-    return `<button type="button" class="client-actions__btn" title="Baixa comissão" aria-label="Baixa comissão" onclick="FinPropostas.openProposalDrawer('${safeId}','comissao')"><svg xmlns="http://www.w3.org/2000/svg" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg></button>`
-      + `<button type="button" class="client-actions__btn" title="Emitir prejuízo" aria-label="Emitir prejuízo" onclick="FinPropostas.openProposalDrawer('${safeId}','prejuizo')"><svg xmlns="http://www.w3.org/2000/svg" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="15" y1="9" x2="9" y2="15"/><line x1="9" y1="9" x2="15" y2="15"/></svg></button>`
-      + `<button type="button" class="client-actions__btn" title="Debitar parceiro" aria-label="Debitar parceiro" onclick="FinPropostas.openProposalDrawer('${safeId}','debito')"><svg xmlns="http://www.w3.org/2000/svg" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><line x1="23" y1="11" x2="17" y2="11"/></svg></button>`;
+    return `<button type="button" class="btn-icon fin-action-drawer-btn" title="Operações financeiras (Comissão, Prejuízo, Débito)" aria-label="Operações financeiras" onclick="event.stopPropagation();FinPropostas.openProposalDrawer('${safeId}','comissao')"><svg xmlns="http://www.w3.org/2000/svg" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg></button>`;
   },
 
   _finComissaoActionBtn: function(id) {

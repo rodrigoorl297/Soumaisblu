@@ -107,7 +107,8 @@ try {
     }
     soublu_json($rows, $method === 'POST' ? 201 : 200);
 } catch (RuntimeException $e) {
-    $code = $e->getCode() >= 400 && $e->getCode() < 600 ? (int) $e->getCode() : 500;
+    $rawCode = $e->getCode();
+    $code = (is_int($rawCode) && $rawCode >= 400 && $rawCode < 600) ? $rawCode : 500;
     $msg = $e->getMessage();
     if (str_contains($msg, 'Duplicate') || str_contains($msg, '1062')) {
         soublu_json(['code' => '23505', 'message' => 'Registro duplicado.'], 409);

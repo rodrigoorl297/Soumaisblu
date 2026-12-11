@@ -468,22 +468,26 @@
       if (!root) return;
       const s = Auth.getSession();
       const partnerRoot = window.PARTNER_ROOT_ID || (s?.role === 'parceiro' ? s.id : await DB.getPartnerRootForUser(s.id));
-if (window.TrainingTracks?.purgeLegacySeedCourses) {
+      if (window.TrainingTracks?.purgeLegacySeedCourses) {
         await TrainingTracks.purgeLegacySeedCourses().catch(() => null);
       }
       const tab = this._adminTab || 'treinamentos';
-      root.innerHTML = `
+      const headerHtml = _isSouBluTrainingsPage() ? '' : `
         <div class="page-header">
-          <div class="page-header-text"><h2>Gestão de Treinamentos</h2><p>Mural de comunicados, conteúdos por categoria e provas</p></div>
-          <div style="display:flex;gap:8px;flex-wrap:wrap;">
-            <button type="button" class="btn btn-primary" onclick="Trainings.openEditor()">+ Treinamento</button>
-            <button type="button" class="btn btn-outline" onclick="Trainings.openMuralEditor()">+ Comunicado mural</button>
+          <div class="page-header-text"><h2>Gestão de Treinamentos</h2><p>Cursos por categoria, trilhas de formação e comunicados do mural</p></div>
+        </div>`;
+      root.innerHTML = `
+        ${headerHtml}
+        <div class="trn-admin-bar">
+          <div class="trn-subtabs" role="tablist">
+            <button type="button" class="trn-subtab ${tab === 'treinamentos' ? 'is-active' : ''}" onclick="Trainings.switchAdminTab('treinamentos')">Cursos</button>
+            <button type="button" class="trn-subtab ${tab === 'trilhas' ? 'is-active' : ''}" onclick="Trainings.switchAdminTab('trilhas')">Trilhas</button>
+            <button type="button" class="trn-subtab ${tab === 'mural' ? 'is-active' : ''}" onclick="Trainings.switchAdminTab('mural')">Mural</button>
           </div>
-        </div>
-        <div style="display:flex;gap:8px;margin-bottom:16px;">
-          <button type="button" class="btn btn-sm ${tab === 'treinamentos' ? 'btn-primary' : 'btn-outline'}" onclick="Trainings.switchAdminTab('treinamentos')">Conteúdos</button>
-          <button type="button" class="btn btn-sm ${tab === 'trilhas' ? 'btn-primary' : 'btn-outline'}" onclick="Trainings.switchAdminTab('trilhas')">Trilhas</button>
-          <button type="button" class="btn btn-sm ${tab === 'mural' ? 'btn-primary' : 'btn-outline'}" onclick="Trainings.switchAdminTab('mural')">Mural</button>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;">
+            <button type="button" class="btn btn-primary btn-sm" onclick="Trainings.openEditor()">+ Novo treinamento</button>
+            <button type="button" class="btn btn-outline btn-sm" onclick="Trainings.openMuralEditor()">+ Comunicado mural</button>
+          </div>
         </div>
         <div id="trainingsAdminTabBody"></div>`;
       const body = document.getElementById('trainingsAdminTabBody');
@@ -491,40 +495,40 @@ if (window.TrainingTracks?.purgeLegacySeedCourses) {
         if (window.TrainingTracks && typeof TrainingTracks.renderAdminTracksTable === 'function') {
           await TrainingTracks.renderAdminTracksTable(body);
         } else {
-          body.innerHTML = '<p class="text-muted">Módulo de trilhas não carregado. Abra a página Treinamentos e atualize (Ctrl+F5).</p>';
+          body.innerHTML = '<p class="text-muted">Módulo de trilhas não carregado. Atualize a página (Ctrl+F5).</p>';
         }
         return;
       }
       if (tab === 'mural') {
         const posts = await DB.getTrainingMuralPosts({ partnerRootId: partnerRoot });
         body.innerHTML = `<div class="card card-padded"><div class="table-wrap"><table class="data-table"><thead><tr>
-          <th>Título</th><th>Fixado</th><th>Ativo</th><th>Publicado</th><th></th>
+          <th>Título</th><th>Fixado</th><th>Status</th><th>Publicado em</th><th style="text-align:right;">Ações</th>
         </tr></thead><tbody id="trainingsMuralTbody"></tbody></table></div></div>`;
         const tb = document.getElementById('trainingsMuralTbody');
         if (!posts.length) {
-          tb.innerHTML = '<tr><td colspan="5" class="text-muted text-center">Nenhum comunicado.</td></tr>';
+          tb.innerHTML = '<tr><td colspan="5" class="text-muted text-center">Nenhum comunicado cadastrado.</td></tr>';
           return;
         }
         tb.innerHTML = posts.map(p => `<tr>
           <td><strong>${esc(p.title)}</strong></td>
-          <td>${p.pinned ? 'Sim' : 'Não'}</td>
-          <td>${p.active ? 'Sim' : 'Não'}</td>
+          <td>${p.pinned ? '<span class="badge badge-primary">Fixado</span>' : '—'}</td>
+          <td>${p.active ? '<span class="badge badge-primary">Ativo</span>' : '<span class="badge badge-muted">Inativo</span>'}</td>
           <td>${fmtDt(p.created_at)}</td>
-          <td>
+          <td style="text-align:right;white-space:nowrap;">
             <button type="button" class="btn btn-ghost btn-sm" onclick="Trainings.openMuralEditor('${esc(p.id)}')">Editar</button>
-            <button type="button" class="btn btn-ghost btn-sm" onclick="Trainings.removeMural('${esc(p.id)}')">Excluir</button>
+            <button type="button" class="btn btn-ghost btn-sm" style="color:var(--color-danger);" onclick="Trainings.removeMural('${esc(p.id)}')">Excluir</button>
           </td>
         </tr>`).join('');
         return;
       }
       const list = await DB.getTrainings({ partnerRootId: partnerRoot });
       this._allTrainings = list || [];
-body.innerHTML = `<div class="card card-padded"><div class="table-wrap"><table class="data-table"><thead><tr>
-        <th>Título</th><th>Categoria</th><th>Tipo</th><th>Prazo</th><th>Nota mín.</th><th>Penalidade</th><th>Ativo</th><th></th>
+      body.innerHTML = `<div class="card card-padded"><div class="table-wrap"><table class="data-table"><thead><tr>
+        <th>Título</th><th>Categoria</th><th>Tipo</th><th>Prazo</th><th>Nota mín.</th><th>Status</th><th style="text-align:right;">Ações</th>
       </tr></thead><tbody id="trainingsAdminTbody"></tbody></table></div></div>`;
       const tb = document.getElementById('trainingsAdminTbody');
       if (!list.length) {
-        tb.innerHTML = '<tr><td colspan="8" class="text-muted text-center">Nenhum treinamento cadastrado.</td></tr>';
+        tb.innerHTML = '<tr><td colspan="7" class="text-muted text-center">Nenhum treinamento cadastrado.</td></tr>';
         return;
       }
       tb.innerHTML = list.map(tr => `<tr>
@@ -533,13 +537,26 @@ body.innerHTML = `<div class="card card-padded"><div class="table-wrap"><table c
         <td>${tr.kind === 'palestra' ? 'Palestra' : 'Tutorial'}</td>
         <td>${fmtDt(tr.deadline_at)}</td>
         <td>${tr.passing_score}%</td>
-        <td>${tr.penalty_points || 0} pts</td>
-        <td>${tr.active ? 'Sim' : 'Não'}</td>
-        <td>
+        <td>${tr.active ? '<span class="badge badge-primary">Ativo</span>' : '<span class="badge badge-muted">Inativo</span>'}</td>
+        <td style="text-align:right;white-space:nowrap;">
           <button type="button" class="btn btn-ghost btn-sm" onclick="Trainings.openEditor('${esc(tr.id)}')">Editar</button>
-          <button type="button" class="btn btn-ghost btn-sm" onclick="Trainings.remove('${esc(tr.id)}')">Excluir</button>
+          <button type="button" class="btn btn-ghost btn-sm" style="color:var(--color-danger);" onclick="Trainings.remove('${esc(tr.id)}')">Excluir</button>
         </td>
       </tr>`).join('');
+    },
+
+    _rhFilterStatus: 'all',
+    _rhSearchQuery: '',
+    _rhRowsCache: [],
+
+    setRhStatusFilter(st) {
+      this._rhFilterStatus = st || 'all';
+      this._drawRhReportUI();
+    },
+
+    onRhSearch(val) {
+      this._rhSearchQuery = String(val || '');
+      this._drawRhReportTbody();
     },
 
     async renderRhReport() {
@@ -556,38 +573,114 @@ body.innerHTML = `<div class="card card-padded"><div class="table-wrap"><table c
         attempts = attempts.filter(a => ids.has(a.user_id));
       }
       const byId = Object.fromEntries(users.map(u => [u.id, u]));
-      root.innerHTML = `
-        <div class="page-header"><div class="page-header-text"><h2>Notas — Treinamentos (RH)</h2><p>Controle de aproveitamento e penalidades</p></div></div>
-        <div class="card card-padded"><div class="table-wrap"><table class="data-table"><thead><tr>
-          <th>Colaborador</th><th>Treinamento</th><th>Nota</th><th>Status</th><th>Concluído em</th><th>Penalizado</th>
-        </tr></thead><tbody id="trainingsRhTbody"></tbody></table></div></div>`;
-      const tb = document.getElementById('trainingsRhTbody');
-      const rows = attempts.map(a => {
+      this._rhRowsCache = attempts.map(a => {
         const u = byId[a.user_id];
         const tr = trainings.find(t => t.id === a.training_id);
         return { a, u, tr };
       }).filter(r => r.tr);
-      if (!rows.length) {
-        tb.innerHTML = '<tr><td colspan="6" class="text-muted text-center">Sem tentativas registradas.</td></tr>';
+      this._drawRhReportUI();
+    },
+
+    _drawRhReportUI() {
+      const root = document.getElementById('trainingsRhRoot');
+      if (!root) return;
+      const rows = this._rhRowsCache || [];
+      const total = rows.length;
+      const approved = rows.filter(({ a }) => trainingPassed(a)).length;
+      const failedOrPending = total - approved;
+      const scored = rows.map(({ a }) => Number(a.score)).filter(Number.isFinite);
+      const avg = scored.length ? Math.round(scored.reduce((s, n) => s + n, 0) / scored.length) : 0;
+      const st = this._rhFilterStatus || 'all';
+      const headerHtml = _isSouBluTrainingsPage() ? '' : `
+        <div class="page-header"><div class="page-header-text"><h2>Notas e Aproveitamento · RH</h2><p>Controle de aprovações, médias e histórico por colaborador</p></div></div>`;
+
+      root.innerHTML = `
+        ${headerHtml}
+        <div class="trn-metrics">
+          <div class="trn-metric">
+            <div class="trn-metric-label">Registros</div>
+            <div class="trn-metric-value">${total}</div>
+            <div class="trn-metric-sub">Avaliações e progressos</div>
+          </div>
+          <div class="trn-metric is-ok">
+            <div class="trn-metric-label">Aprovados</div>
+            <div class="trn-metric-value">${approved}</div>
+            <div class="trn-metric-sub">Concluídos com êxito</div>
+          </div>
+          <div class="trn-metric is-pending">
+            <div class="trn-metric-label">Pendentes / Reprovados</div>
+            <div class="trn-metric-value">${failedOrPending}</div>
+            <div class="trn-metric-sub">Em curso ou abaixo da média</div>
+          </div>
+          <div class="trn-metric is-progress">
+            <div class="trn-metric-label">Média geral</div>
+            <div class="trn-metric-value">${scored.length ? avg + '%' : '—'}</div>
+            <div class="trn-metric-sub">Entre provas pontuadas</div>
+          </div>
+        </div>
+        <div class="trn-toolbar">
+          <div class="trn-filters">
+            <button type="button" class="trn-filter ${st === 'all' ? 'active' : ''}" onclick="Trainings.setRhStatusFilter('all')">Todos (${total})</button>
+            <button type="button" class="trn-filter ${st === 'passed' ? 'active' : ''}" onclick="Trainings.setRhStatusFilter('passed')">Aprovados (${approved})</button>
+            <button type="button" class="trn-filter ${st === 'other' ? 'active' : ''}" onclick="Trainings.setRhStatusFilter('other')">Pendentes / Reprovados (${failedOrPending})</button>
+          </div>
+          <div class="trn-search-box">
+            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+            <input type="search" value="${esc(this._rhSearchQuery)}" placeholder="Buscar colaborador ou curso..." oninput="Trainings.onRhSearch(this.value)"/>
+          </div>
+        </div>
+        <div class="card card-padded">
+          <div class="table-wrap">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>Colaborador</th>
+                  <th>Treinamento</th>
+                  <th>Nota</th>
+                  <th>Status</th>
+                  <th>Concluído em</th>
+                </tr>
+              </thead>
+              <tbody id="trainingsRhTbody"></tbody>
+            </table>
+          </div>
+        </div>`;
+      this._drawRhReportTbody();
+    },
+
+    _drawRhReportTbody() {
+      const tb = document.getElementById('trainingsRhTbody');
+      if (!tb) return;
+      const st = this._rhFilterStatus || 'all';
+      const q = String(this._rhSearchQuery || '').trim().toLowerCase();
+      const filtered = (this._rhRowsCache || []).filter(({ a, u, tr }) => {
+        const isOk = trainingPassed(a);
+        if (st === 'passed' && !isOk) return false;
+        if (st === 'other' && isOk) return false;
+        if (!q) return true;
+        const hay = `${u?.name || a.user_id || ''} ${u?.role || ''} ${tr?.title || ''}`.toLowerCase();
+        return hay.includes(q);
+      });
+      if (!filtered.length) {
+        tb.innerHTML = '<tr><td colspan="5" class="text-muted text-center">Nenhum registro encontrado para este filtro.</td></tr>';
         return;
       }
-      tb.innerHTML = rows.map(({ a, u, tr }) => `<tr>
-        <td>${esc(u?.name || a.user_id)}<br><small class="text-muted">${esc(u?.role || '')}</small></td>
+      tb.innerHTML = filtered.map(({ a, u, tr }) => `<tr>
+        <td><strong>${esc(u?.name || a.user_id)}</strong>${u?.role ? `<br><small class="text-muted">${esc(u.role)}</small>` : ''}</td>
         <td>${esc(tr.title)}</td>
-        <td><strong>${a.score ?? '—'}%</strong></td>
+        <td><strong>${a.score != null ? a.score + '%' : '—'}</strong></td>
         <td>${statusLabel(a.status, a.passed, tr.deadline_at)}</td>
         <td>${fmtDt(a.completed_at)}</td>
-        <td>${a.penalized_at ? fmtDt(a.penalized_at) : '—'}</td>
       </tr>`).join('');
     },
 
     async generateCourseWithAI() {
       const existingTitle = document.getElementById('trnTitle')?.value?.trim() || '';
       const defaultTopic = existingTitle ? existingTitle : 'Curso de Vendas de Consórcio: Prospecção, Negociação e Fechamento';
-      const topic = prompt('🤖 Descreva o assunto para a IA estruturar este treinamento em Módulos, Aulas e Provas:\n\nExemplo: ' + defaultTopic, defaultTopic);
+      const topic = prompt('Descreva o assunto para estruturar este treinamento em Módulos, Aulas e Provas:\n\nExemplo: ' + defaultTopic, defaultTopic);
       if (!topic || !topic.trim()) return;
 
-      if (typeof showLoading === 'function') showLoading('🤖 A IA está estruturando o treinamento em módulos, aulas e provas...');
+      if (typeof showLoading === 'function') showLoading('Estruturando o treinamento em módulos, aulas e provas...');
       
       try {
         const promptTopic = topic.trim();
@@ -682,9 +775,9 @@ body.innerHTML = `<div class="card card-padded"><div class="table-wrap"><table c
         this.renderQuestionEditor(aiCourseQuestions);
 
         if (typeof showToast === 'function') {
-          showToast('🤖 Treinamento estruturado em módulos e provas com sucesso pela IA!', 'success', 6000);
+          showToast('Treinamento estruturado em módulos e provas com sucesso.', 'success', 5000);
         } else {
-          alert('🤖 Treinamento estruturado em módulos e provas com sucesso pela IA!');
+          alert('Treinamento estruturado em módulos e provas com sucesso.');
         }
       } catch (e) {
         alert('Erro ao gerar com IA: ' + (e.message || e));
@@ -893,9 +986,9 @@ body.innerHTML = `<div class="card card-padded"><div class="table-wrap"><table c
 
       if (!this._currentModules || !this._currentModules.length) {
         box.innerHTML = `
-          <div style="padding:14px;background:var(--color-surface-2);border-radius:10px;text-align:center;">
+          <div style="padding:16px;background:var(--color-surface-2);border:1px dashed var(--color-border);border-radius:10px;text-align:center;">
             <p class="text-muted" style="margin:0 0 10px;font-size:13px;">Nenhum módulo criado ainda neste curso.</p>
-            <button type="button" class="btn btn-accent btn-sm" onclick="Trainings.addModuleRow()">+ Criar 1º Módulo</button>
+            <button type="button" class="btn btn-primary btn-sm" onclick="Trainings.addModuleRow()">+ Criar 1º Módulo</button>
           </div>
         `;
         return;
@@ -903,13 +996,13 @@ body.innerHTML = `<div class="card card-padded"><div class="table-wrap"><table c
 
       box.innerHTML = this._currentModules.map((mod, mIdx) => {
         const lessonsHtml = (mod.lessons || []).map((les, lIdx) => `
-          <div class="card card-padded" draggable="true" ondragstart="Trainings.handleLesDragStart(event, ${mIdx}, ${lIdx})" ondragend="Trainings.handleLesDragEnd(event)" ondragover="Trainings.handleLesDragOver(event)" ondrop="Trainings.handleLesDrop(event, ${mIdx}, ${lIdx})" style="padding:12px;margin:8px 0;background:var(--color-surface-1);border:1px solid var(--color-border);border-radius:8px;cursor:grab;" data-les-m="${mIdx}" data-les-l="${lIdx}">
+          <div class="card card-padded" draggable="true" ondragstart="Trainings.handleLesDragStart(event, ${mIdx}, ${lIdx})" ondragend="Trainings.handleLesDragEnd(event)" ondragover="Trainings.handleLesDragOver(event)" ondrop="Trainings.handleLesDrop(event, ${mIdx}, ${lIdx})" style="padding:12px;margin:8px 0;background:var(--color-surface);border:1px solid var(--color-border);border-radius:10px;cursor:grab;" data-les-m="${mIdx}" data-les-l="${lIdx}">
             <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;gap:8px;">
               <div style="display:flex;align-items:center;gap:6px;">
-                <span style="font-size:16px;cursor:grab;user-select:none;color:var(--color-accent);" title="Arraste para mover esta aula">⋮⋮</span>
-                <span style="font-weight:700;font-size:13px;color:var(--color-accent);">Aula ${lIdx + 1}</span>
+                <span style="font-size:15px;cursor:grab;user-select:none;color:var(--color-text-muted);" title="Arraste para mover esta aula">⋮⋮</span>
+                <span style="font-weight:700;font-size:13px;color:var(--blue, #2563eb);">Aula ${lIdx + 1}</span>
               </div>
-              <button type="button" class="btn btn-ghost btn-sm" style="color:var(--color-danger);padding:2px 6px;" onclick="Trainings.removeLessonRow(${mIdx}, ${lIdx})">🗑️ Remover Aula</button>
+              <button type="button" class="btn btn-ghost btn-sm" style="color:var(--color-danger);padding:2px 8px;" onclick="Trainings.removeLessonRow(${mIdx}, ${lIdx})">Remover aula</button>
             </div>
             
             <div class="form-row" style="margin-bottom:8px;">
@@ -920,9 +1013,9 @@ body.innerHTML = `<div class="card card-padded"><div class="table-wrap"><table c
               <div class="form-group mb-0" style="flex:1;">
                 <label style="font-size:12px;">Tipo de Conteúdo</label>
                 <select class="form-control form-control-sm les-type" onchange="Trainings._syncModuleData()">
-                  <option value="video" ${les.type === 'video' ? 'selected' : ''}>📹 Vídeo</option>
-                  <option value="pdf" ${les.type === 'pdf' ? 'selected' : ''}>📄 PDF / Documento</option>
-                  <option value="text" ${les.type === 'text' ? 'selected' : ''}>📝 Texto</option>
+                  <option value="video" ${les.type === 'video' ? 'selected' : ''}>Vídeo</option>
+                  <option value="pdf" ${les.type === 'pdf' ? 'selected' : ''}>PDF / Documento</option>
+                  <option value="text" ${les.type === 'text' ? 'selected' : ''}>Texto</option>
                 </select>
               </div>
               <div class="form-group mb-0" style="flex:1;">
@@ -936,7 +1029,7 @@ body.innerHTML = `<div class="card card-padded"><div class="table-wrap"><table c
               <div style="display:flex;gap:6px;">
                 <input type="url" class="form-control form-control-sm les-url" value="${esc(les.url || '')}" placeholder="https://youtube.com/watch?v=... ou https://drive.google.com/..." oninput="Trainings._syncModuleData()"/>
                 <input type="file" id="fileLesMedia_${mIdx}_${lIdx}" accept="video/*,.mp4,.pdf,.doc,.docx" style="display:none;" onchange="Trainings.uploadFileToLessonInput(this, ${mIdx}, ${lIdx})"/>
-                <button type="button" class="btn btn-outline btn-sm" onclick="document.getElementById('fileLesMedia_${mIdx}_${lIdx}').click()" style="white-space:nowrap;font-size:11px;">📁 Upload Vídeo/PDF</button>
+                <button type="button" class="btn btn-outline btn-sm" onclick="document.getElementById('fileLesMedia_${mIdx}_${lIdx}').click()" style="white-space:nowrap;font-size:11.5px;">Enviar arquivo</button>
               </div>
             </div>
           </div>
@@ -951,12 +1044,12 @@ body.innerHTML = `<div class="card card-padded"><div class="table-wrap"><table c
           `).join('');
 
           return `
-            <div class="card card-padded" style="padding:10px;margin:6px 0;background:var(--color-surface-1);border:1px dashed var(--color-border);border-radius:8px;" data-mod-q-m="${mIdx}" data-mod-q-i="${qIdx}">
+            <div class="card card-padded" style="padding:10px;margin:6px 0;background:var(--color-surface);border:1px dashed var(--color-border);border-radius:8px;" data-mod-q-m="${mIdx}" data-mod-q-i="${qIdx}">
               <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;">
                 <strong style="font-size:12px;">Pergunta ${qIdx + 1} do Módulo</strong>
-                <button type="button" class="btn btn-ghost btn-sm" style="color:var(--color-danger);padding:1px 4px;font-size:11px;" onclick="Trainings.removeModuleQuestionRow(${mIdx}, ${qIdx})">🗑️ Remover Pergunta</button>
+                <button type="button" class="btn btn-ghost btn-sm" style="color:var(--color-danger);padding:1px 6px;font-size:11px;" onclick="Trainings.removeModuleQuestionRow(${mIdx}, ${qIdx})">Remover</button>
               </div>
-              <input type="text" class="form-control form-control-sm mod-q-title" value="${esc(qItem.q || '')}" placeholder="Enunciado da Pergunta do Módulo..." oninput="Trainings._syncModuleData()"/>
+              <input type="text" class="form-control form-control-sm mod-q-title" value="${esc(qItem.q || '')}" placeholder="Enunciado da pergunta..." oninput="Trainings._syncModuleData()"/>
               <div style="margin-top:6px;font-size:11px;color:var(--color-text-muted);">Alternativas (marque a correta):</div>
               ${optsHtml}
               <button type="button" class="btn btn-ghost btn-sm" style="font-size:11px;margin-top:4px;" onclick="Trainings.addModuleQuestionOptionRow(${mIdx}, ${qIdx})">+ Alternativa</button>
@@ -968,23 +1061,23 @@ body.innerHTML = `<div class="card card-padded"><div class="table-wrap"><table c
           <div class="card card-padded" draggable="true" ondragstart="Trainings.handleModDragStart(event, ${mIdx})" ondragend="Trainings.handleModDragEnd(event)" ondragover="Trainings.handleModDragOver(event)" ondrop="Trainings.handleModDrop(event, ${mIdx})" style="padding:14px;margin-bottom:14px;border:1px solid var(--color-border);background:var(--color-surface-2);cursor:grab;" data-mod-idx="${mIdx}">
             <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;gap:8px;">
               <div style="display:flex;align-items:center;gap:8px;flex:1;">
-                <span style="font-size:18px;cursor:grab;user-select:none;color:var(--color-accent);" title="Clique e arraste para reordenar o módulo">☰</span>
-                <span style="font-weight:800;font-size:14px;">Módulo ${mIdx + 1}:</span>
-                <input type="text" class="form-control mod-title" value="${esc(mod.title || '')}" placeholder="Nome do Módulo (ex: Módulo 1 - Introdução)" style="font-weight:700;" oninput="Trainings._syncModuleData()"/>
+                <span style="font-size:16px;cursor:grab;user-select:none;color:var(--color-text-muted);" title="Clique e arraste para reordenar o módulo">☰</span>
+                <span style="font-weight:800;font-size:13.5px;white-space:nowrap;">Módulo ${mIdx + 1}</span>
+                <input type="text" class="form-control mod-title" value="${esc(mod.title || '')}" placeholder="Nome do módulo" style="font-weight:700;" oninput="Trainings._syncModuleData()"/>
               </div>
-              <button type="button" class="btn btn-outline btn-sm" style="color:var(--color-danger);" onclick="Trainings.removeModuleRow(${mIdx})">🗑️ Excluir Módulo</button>
+              <button type="button" class="btn btn-outline btn-sm" style="color:var(--color-danger);" onclick="Trainings.removeModuleRow(${mIdx})">Excluir módulo</button>
             </div>
 
             <div style="margin-left:8px;padding-left:12px;border-left:2px solid var(--color-border);">
-              <div style="font-weight:700;font-size:13px;margin-bottom:6px;">Aulas do Módulo:</div>
+              <div style="font-weight:700;font-size:12.5px;margin-bottom:6px;color:var(--color-text-muted);">Aulas do módulo</div>
               ${lessonsHtml}
-              <button type="button" class="btn btn-accent btn-sm mt-xs" onclick="Trainings.addLessonRow(${mIdx})">+ Adicionar Aula neste Módulo</button>
+              <button type="button" class="btn btn-outline btn-sm mt-xs" onclick="Trainings.addLessonRow(${mIdx})">+ Adicionar aula</button>
             </div>
 
             <div style="margin-top:14px;margin-left:8px;padding-left:12px;border-left:2px dashed var(--color-border);">
               <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;">
-                <span style="font-weight:700;font-size:13px;color:var(--color-accent);">❓ Perguntas de Fixação deste Módulo (Prova do Módulo)</span>
-                <button type="button" class="btn btn-outline btn-sm" onclick="Trainings.addModuleQuestionRow(${mIdx})" style="font-size:11px;">+ Pergunta neste Módulo</button>
+                <span style="font-weight:700;font-size:12.5px;color:var(--blue, #2563eb);">Prova de fixação do módulo</span>
+                <button type="button" class="btn btn-outline btn-sm" onclick="Trainings.addModuleQuestionRow(${mIdx})" style="font-size:11px;">+ Pergunta</button>
               </div>
               ${modQuestionsHtml}
             </div>
@@ -1132,10 +1225,10 @@ body.innerHTML = `<div class="card card-padded"><div class="table-wrap"><table c
         `).join('');
 
         return `
-          <div class="card card-padded" style="padding:10px;margin:8px 0;background:var(--color-surface-1);border:1px solid var(--color-border);border-radius:8px;" data-main-q-i="${qIdx}">
+          <div class="card card-padded" style="padding:10px;margin:8px 0;background:var(--color-surface);border:1px solid var(--color-border);border-radius:8px;" data-main-q-i="${qIdx}">
             <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;">
-              <strong style="font-size:12px;color:var(--color-accent);">Pergunta ${qIdx + 1} da Prova Final</strong>
-              <button type="button" class="btn btn-ghost btn-sm" style="color:var(--color-danger);padding:1px 4px;font-size:11px;" onclick="Trainings.removeQuestionRow(${qIdx})">🗑️ Remover</button>
+              <strong style="font-size:12px;color:var(--blue, #2563eb);">Pergunta ${qIdx + 1} da Prova Final</strong>
+              <button type="button" class="btn btn-ghost btn-sm" style="color:var(--color-danger);padding:1px 6px;font-size:11px;" onclick="Trainings.removeQuestionRow(${qIdx})">Remover</button>
             </div>
             <input type="text" class="form-control form-control-sm main-q-title" value="${esc(qItem.q || '')}" placeholder="Enunciado da pergunta final..." oninput="Trainings._syncQuestionData()"/>
             <div style="margin-top:6px;font-size:11px;color:var(--color-text-muted);">Alternativas (marque a correta):</div>
@@ -1584,10 +1677,10 @@ console.error('[Trainings] remove:', e);
           html += `
             <div style="margin:18px 0;">
               <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:10px;flex-wrap:wrap;gap:8px;">
-                <strong style="font-size:15px;">📄 Documento / PDF do Treinamento</strong>
-                <a href="${rUrl}" target="_blank" rel="noopener" class="btn btn-primary btn-sm" style="font-weight:700;">↗️ Abrir PDF em Nova Aba</a>
+                <strong style="font-size:15px;">Documento / PDF do Treinamento</strong>
+                <a href="${rUrl}" target="_blank" rel="noopener" class="btn btn-primary btn-sm" style="font-weight:700;">Abrir PDF em nova aba</a>
               </div>
-              <div style="width:100%;height:650px;border-radius:12px;overflow:hidden;border:1px solid var(--color-border);background:#525659;box-shadow:0 4px 16px rgba(0,0,0,0.15);">
+              <div style="width:100%;height:650px;border-radius:12px;overflow:hidden;border:1px solid var(--color-border);background:#525659;">
                 <iframe src="${rUrl}" width="100%" height="100%" style="border:0;" allowfullscreen></iframe>
               </div>
             </div>
@@ -1595,14 +1688,11 @@ console.error('[Trainings] remove:', e);
         } else {
           html += `
             <div style="margin:14px 0;padding:14px 16px;background:var(--color-surface-2);border-radius:10px;border:1px solid var(--color-border);display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;">
-              <div style="display:flex;align-items:center;gap:10px;">
-                <span style="font-size:24px;">📄</span>
-                <div>
-                  <div style="font-weight:700;font-size:14px;">Material de Apoio / Documento</div>
-                  <div style="font-size:12px;color:var(--color-text-muted);">Clique no botão para abrir ou baixar o material</div>
-                </div>
+              <div>
+                <div style="font-weight:700;font-size:14px;">Material de Apoio / Documento</div>
+                <div style="font-size:12px;color:var(--color-text-muted);">Clique no botão para abrir ou baixar o material</div>
               </div>
-              <a href="${rUrl}" target="_blank" rel="noopener" class="btn btn-primary btn-sm" style="font-weight:700;">📄 Abrir Material</a>
+              <a href="${rUrl}" target="_blank" rel="noopener" class="btn btn-primary btn-sm" style="font-weight:700;">Abrir material</a>
             </div>
           `;
         }
@@ -1616,9 +1706,9 @@ console.error('[Trainings] remove:', e);
           : '';
         html += `<hr style="margin:20px 0;">`;
         html += `<div id="antiCheatLayer" style="-webkit-touch-callout:none; -webkit-user-select:none; -khtml-user-select:none; -moz-user-select:none; -ms-user-select:none; user-select:none; position:relative;">`;
-        html += `<div id="antiCheatOverlay" style="display:none; position:absolute; top:-20px; left:-20px; width:calc(100% + 40px); height:calc(100% + 40px); background:rgba(0,0,0,0.95); color:white; z-index:9999; flex-direction:column; justify-content:center; align-items:center; text-align:center; padding:20px; border-radius:12px;">
-          <h3 style="color:#ff4444; margin-bottom:10px;">⚠️ TELA OCULTADA</h3>
-          <p>Você perdeu o foco da janela. Volte para continuar a prova.</p>
+        html += `<div id="antiCheatOverlay" style="display:none; position:absolute; top:-20px; left:-20px; width:calc(100% + 40px); height:calc(100% + 40px); background:rgba(11,29,58,0.96); color:white; z-index:9999; flex-direction:column; justify-content:center; align-items:center; text-align:center; padding:20px; border-radius:12px;">
+          <h3 style="color:#fff; margin-bottom:10px;">Tela ocultada</h3>
+          <p>Você saiu do foco da janela. Volte para continuar a prova.</p>
         </div>`;
         html += `<h4>Prova</h4>${note}`;
         drawn.forEach((item, i) => {
@@ -1843,15 +1933,15 @@ console.error('[Trainings] remove:', e);
     if (document.getElementById('trainingModal')) return;
     document.body.insertAdjacentHTML('beforeend', `
 <div class="modal-overlay" id="trainingModal"><div class="modal" style="max-width:680px;"><div class="modal-header">
-  <h3 id="trainingModalTitle">Treinamento</h3><button type="button" class="modal-close" onclick="closeModal('trainingModal')"></button></div>
+  <h3 id="trainingModalTitle">Treinamento</h3><button type="button" class="modal-close" onclick="closeModal('trainingModal')" aria-label="Fechar"></button></div>
 <div class="modal-body" style="max-height:75vh;overflow-y:auto;">
   <input type="hidden" id="trainingEditId"/>
-  <div style="background:linear-gradient(135deg, #1E1B4B, #312E81);padding:12px 16px;border-radius:10px;margin-bottom:16px;display:flex;align-items:center;justify-content:space-between;color:#fff;box-shadow:0 4px 12px rgba(0,0,0,0.15);">
+  <div class="trn-ai-banner">
     <div>
-      <div style="font-weight:800;font-size:14px;display:flex;align-items:center;gap:6px;">🤖 Assistente de IA de Treinamentos</div>
-      <div style="font-size:12px;opacity:0.85;">Gere a estrutura completa de módulos, aulas e provas com IA.</div>
+      <div class="trn-ai-banner__title">Estruturar curso automaticamente</div>
+      <div class="trn-ai-banner__sub">Gera um rascunho de módulos, aulas e questões de prova a partir do tema informado.</div>
     </div>
-    <button type="button" class="btn btn-accent btn-sm" onclick="Trainings.generateCourseWithAI()" style="white-space:nowrap;font-weight:800;background:#6366F1;color:#fff;border:0;padding:8px 14px;">✨ Gerar com IA</button>
+    <button type="button" class="btn btn-primary btn-sm" onclick="Trainings.generateCourseWithAI()" style="white-space:nowrap;">Gerar estrutura</button>
   </div>
   <div class="form-group"><label>Título *</label><input type="text" id="trnTitle" class="form-control"/></div>
   <div class="form-row"><div class="form-group"><label>Tipo</label>
@@ -1864,36 +1954,35 @@ console.error('[Trainings] remove:', e);
       <option value="regimento">Regimento interno</option>
     </select></div></div>
   <div class="form-row"><div class="form-group"><label>Prazo final</label><input type="datetime-local" id="trnDeadline" class="form-control"/></div>
-  <div class="form-group"></div></div>
-  <div class="form-row"><div class="form-group"><label>Nota mínima (%)</label><input type="number" id="trnPassing" class="form-control" min="0" max="100" value="70"/></div>
-  <div class="form-group"><label>Penalidade (pontos BLU)</label><input type="number" id="trnPenalty" class="form-control" min="0" value="50"/></div></div>
-  <div class="form-group"><label>Público (papéis, vírgula ou * para todos)</label>
+  <div class="form-group"><label>Nota mínima (%)</label><input type="number" id="trnPassing" class="form-control" min="0" max="100" value="70"/></div></div>
+  <input type="hidden" id="trnPenalty" value="0"/>
+  <div class="form-group"><label>Público (papéis separados por vírgula ou * para todos)</label>
     <input type="text" id="trnAudience" class="form-control" placeholder="vendedor, backoffice ou *"/></div>
   <div class="form-group"><label>Resumo</label><textarea id="trnDesc" class="form-control" rows="2"></textarea></div>
   <div class="form-group">
-    <label>URL ou Upload da Imagem de Capa / Banner (JPG, PNG)</label>
+    <label>Imagem de capa / banner (URL ou envio JPG/PNG)</label>
     <div style="display:flex;gap:8px;">
       <input type="url" id="trnImage" class="form-control" placeholder="https://..."/>
       <input type="file" id="fileTrnImage" accept="image/*,.png,.jpg,.jpeg,.webp" style="display:none;" onchange="Trainings.uploadFileToInput(this, 'trnImage')"/>
-      <button type="button" class="btn btn-outline btn-sm" onclick="document.getElementById('fileTrnImage').click()" style="white-space:nowrap;">🖼️ Upload Capa</button>
+      <button type="button" class="btn btn-outline btn-sm" onclick="document.getElementById('fileTrnImage').click()" style="white-space:nowrap;">Enviar capa</button>
     </div>
   </div>
   <div class="form-group">
     <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;">
-      <label style="margin:0;">Conteúdo / Roteiro Geral da Aula (Texto ou Imagens)</label>
+      <label style="margin:0;">Conteúdo / roteiro geral da aula</label>
       <div>
         <input type="file" id="fileTrnInlineImg" accept="image/*,.png,.jpg,.jpeg,.webp" style="display:none;" onchange="Trainings.insertInlineImage(this)"/>
-        <button type="button" class="btn btn-outline btn-sm" onclick="document.getElementById('fileTrnInlineImg').click()" style="font-size:12px;">🖼️ Inserir Imagem no Texto</button>
+        <button type="button" class="btn btn-outline btn-sm" onclick="document.getElementById('fileTrnInlineImg').click()" style="font-size:12px;">Inserir imagem</button>
       </div>
     </div>
-    <textarea id="trnContent" class="form-control" rows="4" placeholder="Escreva o texto descritivo do treinamento ou cole observações gerais..."></textarea>
+    <textarea id="trnContent" class="form-control" rows="3" placeholder="Texto descritivo do treinamento ou observações gerais..."></textarea>
   </div>
-  <div class="form-group" style="margin-top:16px;padding-top:16px;border-top:2px dashed var(--color-border);">
+  <div class="form-group" style="margin-top:16px;padding-top:16px;border-top:1px solid var(--color-border);">
     <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
-      <label style="margin:0;font-weight:800;font-size:15px;color:var(--color-accent);">📚 Módulos e Aulas do Curso (Vídeos, PDFs e Textos)</label>
-      <button type="button" class="btn btn-accent btn-sm" onclick="Trainings.addModuleRow()">+ Adicionar Módulo</button>
+      <label style="margin:0;font-weight:800;font-size:14.5px;color:var(--color-text);">Módulos e aulas do curso</label>
+      <button type="button" class="btn btn-primary btn-sm" onclick="Trainings.addModuleRow()">+ Adicionar módulo</button>
     </div>
-    <p class="text-muted" style="font-size:13px;margin:0 0 12px;">Monte os módulos do curso e adicione as aulas com links de vídeo/PDF e perguntas de fixação.</p>
+    <p class="text-muted" style="font-size:12.5px;margin:0 0 12px;">Organize os módulos e adicione aulas com vídeo, PDF ou texto e perguntas de fixação.</p>
     <div id="trnModulesEditor"></div>
   </div>
   <div style="display:none;">
@@ -1903,41 +1992,41 @@ console.error('[Trainings] remove:', e);
   </div>
   <div class="form-group">
     <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
-      <label style="margin:0;">Banco de perguntas (até ${MAX_QUESTIONS} — sorteia ${QUIZ_DRAW} na prova)</label>
+      <label style="margin:0;">Prova final do curso (até ${MAX_QUESTIONS} questões)</label>
       <button type="button" class="btn btn-outline btn-sm" onclick="Trainings.addQuestionRow()">+ Pergunta</button>
     </div>
     <div id="trnQuestionsEditor"></div>
   </div>
-  <label><input type="checkbox" id="trnActive" checked/> Ativo</label>
+  <label style="display:inline-flex;align-items:center;gap:6px;font-weight:600;"><input type="checkbox" id="trnActive" checked/> Treinamento ativo</label>
 </div><div class="modal-footer">
   <button type="button" class="btn btn-ghost" onclick="closeModal('trainingModal')">Cancelar</button>
   <button type="button" class="btn btn-primary" onclick="Trainings.saveEditor()">Salvar</button>
 </div></div></div>
 <div class="modal-overlay" id="trainingTakeModal"><div class="modal" style="max-width:680px;"><div class="modal-header">
-  <h3>Treinamento</h3><button type="button" class="modal-close" onclick="closeModal('trainingTakeModal')"></button></div>
+  <h3>Treinamento</h3><button type="button" class="modal-close" onclick="closeModal('trainingTakeModal')" aria-label="Fechar"></button></div>
 <div class="modal-body" id="trainingTakeBody" style="max-height:75vh;overflow-y:auto;"></div>
 <div class="modal-footer">
   <button type="button" class="btn btn-ghost" onclick="closeModal('trainingTakeModal')">Fechar</button>
   <button type="button" class="btn btn-primary" onclick="Trainings.submitTake()">Enviar prova</button>
 </div></div></div>
 <div class="modal-overlay" id="muralModal"><div class="modal" style="max-width:580px;"><div class="modal-header">
-  <h3 id="muralModalTitle">Comunicado no mural</h3><button type="button" class="modal-close" onclick="closeModal('muralModal')"></button></div>
+  <h3 id="muralModalTitle">Comunicado no mural</h3><button type="button" class="modal-close" onclick="closeModal('muralModal')" aria-label="Fechar"></button></div>
 <div class="modal-body">
   <input type="hidden" id="muralEditId"/>
   <div class="form-group"><label>Título *</label><input type="text" id="muralTitle" class="form-control"/></div>
   <div class="form-group"><label>Texto / comunicado</label><textarea id="muralBody" class="form-control" rows="5"></textarea></div>
   <div class="form-group">
-    <label>Imagem ou Anexo PDF do Comunicado</label>
+    <label>Imagem ou anexo PDF do comunicado</label>
     <div style="display:flex;gap:8px;">
       <input type="url" id="muralImage" class="form-control" placeholder="https://..."/>
       <input type="file" id="fileMuralImage" accept="image/*,.pdf,.png,.jpg,.jpeg,.webp" style="display:none;" onchange="Trainings.uploadFileToInput(this, 'muralImage')"/>
-      <button type="button" class="btn btn-outline btn-sm" onclick="document.getElementById('fileMuralImage').click()" style="white-space:nowrap;">📎 Anexar Imagem / PDF</button>
+      <button type="button" class="btn btn-outline btn-sm" onclick="document.getElementById('fileMuralImage').click()" style="white-space:nowrap;">Anexar arquivo</button>
     </div>
   </div>
-  <div class="form-group"><label>Público (papéis, vírgula ou * para todos)</label>
+  <div class="form-group"><label>Público (papéis separados por vírgula ou * para todos)</label>
     <input type="text" id="muralAudience" class="form-control" placeholder="vendedor, backoffice ou *"/></div>
-  <label style="display:block;margin-bottom:8px;"><input type="checkbox" id="muralPinned"/> Fixar no topo do mural</label>
-  <label><input type="checkbox" id="muralActive" checked/> Ativo</label>
+  <label style="display:flex;align-items:center;gap:6px;margin-bottom:8px;"><input type="checkbox" id="muralPinned"/> Fixar no topo do mural</label>
+  <label style="display:flex;align-items:center;gap:6px;"><input type="checkbox" id="muralActive" checked/> Ativo</label>
 </div><div class="modal-footer">
   <button type="button" class="btn btn-ghost" onclick="closeModal('muralModal')">Cancelar</button>
   <button type="button" class="btn btn-primary" onclick="Trainings.saveMuralEditor()">Publicar</button>

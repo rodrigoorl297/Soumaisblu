@@ -630,8 +630,8 @@ ${body || '<tr><td colspan="9" style="text-align:center">Nenhum dado</td></tr>'}
 
       if (statusWant) {
         const stHit = this._matchesFilter(st, statusWant);
-        const fallbackHit = !st && this._matchesFilter(fase, statusWant);
-        if (!stHit && !fallbackHit) return false;
+        const faseHit = this._matchesFilter(fase, statusWant);
+        if (!stHit && !faseHit) return false;
       }
       if (faseWant && !this._matchesFilter(fase, faseWant)) return false;
       return true;
@@ -882,7 +882,7 @@ return (users || [])
     this._filters.period = document.getElementById(`salesRankPeriod${prefix}`)?.value || this._filters.period;
     this._filters.billing = document.getElementById(`salesRankBilling${prefix}`)?.value || this._filters.billing || 'total';
     this._filters.status = document.getElementById(`salesRankStatus${prefix}`)?.value || '';
-    this._filters.fase = document.getElementById(`salesRankFase${prefix}`)?.value || '';
+    this._filters.fase = '';
   },
 
   /**
@@ -906,9 +906,24 @@ return (users || [])
       return `<option value="${v}"${v === cur ? ' selected' : ''}>${label}</option>`;
     }).join('');
 
-    const billingOpts = sel(this.BILLING_OPTIONS, billing);
-    const statusOpts = sel([{ v: '', l: 'Todos os status' }, ...this.STATUS_OPTIONS.map(s => ({ v: s, l: s }))], status);
-    const faseOpts = sel([{ v: '', l: 'Todas as fases' }, ...this.FASE_OPTIONS.map(s => ({ v: s, l: s }))], fase);
+    const billingList = this.BILLING_OPTIONS.map(o => ({ v: o.v, l: o.l }));
+    const billingOpts = sel(billingList, billing);
+
+    const buildCustomDd = (id, list, curVal) => {
+      const activeItem = list.find(i => i.v === curVal) || list[0] || { v: '', l: 'Selecione' };
+      return `
+        <div class="rk-dd" data-for="${id}">
+          <button type="button" class="rk-dd__btn" aria-expanded="false">
+            <span class="rk-dd__label">${activeItem.l}</span>
+            <svg class="rk-dd__chev" xmlns="http://www.w3.org/2000/svg" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg>
+          </button>
+          <div class="rk-dd__menu" role="listbox">
+            <div class="rk-dd__list">
+              ${list.map(i => `<button type="button" class="rk-dd__opt${i.v === curVal ? ' is-selected' : ''}" data-val="${i.v}" role="option" aria-selected="${i.v === curVal ? 'true' : 'false'}"><span>${i.l}</span><svg class="rk-dd__check" xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg></button>`).join('')}
+            </div>
+          </div>
+        </div>`;
+    };
 
     box.innerHTML = `
 <div class="sales-ranking-toolbar">
@@ -921,31 +936,25 @@ return (users || [])
   </div>
   <div class="sales-ranking-filter-group">
     <span class="sales-ranking-filter-label">FATURAMENTO</span>
-    <select id="salesRankBilling${prefix}" class="form-control sales-ranking-select">${billingOpts}</select>
-  </div>
-  <div class="sales-ranking-filter-group">
-    <span class="sales-ranking-filter-label">STATUS</span>
-    <select id="salesRankStatus${prefix}" class="form-control sales-ranking-select">${statusOpts}</select>
-  </div>
-  <div class="sales-ranking-filter-group">
-    <span class="sales-ranking-filter-label">FASE</span>
-    <select id="salesRankFase${prefix}" class="form-control sales-ranking-select">${faseOpts}</select>
+    <select id="salesRankBilling${prefix}" class="rk-native-select" tabindex="-1" aria-hidden="true">${billingOpts}</select>
+    ${buildCustomDd(`salesRankBilling${prefix}`, billingList, billing)}
   </div>
   ${showMasterDetails ? `<div class="sales-ranking-filter-group sales-ranking-export-group">
-    <span class="sales-ranking-filter-label">RELATÓRIO</span>
-    <div class="sales-ranking-export-btns">
-      <button type="button" class="btn btn-primary btn-sm" id="salesRankExportHtml${prefix}" title="Baixar HTML (como Relatorio_Vendedores)">Gerar relatório</button>
-      <button type="button" class="btn btn-outline btn-sm" id="salesRankExportCsv${prefix}">CSV</button>
-      <button type="button" class="btn btn-outline btn-sm" id="salesRankExportXlsx${prefix}">Excel</button>
+    <div class="rk-dd rk-dd--download" id="salesRankDownloadDd${prefix}">
+      <div class="rk-dd__icon-row">
+        <button type="button" class="rk-dd__btn rk-dd__btn--icon-only" aria-expanded="false" title="Baixar planilha" aria-label="Baixar planilha">
+          <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+        </button>
+      </div>
+      <div class="rk-dd__menu" role="menu">
+        <div class="rk-dd__list">
+          <button type="button" class="rk-dd__opt" id="salesRankExportCsv${prefix}" role="menuitem"><span>Planilha CSV</span><span class="rk-dd__ext">.csv</span></button>
+          <button type="button" class="rk-dd__opt" id="salesRankExportXlsx${prefix}" role="menuitem"><span>Planilha Excel</span><span class="rk-dd__ext">.xls</span></button>
+        </div>
+      </div>
     </div>
   </div>` : ''}
-</div>
-${showMasterDetails ? `<p class="form-hint" style="margin:12px 0 0;font-size:12px;">
-  <strong>Faturamento</strong> = mesmo filtro do dashboard (valor final · data de criação).
-  Padrão: <strong>Este mês + Fatura Total</strong> — o total geral bate com o Painel Master.
-  <strong>Status/Fase</strong> refinam além do faturamento. Classificação <strong>FAIXA1–FAIXA18</strong> pelo total filtrado.
-  Use <strong>Gerar relatório</strong> para baixar com os mesmos números exibidos aqui.
-</p>` : ''}`;
+</div>`;
 
     const rerender = () => {
       this._readFilters(prefix);
@@ -955,6 +964,55 @@ ${showMasterDetails ? `<p class="form-hint" style="margin:12px 0 0;font-size:12p
         renderRanking();
       }
     };
+
+    box.querySelectorAll('.rk-dd').forEach(dd => {
+      const btn = dd.querySelector('.rk-dd__btn');
+      const lbl = dd.querySelector('.rk-dd__label');
+      const opts = [...dd.querySelectorAll('.rk-dd__opt')];
+      const isDownload = dd.classList.contains('rk-dd--download');
+      const nativeSel = dd.dataset.for ? document.getElementById(dd.dataset.for) : null;
+
+      btn?.addEventListener('click', (ev) => {
+        ev.stopPropagation();
+        const willOpen = !dd.classList.contains('is-open');
+        box.querySelectorAll('.rk-dd.is-open').forEach(other => {
+          if (other !== dd) {
+            other.classList.remove('is-open');
+            other.querySelector('.rk-dd__btn')?.setAttribute('aria-expanded', 'false');
+          }
+        });
+        dd.classList.toggle('is-open', willOpen);
+        btn.setAttribute('aria-expanded', willOpen ? 'true' : 'false');
+      });
+
+      if (!isDownload) {
+        opts.forEach(opt => {
+          opt.addEventListener('click', (ev) => {
+            ev.stopPropagation();
+            const val = opt.dataset.val || '';
+            opts.forEach(o => {
+              const on = o === opt;
+              o.classList.toggle('is-selected', on);
+              o.setAttribute('aria-selected', on ? 'true' : 'false');
+            });
+            if (lbl) lbl.textContent = opt.querySelector('span')?.textContent || '';
+            dd.classList.remove('is-open');
+            btn?.setAttribute('aria-expanded', 'false');
+            if (nativeSel && nativeSel.value !== val) {
+              nativeSel.value = val;
+              nativeSel.dispatchEvent(new Event('change', { bubbles: true }));
+            }
+          });
+        });
+      } else {
+        opts.forEach(opt => {
+          opt.addEventListener('click', () => {
+            dd.classList.remove('is-open');
+            btn?.setAttribute('aria-expanded', 'false');
+          });
+        });
+      }
+    });
 
     box.querySelectorAll('.rk-seg__btn').forEach(btn => {
       btn.addEventListener('click', () => {
@@ -1270,6 +1328,18 @@ if (typeof openModal === 'function') openModal('rankConfigModal');
     const totalPaid = rows.reduce((s, r) => s + (r.paidCount || 0), 0);
     const totalCount = rows.reduce((s, r) => s + (r.count || 0), 0);
     const totalSales = rows.reduce((s, r) => s + (r.total || 0), 0);
+    this._lastTelaoData = {
+      rows,
+      totalSales,
+      totalCount,
+      totalPaid,
+      showSales,
+      period: this._filters.period || 'month',
+      billing: this._filters.billing || 'total',
+    };
+    if (window.RankingTelao?.isOpen?.()) {
+      window.RankingTelao.refresh();
+    }
     const conv = (r) => (r.count ? Math.round(((r.paidCount || 0) / r.count) * 100) : 0);
     const avatar = (e, size) => (typeof avatarHtml === 'function' ? avatarHtml(e.name, size, e.photo_url || '') : '');
     const dept = (e) => `${esc(e.department || '—')} · ${esc(e.matricula || '—')}`;

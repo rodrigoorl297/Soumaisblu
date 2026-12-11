@@ -72,26 +72,7 @@
     try { return new Date(iso).toLocaleString('pt-BR'); } catch { return '—'; }
   }
 
-  function _ecDbgLog(location, message, data, hypothesisId) {
-    const payload = {
-      sessionId: '97c411',
-      location,
-      message,
-      data: data || {},
-      timestamp: Date.now(),
-      hypothesisId: hypothesisId || 'calc-parcela',
-      runId: 'calc-fix-v2',
-    };
-const cfg = window.SOUBLU_CONFIG || {};
-    const base = String(cfg.API_BASE_URL || cfg.SITE_URL || location.origin || '').replace(/\/+$/, '');
-    const key = cfg.API_KEY || '';
-    if (!base || !key) return;
-    fetch(`${base}/api/credito_api.php?action=client_log`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json', 'X-API-Key': key },
-      body: JSON.stringify(payload),
-    }).catch(() => {});
-  }
+  function _ecDbgLog() { /* debug removido */ }
 
   function gerarProtocolo() {
     const d = new Date();

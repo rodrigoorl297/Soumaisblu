@@ -192,22 +192,26 @@
 
       root.innerHTML = `
         <div class="section-header">
-          <div><h2>Fornecedor financeiro</h2>
-            <p class="text-muted">Cadastro de fornecedores, despesas com anexo NF/recibo e aprovação Master.</p></div>
+          <div><h2>Fornecedores e prestadores</h2>
+            <p class="text-muted">Fornecedores, prestadores de serviço, despesas com anexo NF/recibo e aprovação Master.</p></div>
           <div style="display:flex;gap:8px;flex-wrap:wrap;">
-            <button type="button" class="btn btn-ghost btn-sm" onclick="FornecedorFinanceiro.openSupplierModal()">+ Fornecedor</button>
+            <button type="button" class="btn btn-outline btn-sm" onclick="FornecedorFinanceiro.openSupplierModal()">+ Fornecedor</button>
             <button type="button" class="btn btn-primary btn-sm" onclick="FornecedorFinanceiro.openExpenseModal()">+ Despesa</button>
           </div>
         </div>
         <div class="tabs" style="margin-bottom:16px;">
           <button type="button" class="tab ${this.tab === 'despesas' ? 'active' : ''}" onclick="FornecedorFinanceiro.switchTab('despesas')">Despesas (${expenses.length})</button>
           <button type="button" class="tab ${this.tab === 'fornecedores' ? 'active' : ''}" onclick="FornecedorFinanceiro.switchTab('fornecedores')">Fornecedores (${suppliers.length})</button>
+          <button type="button" class="tab ${this.tab === 'prestadores' ? 'active' : ''}" onclick="FornecedorFinanceiro.switchTab('prestadores')">Prestadores</button>
         </div>
         <div id="fornecedorFinanceiroPanel"></div>`;
 
       const panel = document.getElementById('fornecedorFinanceiroPanel');
       if (this.tab === 'fornecedores') {
         panel.innerHTML = this._renderSuppliersTable(suppliers);
+      } else if (this.tab === 'prestadores') {
+        panel.innerHTML = '<div id="prestadorServicosRoot"></div>';
+        if (window.PrestadorServicos?.render) await window.PrestadorServicos.render();
       } else {
         panel.innerHTML = this._renderExpensesTable(expenses);
       }

@@ -27,6 +27,22 @@ const Auth = {
     }
   },
 
+  /** Navegação compatível com abas webview integradas e navegadores padrão. */
+  go(url) {
+    if (!url) return;
+    try {
+      const a = document.createElement('a');
+      a.href = url;
+      a.target = '_self';
+      a.style.display = 'none';
+      (document.body || document.documentElement).appendChild(a);
+      a.click();
+    } catch (_) { /* noop */ }
+    setTimeout(() => {
+      try { window.location.href = url; } catch (_) { /* noop */ }
+    }, 80);
+  },
+
   /** Caminho correto para HTML em /pages/ — evita /pages/pages/ quando já está em pages/. */
   pageHref(filename) {
     const name = String(filename || '').replace(/^\/+/, '').replace(/^pages\//, '');
@@ -72,21 +88,14 @@ const Auth = {
   monitoramentoPageHref() { return this.monitoriaAtendimentoPageHref(); },
   monitoramentoPageHrefFresh() { return this.monitoriaAtendimentoPageHrefFresh(); },
 
-  /** Monitoria de Atendimento — departamento administrativo interno. */
+  /** Monitoria de Atendimento — painel desativado. */
   canAccessMonitoriaAtendimento() {
-    const s = this.getSession();
-    if (!s || window.PARTNER_ROOT_ID) return false;
-    const r = String(s.role || '').toLowerCase();
-    return ['master', 'fundador', 'desenvolvedor', 'gerente', 'supervisor', 'backoffice',
-      'operacional', 'sup_backoffice', 'rh', 'ouvidoria', 'admin', 'diretoria'].includes(r);
+    return false;
   },
 
-  /** Hub Jurídico (rh-manager com chrome jurídico). */
+  /** Hub Jurídico — desativado. */
   canAccessJuridicoHub() {
-    const s = this.getSession();
-    if (!s || window.PARTNER_ROOT_ID) return false;
-    const r = String(s.role || '').toLowerCase();
-    return ['juridico', 'master', 'fundador', 'rh', 'gerencia'].includes(r);
+    return false;
   },
   folhaPagamentoPageHref() { return this.pageHref('folha-pagamento.html'); },
   folhaPagamentoPageHrefFresh() { return this.pageHrefFresh('folha-pagamento.html'); },
@@ -142,7 +151,6 @@ const Auth = {
     if (!s) return this.loginPageHref();
     const role = String(s.role || '').toLowerCase();
     if (role === 'prestador') return this.pageHref('prestador.html');
-    if (role === 'juridico') return this.juridicoManagerPageHref();
     if (role === 'portaria' || this.usesAdminPanel(role)) return this.adminPageHref();
     return this.employeePageHref();
   },
@@ -307,9 +315,9 @@ const Auth = {
     } catch (_) { /* noop */ }
   },
 
-  logout() {
-    window.DailyProduction?.logout();
-    fetch(new URL("../api/finance.php?action=logout",this.pageHref("prestador.html")),{method:"POST",credentials:"same-origin"}).catch(()=>{});
+  logout(fromLink = false) {
+    try { window.DailyProduction?.logout(); } catch (_) {}
+    try { fetch(new URL("../api/finance.php?action=logout",this.pageHref("prestador.html")),{method:"POST",credentials:"same-origin",keepalive:true}).catch(()=>{}); } catch (_) {}
     const s = this.getSession();
     const uid = s?.id || null;
     if (uid) this._disconnectWhatsAppBestEffort(uid);
@@ -317,7 +325,9 @@ const Auth = {
       try { WhatsAppChat.hardResetLocalState(); } catch (_) { /* noop */ }
     }
     this._clear();
-    window.location.replace(this.loginPageHref());
+    if (!fromLink) {
+      this.go(this.loginPageHref());
+    }
   },
 
   getSession() {
@@ -488,15 +498,4 @@ const Auth = {
 };
 
 
-/* Daily production is loaded on every authenticated panel. */
-(function(){
-  const current=document.currentScript;
-  if(!current || window.DailyProductionReady)return;
-  const source=new URL('daily-production.js?v=20261103-8',current.src);
-  window.DailyProductionReady=new Promise((resolve,reject)=>{
-    const node=document.createElement('script');node.src=source.href;node.async=false;
-    node.onload=()=>resolve(window.DailyProduction);node.onerror=()=>reject(new Error('Não foi possível carregar a produção diária. Atualize a página.'));
-    document.head.append(node);
-  });
-  window.DailyProductionReady.catch(()=>{});
-})();
+/* Produção diária desativada. */

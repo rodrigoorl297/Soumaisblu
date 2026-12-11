@@ -7,7 +7,7 @@
   const PROD = String(c.PIX_REMOTE_SITE || 'https://www.soumaisblu.com.br').replace(/\/+$/, '');
   const host = String(location.hostname || '').toLowerCase();
   const local =
-    /^(localhost|127\.0\.0\.1)$/i.test(host) ||
+    /^(localhost|127\.0\.0\.1|192\.168\..+|10\..+|172\.(1[6-9]|2\d|3[01])\..+)$/i.test(host) ||
     host === '' ||
     location.protocol === 'file:';
   if (!c.PIX_INTERNAL_TOKEN) {
@@ -17,8 +17,8 @@
     const port = String(location.port || '');
     let phpOrigin = PROD;
     if (local) {
-      phpOrigin = c.FORCE_LOCAL_PIX === true || port === '8080'
-        ? 'http://' + (location.hostname || '127.0.0.1') + ':8080'
+      phpOrigin = c.FORCE_LOCAL_PIX === true || port === '8080' || port === '8085'
+        ? 'http://' + (location.hostname || '127.0.0.1') + ':' + (port || '8085')
         : PROD;
     } else {
       const origin = String(location.origin || '').replace(/\/+$/, '');

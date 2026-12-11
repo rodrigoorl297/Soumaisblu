@@ -1,4 +1,4 @@
-/* SOU+BLU — Trilhas de Desenvolvimento (Universidade Corporativa) */
+/* SOU+BLU · Juris — Trilhas de Desenvolvimento (Universidade Corporativa) */
 (function (g) {
   'use strict';
 
@@ -10,7 +10,6 @@
       level: 'Base',
       description: 'Formação essencial do consultor: produtos e abordagens comerciais.',
       sort_order: 10,
-      // Cursos NÃO são mais auto-criados (Excluir era revertido pelo seed).
       courses: [],
     },
     {
@@ -24,7 +23,6 @@
     },
   ];
 
-  /** IDs legados do seed antigo — nunca recriar automaticamente. */
   const LEGACY_SEED_COURSE_IDS = [
     'trn_track_produtos',
     'trn_track_abordagens',
@@ -32,7 +30,6 @@
     'trn_track_gestao_tempo',
   ];
 
-  /** Os que o admin já tentou excluir dezenas de vezes e o seed trazia de volta. */
   const FORCE_PURGE_COURSE_IDS = [
     'trn_track_gestao_pessoas',
     'trn_track_gestao_tempo',
@@ -44,6 +41,34 @@
       .replace(/</g, '&lt;')
       .replace(/>/g, '&gt;')
       .replace(/"/g, '&quot;');
+  }
+
+  function notify(msg, type) {
+    if (typeof g.showToast === 'function') g.showToast(msg, type || 'info');
+    else alert(msg);
+  }
+
+  function openJurisModal(id) {
+    if (typeof g.openModal === 'function') {
+      g.openModal(id);
+      return;
+    }
+    const el = document.getElementById(id);
+    if (el) {
+      el.classList.add('active', 'open');
+      el.style.display = 'flex';
+    }
+  }
+
+  function closeJurisModal(id) {
+    if (typeof g.closeModal === 'function') g.closeModal(id);
+    const el = document.getElementById(id);
+    if (el) {
+      el.classList.remove('active', 'open', 'show');
+      el.style.display = '';
+      el.style.opacity = '';
+      el.style.visibility = '';
+    }
   }
 
   function sessionUser() {
@@ -98,13 +123,9 @@
     LEGACY_SEED_COURSE_IDS.forEach((id) => blockSeedCourseId(id));
   }
 
-  /** Remove cursos do seed antigo que o Excluir não “grudava”. */
   async function purgeLegacySeedCourses() {
     blockAllLegacySeedCourses();
     if (typeof DB === 'undefined' || typeof DB.deleteTraining !== 'function') return;
-    // #region agent log
-    fetch('http://127.0.0.1:7585/ingest/dedb3b14-4a31-406e-8669-bb6fd84699d1',{method:'POST',headers:{'Content-Type':'application/json','X-Debug-Session-Id':'7a80a8'},body:JSON.stringify({sessionId:'7a80a8',runId:'post-fix',hypothesisId:'E',location:'training-tracks.js:purgeLegacySeedCourses',message:'purging force seed courses',data:{ids:FORCE_PURGE_COURSE_IDS},timestamp:Date.now()})}).catch(()=>{});
-    // #endregion
     for (const id of FORCE_PURGE_COURSE_IDS) {
       try {
         const row = await DB.getTraining(id, { bypassCache: true }).catch(() => null);
@@ -123,14 +144,7 @@
     try { return localStorage.getItem(SEED_FLAG_KEY) === '1'; } catch (_) { return false; }
   }
 
-  /**
-   * One-shot seed for empty installs only — cria só as TRILHAS vazias.
-   * Nunca recria cursos (isso fazia Excluir “não funcionar”).
-   */
   async function ensureSeedTracks() {
-    // #region agent log
-    fetch('http://127.0.0.1:7585/ingest/dedb3b14-4a31-406e-8669-bb6fd84699d1',{method:'POST',headers:{'Content-Type':'application/json','X-Debug-Session-Id':'7a80a8'},body:JSON.stringify({sessionId:'7a80a8',runId:'post-fix',hypothesisId:'E',location:'training-tracks.js:ensureSeedTracks:entry',message:'ensureSeedTracks called',data:{},timestamp:Date.now()})}).catch(()=>{});
-    // #endregion
     if (typeof DB === 'undefined') return;
     blockAllLegacySeedCourses();
     await DB.ensureTrainingTracksOnline(true).catch(() => null);
@@ -223,6 +237,7 @@
     const root = document.getElementById(rootId || 'tracksRoot');
     if (!root) return;
     const user = sessionUser();
+    const isMgr = canManage(user);
     root.innerHTML = '<div class="lms-empty"><div class="lms-empty-text">Carregando trilhas...</div></div>';
 
     try {
@@ -234,31 +249,29 @@
       const trainings = await DB.getTrainings({ activeOnly: false, limit: 500 }).catch(() => []);
       const trById = new Map((trainings || []).map((t) => [t.id, t]));
 
-      if (!tracks.length) {
-        root.innerHTML = `
-          <div class="tt-hero card card-padded">
+      let html = `
+        <div class="tt-hero">
+          <div>
             <h2 class="tt-hero__title">Universidade Corporativa</h2>
-            <p class="tt-hero__sub">Nenhuma trilha disponível para o seu perfil ainda.</p>
-          </div>`;
+            <p class="tt-hero__sub">Trilhas por setor e nível com progresso sincronizado e certificado de conclusão.</p>
+          </div>
+          ${isMgr ? '<button type="button" class="btn btn-primary btn-sm" onclick="TrainingTracks.openAdminEditor()">+ Nova trilha</button>' : ''}
+        </div>`;
+
+      if (!tracks.length) {
+        html += '<div class="trn-empty"><p>Nenhuma trilha disponível para o seu perfil no momento.</p></div>';
+        root.innerHTML = html;
         return;
       }
 
       const sectors = groupBySector(tracks);
-      let html = `
-        <div class="tt-hero card card-padded mb-3">
-          <div class="d-flex flex-wrap justify-content-between align-items-start gap-2">
-            <div>
-              <h2 class="tt-hero__title mb-1">Universidade Corporativa</h2>
-              <p class="tt-hero__sub mb-0">Trilhas por setor e nível · progresso salvo no banco · certificado ao concluir</p>
-            </div>
-            ${canManage(user) ? '<button type="button" class="btn btn-outline-primary btn-sm" onclick="TrainingTracks.openAdminEditor()">+ Nova trilha</button>' : ''}
-          </div>
-        </div>`;
-
       for (const [sector, list] of sectors) {
-        html += `<section class="tt-sector mb-4">
-          <h3 class="tt-sector__title">${esc(sector)}</h3>
-          <div class="row g-3">`;
+        html += `<section class="tt-sector">
+          <div class="tt-sector__head">
+            <h3 class="tt-sector__title">${esc(sector)}</h3>
+            <span class="tt-sector__line"></span>
+          </div>
+          <div class="tt-grid">`;
 
         for (const track of list) {
           const progress = await computeTrackProgress(track, user.id, attempts);
@@ -266,40 +279,52 @@
           if (progress.complete) {
             completion = await maybeCompleteTrack(track, progress, user).catch(() => null);
           }
-          const lessons = (track.training_ids || []).map((tid) => {
+          const ids = track.training_ids || [];
+          const nextId = ids.find((tid) => {
+            const att = attempts.get(String(tid));
+            return !(att && (att.passed || att.status === 'passed'));
+          }) || ids[0] || '';
+
+          const lessons = ids.map((tid) => {
             const tr = trById.get(tid);
             const att = attempts.get(String(tid));
             const ok = !!(att && (att.passed || att.status === 'passed'));
             return `<li class="tt-lesson ${ok ? 'is-done' : ''}">
-              <span class="tt-lesson__mark">${ok ? '✓' : '○'}</span>
+              <span class="tt-lesson__mark">${ok ? '✓' : ''}</span>
               <button type="button" class="tt-lesson__link" onclick="TrainingTracks.openCourse('${esc(tid)}')">${esc(tr?.title || tid)}</button>
             </li>`;
           }).join('');
 
+          let actionBtn = '';
+          if (progress.complete) {
+            actionBtn = `<button type="button" class="btn btn-primary btn-sm" onclick="TrainingTracks.openCertificate('${esc(track.id)}')">Emitir certificado</button>`;
+          } else if (nextId) {
+            actionBtn = `<button type="button" class="btn btn-primary btn-sm" onclick="TrainingTracks.openCourse('${esc(nextId)}')">Continuar trilha</button>`;
+          } else if (isMgr) {
+            actionBtn = `<button type="button" class="btn btn-outline btn-sm" onclick="TrainingTracks.openAdminEditor('${esc(track.id)}')">Vincular cursos</button>`;
+          }
+
           html += `
-            <div class="col-12 col-md-6">
-              <article class="tt-card card h-100">
-                <div class="card-body d-flex flex-column">
-                  <div class="d-flex justify-content-between gap-2 mb-2">
-                    <span class="badge text-bg-primary">${esc(track.level || 'Base')}</span>
-                    <span class="tt-pct">${progress.pct}%</span>
-                  </div>
-                  <h4 class="tt-card__title">${esc(track.title)}</h4>
-                  <p class="tt-card__desc text-muted">${esc(track.description || '')}</p>
-                  <div class="progress tt-progress mb-2" role="progressbar" aria-valuenow="${progress.pct}" aria-valuemin="0" aria-valuemax="100">
-                    <div class="progress-bar" style="width:${progress.pct}%"></div>
-                  </div>
-                  <p class="small text-muted mb-2">${progress.done}/${progress.total} treinamentos concluídos</p>
-                  <ul class="tt-lessons list-unstyled flex-grow-1">${lessons || '<li class="text-muted">Sem cursos vinculados.</li>'}</ul>
-                  <div class="mt-2 d-flex gap-2 flex-wrap">
-                    ${progress.complete
-                      ? `<button type="button" class="btn btn-primary btn-sm" onclick="TrainingTracks.openCertificate('${esc(track.id)}')">Emitir certificado</button>`
-                      : `<button type="button" class="btn btn-outline-primary btn-sm" onclick="TrainingTracks.openCourse('${esc((track.training_ids || [])[0] || '')}')">Continuar trilha</button>`}
-                    ${completion?.certificate_code ? `<span class="small text-muted align-self-center">Cód: ${esc(completion.certificate_code)}</span>` : ''}
-                  </div>
+            <article class="tt-card">
+              <div class="tt-card__top">
+                <span class="tt-level-pill">${esc(track.level || 'Base')}</span>
+                <span class="tt-pct">${progress.pct}%</span>
+              </div>
+              <h4 class="tt-card__title">${esc(track.title)}</h4>
+              ${track.description ? `<p class="tt-card__desc">${esc(track.description)}</p>` : ''}
+              <div class="tt-progress" role="progressbar" aria-valuenow="${progress.pct}" aria-valuemin="0" aria-valuemax="100">
+                <div class="tt-progress__bar" style="width:${progress.pct}%"></div>
+              </div>
+              <p class="tt-count">${progress.done} de ${progress.total} treinamentos concluídos</p>
+              <ul class="tt-lessons">${lessons || '<li class="text-muted" style="font-size:12.5px;">Nenhum curso vinculado a esta trilha.</li>'}</ul>
+              <div class="tt-card__actions">
+                <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
+                  ${actionBtn}
+                  ${isMgr ? `<button type="button" class="btn btn-ghost btn-sm" onclick="TrainingTracks.openAdminEditor('${esc(track.id)}')">Editar</button>` : ''}
                 </div>
-              </article>
-            </div>`;
+                ${completion?.certificate_code ? `<span class="tt-cert-code">Cód: ${esc(completion.certificate_code)}</span>` : ''}
+              </div>
+            </article>`;
         }
         html += '</div></section>';
       }
@@ -307,7 +332,7 @@
       root.innerHTML = html;
     } catch (e) {
       console.error('[Trilhas] render:', e);
-      root.innerHTML = `<div class="alert alert-warning">Não foi possível carregar as trilhas. ${esc(e.message || e)}</div>`;
+      root.innerHTML = `<div class="trn-empty"><p>Não foi possível carregar as trilhas (${esc(e.message || e)}).</p></div>`;
     }
   }
 
@@ -326,13 +351,13 @@
     const user = sessionUser();
     const track = await DB.getTrainingTrack(trackId);
     if (!track) {
-      alert('Trilha não encontrada.');
+      notify('Trilha não encontrada.', 'error');
       return;
     }
     const attempts = await loadAttemptsMap(user.id);
     const progress = await computeTrackProgress(track, user.id, attempts);
     if (!progress.complete) {
-      alert('Conclua todos os treinamentos da trilha para emitir o certificado.');
+      notify('Conclua todos os treinamentos da trilha para emitir o certificado.', 'warning');
       return;
     }
     const completion = await maybeCompleteTrack(track, progress, user);
@@ -344,20 +369,17 @@
     if (!modal) {
       modal = document.createElement('div');
       modal.id = 'ttCertificateModal';
-      modal.className = 'modal fade';
-      modal.tabIndex = -1;
+      modal.className = 'modal-overlay';
       modal.innerHTML = `
-        <div class="modal-dialog modal-lg modal-dialog-centered">
-          <div class="modal-content">
-            <div class="modal-header">
-              <h5 class="modal-title">Certificado</h5>
-              <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Fechar"></button>
-            </div>
-            <div class="modal-body" id="ttCertificateBody"></div>
-            <div class="modal-footer">
-              <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Fechar</button>
-              <button type="button" class="btn btn-primary" onclick="window.print()">Imprimir / PDF</button>
-            </div>
+        <div class="modal" style="max-width:680px;">
+          <div class="modal-header">
+            <h3>Certificado de Conclusão</h3>
+            <button type="button" class="modal-close" onclick="TrainingTracks.closeCertificate()" aria-label="Fechar"></button>
+          </div>
+          <div class="modal-body" id="ttCertificateBody"></div>
+          <div class="modal-footer">
+            <button type="button" class="btn btn-ghost" onclick="TrainingTracks.closeCertificate()">Fechar</button>
+            <button type="button" class="btn btn-primary" onclick="window.print()">Imprimir / Salvar PDF</button>
           </div>
         </div>`;
       document.body.appendChild(modal);
@@ -376,18 +398,17 @@
         <p class="tt-cert__meta">Emitido em ${esc(dateLabel)} · Código ${esc(code)}</p>
       </div>`;
 
-    if (g.bootstrap?.Modal) {
-      g.bootstrap.Modal.getOrCreateInstance(modal).show();
-    } else {
-      modal.style.display = 'block';
-      modal.classList.add('show');
-    }
+    openJurisModal('ttCertificateModal');
+  }
+
+  function closeCertificate() {
+    closeJurisModal('ttCertificateModal');
   }
 
   async function openAdminEditor(trackId) {
     const user = sessionUser();
     if (!canManage(user)) {
-      alert('Sem permissão para gerenciar trilhas.');
+      notify('Sem permissão para gerenciar trilhas.', 'error');
       return;
     }
     const trainings = await DB.getTrainings({ activeOnly: true, limit: 500 }).catch(() => []);
@@ -398,48 +419,49 @@
     if (!modal) {
       modal = document.createElement('div');
       modal.id = 'ttTrackEditorModal';
-      modal.className = 'modal fade';
-      modal.tabIndex = -1;
+      modal.className = 'modal-overlay';
       modal.innerHTML = `
-        <div class="modal-dialog modal-lg modal-dialog-scrollable">
-          <div class="modal-content">
-            <div class="modal-header">
-              <h5 class="modal-title" id="ttTrackEditorTitle">Nova trilha</h5>
-              <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+        <div class="modal" style="max-width:620px;">
+          <div class="modal-header">
+            <h3 id="ttTrackEditorTitle">Nova trilha</h3>
+            <button type="button" class="modal-close" onclick="TrainingTracks.closeAdminEditor()" aria-label="Fechar"></button>
+          </div>
+          <div class="modal-body" style="max-height:74vh;overflow-y:auto;">
+            <input type="hidden" id="ttTrackId"/>
+            <div class="form-group">
+              <label>Título *</label>
+              <input class="form-control" id="ttTrackTitle" placeholder="Ex: Trilha Consultor de Vendas"/>
             </div>
-            <div class="modal-body">
-              <input type="hidden" id="ttTrackId"/>
-              <div class="mb-3">
-                <label class="form-label">Título</label>
-                <input class="form-control" id="ttTrackTitle" placeholder="Ex: Trilha Consultor de Vendas"/>
+            <div class="form-row">
+              <div class="form-group">
+                <label>Setor *</label>
+                <input class="form-control" id="ttTrackSector" list="ttSectorList" placeholder="Consultor de Vendas"/>
+                <datalist id="ttSectorList">
+                  <option value="Consultor de Vendas"></option>
+                  <option value="Liderança"></option>
+                  <option value="Operacional"></option>
+                  <option value="Backoffice"></option>
+                  <option value="RH"></option>
+                  <option value="Financeiro"></option>
+                </datalist>
               </div>
-              <div class="row g-2 mb-3">
-                <div class="col-md-6">
-                  <label class="form-label">Setor</label>
-                  <input class="form-control" id="ttTrackSector" list="ttSectorList" placeholder="Consultor de Vendas"/>
-                  <datalist id="ttSectorList">
-                    <option value="Consultor de Vendas"></option>
-                    <option value="Liderança"></option>
-                    <option value="Operacional"></option>
-                    <option value="Backoffice"></option>
-                  </datalist>
-                </div>
-                <div class="col-md-6">
-                  <label class="form-label">Nível</label>
-                  <input class="form-control" id="ttTrackLevel" placeholder="Base / Gestão / Avançado"/>
-                </div>
+              <div class="form-group">
+                <label>Nível</label>
+                <input class="form-control" id="ttTrackLevel" placeholder="Base / Gestão / Avançado"/>
               </div>
-              <div class="mb-3">
-                <label class="form-label">Descrição</label>
-                <textarea class="form-control" id="ttTrackDesc" rows="2"></textarea>
-              </div>
-              <div class="mb-2 fw-semibold">Treinamentos da trilha (ordem de seleção)</div>
+            </div>
+            <div class="form-group">
+              <label>Descrição</label>
+              <textarea class="form-control" id="ttTrackDesc" rows="2" placeholder="Objetivo resumido da trilha..."></textarea>
+            </div>
+            <div class="form-group">
+              <label>Treinamentos da trilha (ordem de seleção)</label>
               <div id="ttTrackCourses" class="tt-course-pick"></div>
             </div>
-            <div class="modal-footer">
-              <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancelar</button>
-              <button type="button" class="btn btn-primary" onclick="TrainingTracks.saveAdminEditor()">Salvar trilha</button>
-            </div>
+          </div>
+          <div class="modal-footer">
+            <button type="button" class="btn btn-ghost" onclick="TrainingTracks.closeAdminEditor()">Cancelar</button>
+            <button type="button" class="btn btn-primary" onclick="TrainingTracks.saveAdminEditor()">Salvar trilha</button>
           </div>
         </div>`;
       document.body.appendChild(modal);
@@ -455,26 +477,26 @@
       <label class="tt-course-pick__item">
         <input type="checkbox" value="${esc(t.id)}" ${selected.has(String(t.id)) ? 'checked' : ''}/>
         <span>${esc(t.title)}</span>
-      </label>`).join('') || '<p class="text-muted">Cadastre cursos em Gestão de Cursos primeiro.</p>';
+      </label>`).join('') || '<p class="text-muted" style="margin:4px 0;font-size:13px;">Cadastre cursos na aba Gestão primeiro.</p>';
 
-    if (g.bootstrap?.Modal) {
-      g.bootstrap.Modal.getOrCreateInstance(modal).show();
-    } else {
-      modal.style.display = 'block';
-      modal.classList.add('show');
-    }
+    openJurisModal('ttTrackEditorModal');
+  }
+
+  function closeAdminEditor() {
+    closeJurisModal('ttTrackEditorModal');
   }
 
   async function saveAdminEditor() {
     const title = document.getElementById('ttTrackTitle')?.value?.trim();
     const sector = document.getElementById('ttTrackSector')?.value?.trim();
     if (!title || !sector) {
-      alert('Informe título e setor.');
+      notify('Informe título e setor da trilha.', 'warning');
       return;
     }
     const ids = [...document.querySelectorAll('#ttTrackCourses input[type=checkbox]:checked')].map((el) => el.value);
     const id = document.getElementById('ttTrackId')?.value || undefined;
     try {
+      if (typeof g.showLoading === 'function') g.showLoading('Salvando trilha...');
       await DB.saveTrainingTrack({
         id,
         title,
@@ -487,15 +509,16 @@
         sort_order: 100,
         created_by: sessionUser().id || null,
       });
-      const modal = document.getElementById('ttTrackEditorModal');
-      if (modal && g.bootstrap?.Modal) g.bootstrap.Modal.getOrCreateInstance(modal).hide();
+      closeAdminEditor();
       await renderTracks('tracksRoot');
       if (typeof g.Trainings !== 'undefined' && Trainings._adminTab === 'trilhas') {
         await Trainings.renderAdminManage();
       }
-      alert('Trilha salva no banco!');
+      notify('Trilha salva com sucesso.', 'success');
     } catch (e) {
-      alert('Erro ao salvar trilha: ' + (e.message || e));
+      notify('Erro ao salvar trilha: ' + (e.message || e), 'error');
+    } finally {
+      if (typeof g.hideLoading === 'function') g.hideLoading();
     }
   }
 
@@ -504,46 +527,54 @@
     await ensureSeedTracks();
     const tracks = await DB.getTrainingTracks({ activeOnly: false, limit: 200 });
     bodyEl.innerHTML = `
-      <div class="d-flex justify-content-between align-items-center mb-3 flex-wrap gap-2">
-        <p class="mb-0 text-muted">Trilhas por setor · vinculadas a treinamentos do catálogo</p>
-        <button type="button" class="btn btn-primary btn-sm" onclick="TrainingTracks.openAdminEditor()">+ Trilha</button>
+      <div class="trn-admin-bar">
+        <span class="text-muted" style="font-size:13px;">Trilhas organizadas por setor e vinculadas aos cursos do catálogo.</span>
+        <button type="button" class="btn btn-primary btn-sm" onclick="TrainingTracks.openAdminEditor()">+ Nova trilha</button>
       </div>
-      <div class="table-responsive card card-padded">
-        <table class="table table-sm align-middle mb-0">
-          <thead><tr><th>Setor</th><th>Trilha</th><th>Nível</th><th>Cursos</th><th>Ativa</th><th></th></tr></thead>
-          <tbody>
-            ${(tracks || []).map((t) => `<tr>
-              <td>${esc(t.sector)}</td>
-              <td><strong>${esc(t.title)}</strong></td>
-              <td>${esc(t.level)}</td>
-              <td>${(t.training_ids || []).length}</td>
-              <td>${t.active ? 'Sim' : 'Não'}</td>
-              <td class="text-nowrap">
-                <button type="button" class="btn btn-ghost btn-sm" onclick="TrainingTracks.openAdminEditor('${esc(t.id)}')">Editar</button>
-                <button type="button" class="btn btn-ghost btn-sm" onclick="TrainingTracks.removeTrack('${esc(t.id)}')">Excluir</button>
-              </td>
-            </tr>`).join('') || '<tr><td colspan="6" class="text-center text-muted">Nenhuma trilha.</td></tr>'}
-          </tbody>
-        </table>
+      <div class="card card-padded">
+        <div class="table-wrap">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>Setor</th>
+                <th>Trilha</th>
+                <th>Nível</th>
+                <th>Cursos</th>
+                <th>Status</th>
+                <th style="text-align:right;">Ações</th>
+              </tr>
+            </thead>
+            <tbody>
+              ${(tracks || []).map((t) => `<tr>
+                <td>${esc(t.sector)}</td>
+                <td><strong>${esc(t.title)}</strong></td>
+                <td><span class="badge badge-muted">${esc(t.level || 'Base')}</span></td>
+                <td>${(t.training_ids || []).length}</td>
+                <td>${t.active ? '<span class="badge badge-primary">Ativa</span>' : '<span class="badge badge-muted">Inativa</span>'}</td>
+                <td style="text-align:right;white-space:nowrap;">
+                  <button type="button" class="btn btn-ghost btn-sm" onclick="TrainingTracks.openAdminEditor('${esc(t.id)}')">Editar</button>
+                  <button type="button" class="btn btn-ghost btn-sm" style="color:var(--color-danger);" onclick="TrainingTracks.removeTrack('${esc(t.id)}')">Excluir</button>
+                </td>
+              </tr>`).join('') || '<tr><td colspan="6" class="text-center text-muted">Nenhuma trilha cadastrada.</td></tr>'}
+            </tbody>
+          </table>
+        </div>
       </div>`;
   }
 
   async function removeTrack(id) {
     if (!id || !confirm('Excluir esta trilha?')) return;
     try {
-      if (typeof showLoading === 'function') showLoading('Excluindo...');
+      if (typeof g.showLoading === 'function') g.showLoading('Excluindo...');
       await DB.deleteTrainingTrack(id);
-      if (typeof showToast === 'function') showToast('Trilha excluída.', 'success');
-      else alert('Trilha excluída.');
+      notify('Trilha excluída.', 'success');
       const tracksRoot = document.getElementById('tracksRoot');
       if (tracksRoot) await renderTracks('tracksRoot');
       if (typeof g.Trainings !== 'undefined') await Trainings.renderAdminManage();
     } catch (e) {
-      const msg = e?.message || String(e);
-      if (typeof showToast === 'function') showToast('Erro ao excluir trilha: ' + msg, 'error');
-      else alert('Erro ao excluir trilha: ' + msg);
+      notify('Erro ao excluir trilha: ' + (e?.message || String(e)), 'error');
     } finally {
-      if (typeof hideLoading === 'function') hideLoading();
+      if (typeof g.hideLoading === 'function') g.hideLoading();
     }
   }
 
@@ -551,7 +582,9 @@
     renderTracks,
     openCourse,
     openCertificate,
+    closeCertificate,
     openAdminEditor,
+    closeAdminEditor,
     saveAdminEditor,
     renderAdminTracksTable,
     removeTrack,

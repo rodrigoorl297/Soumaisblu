@@ -107,11 +107,20 @@
     _protocolo = gerarProtocoloFolha();
     const p = document.getElementById('fpProtocolo');
     if (p) p.value = _protocolo;
+    const lbl = document.getElementById('fpProtoLabel');
+    if (lbl) lbl.textContent = _protocolo;
     const session = (typeof Auth !== 'undefined' && Auth.getSession) ? Auth.getSession() : null;
     const sol = document.getElementById('fpSolicitante');
     if (sol) sol.value = (session && (session.name || session.email)) || '—';
     const loginEl = document.getElementById('fpLoginFuncionario');
     if (loginEl) loginEl.value = '';
+  }
+
+  function getSelectedOrg(empresaId) {
+    if (empresaId === '__interna__') {
+      return { id: '__interna__', razao_social: 'Equipe Interna · SOU+BLU', cnpj: '' };
+    }
+    return _parceiros.find(p => String(p.id) === String(empresaId)) || null;
   }
 
   /* ══ HELPERS ══ */
@@ -221,17 +230,22 @@
 
   /* ══ NAVIGATE BACK ══ */
   window.navigateBack = function () {
-    try { history.back(); } catch (_) { window.location.href = 'admin.html'; }
+    window.location.href = window.location.pathname.indexOf('/pages/') >= 0
+      ? 'rh-manager.html'
+      : 'pages/rh-manager.html';
   };
 
   /* ══ INIT ══ */
   async function init() {
-    // Verifica autenticação e papel
+    // Verifica autenticação e inicializa DB
     try {
       await Auth.requireLogin();
     } catch (e) {
       if (e.message === 'AUTH_REDIRECT') return;
       throw e;
+    }
+    if (typeof DB !== 'undefined' && typeof DB.init === 'function') {
+      await DB.init();
     }
 
     const session = Auth.getSession();
@@ -252,30 +266,31 @@
       this.dataset.userTouched = '1';
     });
 
-    // Carrega parceiros + status Sistema Web (não bloqueia se proxy falhar)
-    await Promise.all([carregarParceiros(), probeSistemaWeb()]);
+    // Carrega origem (Equipe Interna + parceiros) e já exibe a folha da equipe interna
+    await carregarParceiros();
+    probeSistemaWeb().catch(() => {});
+    if (document.getElementById('selectEmpresa')?.value) {
+      await window.carregarFuncionarios();
+    }
   }
 
-  /* ══ CARREGAR PARCEIROS ══ */
+  /* ══ CARREGAR EMPRESAS / EQUIPES ══ */
   async function carregarParceiros() {
-    showLoader('Carregando empresas...');
+    showLoader('Carregando equipes...');
     try {
       _parceiros = await DB.getPartners().catch(() => []);
       const sel = document.getElementById('selectEmpresa');
-      sel.innerHTML = '<option value="">Selecione a empresa...</option>';
-      if (!_parceiros.length) {
-        sel.innerHTML += '<option value="" disabled>Nenhum parceiro cadastrado</option>';
-      } else {
-        _parceiros
-          .filter(p => p.active !== false)
-          .sort((a, b) => (a.razao_social || '').localeCompare(b.razao_social || ''))
-          .forEach(p => {
-            const opt = document.createElement('option');
-            opt.value = p.id;
-            opt.textContent = (p.razao_social || 'Parceiro sem nome') + (p.cnpj ? ` — CNPJ: ${p.cnpj}` : '');
-            sel.appendChild(opt);
-          });
-      }
+      sel.innerHTML = '<option value="__interna__">Equipe Interna · SOU+BLU</option>';
+      (_parceiros || [])
+        .filter(p => p.active !== false)
+        .sort((a, b) => (a.razao_social || '').localeCompare(b.razao_social || ''))
+        .forEach(p => {
+          const opt = document.createElement('option');
+          opt.value = p.id;
+          opt.textContent = (p.razao_social || 'Parceiro sem nome') + (p.cnpj ? ` — CNPJ: ${p.cnpj}` : '');
+          sel.appendChild(opt);
+        });
+      sel.value = '__interna__';
     } catch (e) {
       console.error('[FolhaPagamento] carregarParceiros:', e);
       showToast('Erro ao carregar empresas.', 'error');
@@ -302,15 +317,43 @@
     if (!empresaId) { showToast('Selecione a empresa.', 'error'); return; }
     if (!mes)       { showToast('Selecione o mês de referência.', 'error'); return; }
 
-    const parceiro = _parceiros.find(p => p.id === empresaId);
+    const isInterna = empresaId === '__interna__';
+    const parceiro = isInterna
+      ? { id: '__interna__', razao_social: 'Equipe Interna · SOU+BLU', cnpj: '' }
+      : _parceiros.find(p => p.id === empresaId);
 
     showLoader('Carregando funcionários...');
     try {
       let equipe = [];
       let source = 'local';
 
-      // Preferência: Sistema Web quando credentials+paths estiverem prontos
-      if (_swStatus?.ready) {
+      if (isInterna) {
+        const [rhEmps, sysUsers] = await Promise.all([
+          typeof DB.getRhEmployees === 'function' ? DB.getRhEmployees().catch(() => []) : Promise.resolve([]),
+          typeof DB.getUsers === 'function' ? DB.getUsers().catch(() => []) : Promise.resolve([]),
+        ]);
+        const userById = new Map((sysUsers || []).map(u => [String(u.id), u]));
+        equipe = (rhEmps || [])
+          .filter(e => !e.demitido && String(e.status || 'ativo').toLowerCase() !== 'demitido' && String(e.status || 'ativo').toLowerCase() !== 'inativo')
+          .filter(e => String(e.system_role || e.role || '').toLowerCase() !== 'parceiro')
+          .map(e => {
+            const linked = e.user_id ? userById.get(String(e.user_id)) : null;
+            const pixKey = e.chave_pix || linked?.pix_key || linked?.payment_saved?.pix?.pix_key || '';
+            return {
+              id: e.id || linked?.id,
+              name: e.nome || e.name || linked?.name || 'Sem nome',
+              email: e.email || e.email_pessoal || linked?.email || '',
+              matricula: e.matricula || linked?.matricula || '',
+              cpf: e.cpf || linked?.cpf || '',
+              departamento: e.departamento || linked?.department || '',
+              payment_saved: pixKey ? { pix: { pix_key: pixKey, pix_key_type: 'pix', holder_name: e.nome || e.name || '' } } : (linked?.payment_saved || null),
+            };
+          })
+          .sort((a, b) => String(a.name || '').localeCompare(String(b.name || ''), 'pt-BR'));
+      }
+
+      // Preferência: Sistema Web quando credentials+paths estiverem prontos (apenas parceiros)
+      if (!isInterna && _swStatus?.ready) {
         try {
           const sw = await folhaApiFetch('employees', {
             method: 'POST',
@@ -392,9 +435,8 @@
       <tr>
         <td colspan="7">
           <div class="fp-empty">
-            <div class="fp-empty-icon">👥</div>
             <div class="fp-empty-title">Nenhum funcionário encontrado</div>
-            <div class="fp-empty-desc">Esta empresa não possui funcionários cadastrados.</div>
+            <div class="fp-empty-desc">Cadastre colaboradores no RH para montar a folha deste mês.</div>
           </div>
         </td>
       </tr>`;
@@ -577,7 +619,7 @@
     const mes       = document.getElementById('selectMes').value;
     if (!empresaId || !mes) { showToast('Selecione empresa e mês.', 'error'); return; }
 
-    const parceiro = _parceiros.find(p => p.id === empresaId);
+    const parceiro = getSelectedOrg(empresaId);
     const linhas   = coletarLinhas();
     if (!linhas.length) { showToast('Informe pelo menos um valor.', 'error'); return; }
 
@@ -718,7 +760,7 @@
 
     const empresaId = document.getElementById('selectEmpresa').value;
     const mes       = document.getElementById('selectMes').value;
-    const parceiro  = _parceiros.find(p => p.id === empresaId);
+    const parceiro  = getSelectedOrg(empresaId);
     const linhas    = coletarLinhas();
 
     if (!linhas.length) { showToast('Informe pelo menos um valor para exportar.', 'error'); return; }

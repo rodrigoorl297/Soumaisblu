@@ -1,79 +1,183 @@
-/* Trilhas — Universidade Corporativa (Bootstrap + tema SOU+BLU) */
+/* ═══════════════════════════════════════════════════════════════
+   SOU+BLU · Juris — Trilhas de Formação (Universidade Corporativa)
+   Flat editorial · Azul/Navy · Claro / Escuro / Mobile
+   ═══════════════════════════════════════════════════════════════ */
+
+.tt-hero {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 14px;
+  padding: 18px 20px;
+  margin-bottom: 18px;
+  background: var(--color-surface, #fff);
+  border: 1px solid var(--color-border, #e2e8f0);
+  border-radius: 14px;
+}
+
 .tt-hero__title {
-  font-family: var(--font-display, 'Nunito', system-ui, sans-serif);
+  font-size: 16px;
   font-weight: 800;
-  font-size: 1.45rem;
-  color: var(--color-text, #1e293b);
-  margin: 0;
+  letter-spacing: -0.02em;
+  color: var(--color-text, #0f172a);
+  margin: 0 0 3px;
 }
 
 .tt-hero__sub {
   color: var(--color-text-muted, #64748b);
-  font-size: 0.95rem;
+  font-size: 13px;
+  margin: 0;
+}
+
+.tt-sector {
+  margin-bottom: 24px;
+}
+
+.tt-sector__head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 12px;
 }
 
 .tt-sector__title {
   font-weight: 800;
-  font-size: 1.1rem;
-  margin: 0 0 0.75rem;
-  padding-bottom: 0.35rem;
-  border-bottom: 2px solid var(--color-primary, #4a7fff);
-  display: inline-block;
+  font-size: 13px;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--color-text-muted, #64748b);
+  margin: 0;
+}
+
+.tt-sector__line {
+  flex: 1;
+  height: 1px;
+  background: var(--color-border, #e2e8f0);
+}
+
+.tt-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+  gap: 14px;
 }
 
 .tt-card {
+  background: var(--color-surface, #fff);
   border: 1px solid var(--color-border, #e2e8f0);
-  border-radius: var(--radius-md, 12px);
-  box-shadow: none;
+  border-radius: 14px;
+  padding: 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  transition: border-color 0.16s ease, box-shadow 0.16s ease;
 }
 
-.tt-card__title {
-  font-size: 1.05rem;
-  font-weight: 800;
-  margin: 0 0 0.35rem;
+.tt-card:hover {
+  border-color: color-mix(in srgb, var(--blue, #2563eb) 38%, var(--color-border, #e2e8f0));
+  box-shadow: 0 8px 24px rgba(15, 23, 42, 0.06);
 }
 
-.tt-card__desc {
-  font-size: 0.9rem;
-  min-height: 2.4em;
+.tt-card__top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.tt-level-pill {
+  display: inline-flex;
+  align-items: center;
+  padding: 3px 10px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+  background: color-mix(in srgb, var(--blue, #2563eb) 12%, transparent);
+  color: var(--blue, #2563eb);
 }
 
 .tt-pct {
+  font-size: 13px;
   font-weight: 800;
-  color: var(--color-primary, #4a7fff);
+  color: var(--color-text, #0f172a);
+}
+
+.tt-card__title {
+  font-size: 16px;
+  font-weight: 800;
+  letter-spacing: -0.015em;
+  color: var(--color-text, #0f172a);
+  margin: 0;
+}
+
+.tt-card__desc {
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--color-text-muted, #64748b);
+  margin: 0;
 }
 
 .tt-progress {
-  height: 0.55rem;
+  height: 6px;
+  border-radius: 999px;
   background: var(--color-surface-2, #f1f5f9);
+  overflow: hidden;
 }
 
-.tt-progress .progress-bar {
-  background: var(--color-primary, #4a7fff);
+.tt-progress__bar {
+  height: 100%;
+  border-radius: inherit;
+  background: var(--blue, #2563eb);
+  transition: width 0.3s ease;
+}
+
+.tt-count {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--color-text-muted, #64748b);
+  margin: 0;
 }
 
 .tt-lessons {
-  margin: 0;
-  padding: 0;
+  list-style: none;
+  margin: 2px 0 4px;
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: var(--color-surface-2, #f8fafc);
+  border: 1px solid var(--color-border, #e2e8f0);
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  flex: 1;
 }
 
 .tt-lesson {
   display: flex;
   align-items: center;
-  gap: 0.5rem;
-  margin-bottom: 0.35rem;
-  font-size: 0.92rem;
+  gap: 8px;
+  font-size: 13px;
 }
 
 .tt-lesson__mark {
-  width: 1.1rem;
-  text-align: center;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  border: 1.5px solid var(--color-border, #cbd5e1);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 10px;
+  font-weight: 800;
   color: var(--color-text-muted, #94a3b8);
-  font-weight: 700;
+  flex-shrink: 0;
 }
 
 .tt-lesson.is-done .tt-lesson__mark {
-  color: #16a34a;
+  background: var(--blue, #2563eb);
+  border-color: var(--blue, #2563eb);
+  color: #fff;
 }
 
 .tt-lesson__link {
@@ -83,73 +187,115 @@
   text-align: left;
   padding: 0;
   font: inherit;
+  font-weight: 600;
   cursor: pointer;
-  text-decoration: underline;
-  text-underline-offset: 2px;
+  transition: color 0.15s ease;
 }
 
 .tt-lesson__link:hover {
-  color: var(--color-primary, #4a7fff);
+  color: var(--blue, #2563eb);
+  text-decoration: underline;
+}
+
+.tt-card__actions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-top: auto;
+  padding-top: 4px;
+}
+
+.tt-cert-code {
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--color-text-muted, #64748b);
 }
 
 .tt-course-pick {
   display: grid;
-  gap: 0.4rem;
-  max-height: 280px;
-  overflow: auto;
+  gap: 6px;
+  max-height: 260px;
+  overflow-y: auto;
   border: 1px solid var(--color-border, #e2e8f0);
-  border-radius: 8px;
-  padding: 0.65rem;
+  background: var(--color-surface-2, #f8fafc);
+  border-radius: 10px;
+  padding: 10px 12px;
 }
 
 .tt-course-pick__item {
   display: flex;
-  gap: 0.5rem;
-  align-items: flex-start;
+  gap: 8px;
+  align-items: center;
   margin: 0;
-  font-size: 0.92rem;
+  padding: 6px 8px;
+  border-radius: 8px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--color-text, #0f172a);
   cursor: pointer;
 }
 
+.tt-course-pick__item:hover {
+  background: var(--color-surface, #fff);
+}
+
 .tt-cert {
-  border: 2px solid var(--color-primary, #4a7fff);
-  border-radius: 12px;
-  padding: 2rem 1.5rem;
+  border: 2px solid var(--blue, #2563eb);
+  border-radius: 14px;
+  padding: 32px 24px;
   text-align: center;
-  background: linear-gradient(180deg, #f8fbff 0%, #ffffff 55%);
+  background: var(--color-surface, #fff);
+  color: var(--color-text, #0f172a);
 }
 
 .tt-cert__brand {
-  font-size: 0.8rem;
-  letter-spacing: 0.08em;
+  font-size: 11px;
+  letter-spacing: 0.12em;
   text-transform: uppercase;
   color: var(--color-text-muted, #64748b);
-  font-weight: 700;
+  font-weight: 800;
 }
 
 .tt-cert__heading {
-  font-family: var(--font-display, 'Nunito', system-ui, sans-serif);
+  font-size: 22px;
   font-weight: 900;
-  margin: 0.75rem 0 1rem;
-  color: var(--color-primary, #4a7fff);
+  letter-spacing: -0.02em;
+  margin: 10px 0 14px;
+  color: var(--blue, #2563eb);
+}
+
+.tt-cert__text {
+  font-size: 13px;
+  color: var(--color-text-muted, #64748b);
+  margin: 0;
 }
 
 .tt-cert__name {
-  font-size: 1.5rem;
+  font-size: 22px;
   font-weight: 800;
-  margin: 0.35rem 0 0.75rem;
+  margin: 6px 0 12px;
+  color: var(--color-text, #0f172a);
 }
 
 .tt-cert__track {
-  font-size: 1.15rem;
-  font-weight: 700;
-  margin: 0.25rem 0 1rem;
+  font-size: 17px;
+  font-weight: 800;
+  margin: 4px 0 16px;
+  color: var(--color-text, #0f172a);
 }
 
 .tt-cert__meta {
-  font-size: 0.9rem;
+  font-size: 12px;
   color: var(--color-text-muted, #64748b);
-  margin: 0.25rem 0;
+  margin: 4px 0;
+}
+
+@media (max-width: 640px) {
+  .tt-grid {
+    grid-template-columns: 1fr;
+  }
 }
 
 @media print {
@@ -160,7 +306,9 @@
     left: 0;
     top: 0;
     width: 100%;
-    border: 2px solid #4a7fff;
+    border: 2px solid #2563eb;
+    background: #fff !important;
+    color: #0f172a !important;
   }
-  .modal-header, .modal-footer, .btn-close { display: none !important; }
+  .modal-header, .modal-footer, .modal-close { display: none !important; }
 }

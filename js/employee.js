@@ -191,7 +191,7 @@ function _canEmployeeAccessTickets(user) {
 }
 
 function syncSidebarDividers() {
-  const showReports = Array.from(document.querySelectorAll('.sidebar-nav button[data-section="secMeetings"], .sidebar-nav button[data-section="secRanking"]'))
+  const showReports = Array.from(document.querySelectorAll('.sidebar-nav button[data-section="secRanking"]'))
     .some(el => el.style.display !== 'none');
   document.querySelectorAll('.reports-section').forEach(el => {
     el.style.display = showReports ? '' : 'none';
@@ -504,7 +504,6 @@ if (window.Tickets) {
             await Tickets.renderEmployeeList();
           }
         }
-        if (s==='secMeetings') { if (typeof renderMeetingsEmployee === 'function') await renderMeetingsEmployee(); }
         if (s==='secRoleta' && window.RouletteUI) await RouletteUI.renderRoulettePage();
         if (s==='secBolaoCopa' && window.BolaoCopa) await BolaoCopa.render();
         if (s==='secTrainings' && window.Trainings) await Trainings.renderEmployee();
@@ -520,9 +519,6 @@ if (window.Tickets) {
     // (checkbox de saque gerenciado pelo setupTermScroll no employee.html)
 
     _startEmployeeLiveRefresh();
-    if (!_inPartnerOrg) {
-      try { if (typeof updateMeetingsBadge === 'function') await updateMeetingsBadge(); } catch (_) { /* noop */ }
-    }
     if (typeof syncSidebarDividers === 'function') syncSidebarDividers();
   } catch(e) {
     if (e.message==='AUTH_REDIRECT') return;
@@ -586,9 +582,6 @@ async function _deferredEmployeeBoot(_inPartnerOrg) {
     if (['vendedor', 'backoffice', 'supervisor'].includes(currentUser?.role) && window.Proposals) {
       tasks.push(Proposals.renderEmployeeList());
     }
-    if (!mobileBoot && !_inPartnerOrg && typeof renderMeetingsEmployee === 'function') {
-      tasks.push(renderMeetingsEmployee());
-    }
   }
   try {
     await Promise.all(tasks);
@@ -640,10 +633,6 @@ function _startEmployeeLiveRefresh() {
     if (!window.__EMPLOYEE_PARTNER_ORG__) {
       if (sec === 'secRanking') await renderRanking().catch(() => {});
       if (sec === 'secRoleta' && window.RouletteUI) await RouletteUI.renderRoulettePage().catch(() => {});
-      if (sec === 'secMeetings' && typeof renderMeetingsEmployee === 'function') {
-        await renderMeetingsEmployee().catch(() => {});
-      }
-      if (typeof updateMeetingsBadge === 'function') await updateMeetingsBadge().catch(() => {});
     }
   };
   const pollId = setInterval(tick, 20000);

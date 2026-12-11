@@ -153,6 +153,9 @@ final class PostgRestCompat
         if ($table === 'proposals') {
             $this->ensureProposalsExtraColumns();
         }
+        if ($table === 'training_mural') {
+            $this->ensureTrainingMuralExtraColumns();
+        }
 
         $params = $this->parseQuery($queryString);
         $method = strtoupper($method);
@@ -309,6 +312,40 @@ final class PostgRestCompat
         }
     }
 
+    /**
+     * ensureTrainingMuralExtraColumns — garante colunas usadas pelo Mural da Empresa.
+     */
+    private function ensureTrainingMuralExtraColumns(): void
+    {
+        static $done = false;
+        if ($done) {
+            return;
+        }
+        $done = true;
+        try {
+            $cols = $this->tableColumns('training_mural');
+            $need = [
+                'body' => 'LONGTEXT NULL',
+                'partner_root_id' => 'VARCHAR(64) NULL',
+                'created_by' => 'VARCHAR(64) NULL',
+                'mural_scope' => 'VARCHAR(64) NULL',
+                'author_department' => 'VARCHAR(128) NULL',
+                'channel' => 'VARCHAR(128) NULL',
+                'image_url' => 'VARCHAR(500) NULL',
+                'exige_ciencia' => 'TINYINT(1) NOT NULL DEFAULT 0',
+            ];
+            foreach ($need as $col => $ddl) {
+                if (in_array($col, $cols, true)) {
+                    continue;
+                }
+                $this->pdo->exec('ALTER TABLE `training_mural` ADD COLUMN `' . $col . '` ' . $ddl);
+                unset($this->tableColumnsCache['training_mural']);
+            }
+        } catch (Throwable $e) {
+            /* ambiente sem permissão ALTER — segue sem bloquear a API */
+        }
+    }
+
     /** Aplica default + teto por tabela (nunca devolve resultado ilimitado). */
     private function resolveLimit(string $table, mixed $requested): int
     {
@@ -390,7 +427,10 @@ final class PostgRestCompat
             $sql .= ' WHERE ' . $where;
         }
         if ($params['order']) {
-            $sql .= ' ORDER BY ' . $this->parseOrder($table, $params['order']);
+            $orderSql = $this->parseOrder($table, $params['order']);
+            if ($orderSql !== '') {
+                $sql .= ' ORDER BY ' . $orderSql;
+            }
         }
         $lim = $this->resolveLimit($table, $params['limit'] ?? null);
         $off = max(0, (int) ($params['offset'] ?? 0));
@@ -690,27 +730,44 @@ final class PostgRestCompat
 
     private function parseOrder(string $table, string $order): string
     {
+        $existingCols = array_flip($this->tableColumns($table));
         $bits = [];
         foreach (explode(',', $order) as $part) {
             $p = trim($part);
-            if (preg_match('/^([a-zA-Z0-9_]+)\.(asc|desc)$/i', $p, $m)) {
-                $bits[] = '`' . $this->resolveCol($table, $m[1]) . '` ' . strtoupper($m[2]);
+            if (preg_match('/^([a-zA-Z0-9_]+)\.(asc|desc)(?:\.nulls(?:first|last))?$/i', $p, $m)) {
+                $col = $this->resolveCol($table, $m[1]);
+                if (isset($existingCols[$col])) {
+                    $bits[] = '`' . $col . '` ' . strtoupper($m[2]);
+                }
             }
         }
-        return $bits ? implode(', ', $bits) : '`created_at` DESC';
+        if ($bits) {
+            return implode(', ', $bits);
+        }
+        if (isset($existingCols['created_at'])) {
+            return '`created_at` DESC';
+        }
+        if (isset($existingCols['id'])) {
+            return '`id` DESC';
+        }
+        return '';
     }
 
     private function quoteSelect(string $table, string $select): string
     {
         $seen = [];
         $parts = [];
+        $existingCols = array_flip($this->tableColumns($table));
         foreach (explode(',', $select) as $raw) {
             $col = trim($raw);
-            if ($col === '') {
+            if ($col === '' || $col === '*') {
                 continue;
             }
             $this->safeCol($col);
             $physical = $this->resolveCol($table, $col);
+            if (!isset($existingCols[$physical])) {
+                continue;
+            }
             if (isset($seen[$physical])) {
                 continue;
             }

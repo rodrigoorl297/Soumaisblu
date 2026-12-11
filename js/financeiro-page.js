@@ -162,7 +162,7 @@
     if (_canPixSaques) {
       kpiCards.push(statCard({
         icon: 'withdrawals',
-        color: pixPending.length ? 'orange' : 'green',
+        color: 'blue',
         label: 'Saques PIX pendentes',
         value: pixPending.length,
         sub: pixPending.length ? `${fmtMoney(pixValue)} aguardando` : 'Nenhum pendente',
@@ -171,17 +171,10 @@
     kpiCards.push(
       statCard({
         icon: 'billing',
-        color: 'yellow',
+        color: 'blue',
         label: 'Despesas p/ aprovar',
         value: expenses.length,
         sub: expenses.length ? `${fmtMoney(expValue)} total` : 'Nenhuma pendente',
-      }),
-      statCard({
-        icon: 'clients',
-        color: 'blue',
-        label: 'Fiscal parceiro',
-        value: fiscalPending.length,
-        sub: fiscalPending.length ? 'Aguardando NF / fechamento' : 'Em dia',
       }),
     );
     kpiRoot.innerHTML = kpiCards.join('');
@@ -206,10 +199,10 @@
       } catch (e) {
         console.warn('Erro ao popular cache de usuários no financeiro:', e);
       }
-      alerts.innerHTML = `<div class="card card-padded" style="margin-bottom:16px;border-left:4px solid #f59e0b;">
+      alerts.innerHTML = `<div class="card card-padded" style="margin-bottom:16px;">
         <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;margin-bottom:14px;">
           <div>
-            <h3 style="font-family:'Nunito',sans-serif;font-weight:800;margin:0 0 4px;">Saques PIX pendentes</h3>
+            <h3 style="font-weight:800;margin:0 0 4px;">Saques PIX pendentes</h3>
             <p style="margin:0;font-size:13px;color:var(--color-text-muted);">Aprovação Master + Financeiro</p>
           </div>
           <button type="button" class="btn btn-primary btn-sm" onclick="FinanceiroPage.openSection('secWithdrawals')">Gerenciar saques</button>
@@ -227,7 +220,7 @@
         ${pixPending.length > 6 ? `<p style="margin:10px 0 0;font-size:12px;color:var(--color-text-muted);">+ ${pixPending.length - 6} saque(s) — abra Saque PIX para ver todos.</p>` : ''}
       </div>`;
     } else {
-      alerts.innerHTML = `<div class="card card-padded" style="margin-bottom:16px;border-left:4px solid var(--color-success);background:#ecfdf5;">
+      alerts.innerHTML = `<div class="card card-padded" style="margin-bottom:16px;">
         <strong style="display:block;">Nenhum saque PIX pendente</strong>
         <span style="font-size:13px;color:var(--color-text-muted);">Todos os saques foram processados ou não há solicitações.</span>
       </div>`;

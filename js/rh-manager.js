@@ -179,18 +179,21 @@ const _RH_ALLOWED_ROLES = [
 ];
 
 const _RH_TAB_TITLES = {
+  inicio: 'Visão Geral · RH',
   sonhos: 'Painel dos Sonhos',
   conta: 'Minha Conta',
   kanban: 'Esteira Seletiva',
+  vagas: 'Vagas',
   empresa: 'Empresas Parceiras',
   curriculo: 'Currículos / Candidatos',
   cargo: 'Cargos',
-  funcionario: 'Cadastrar Funcionário',
+  funcionario: 'Funcionários',
   feedback: 'Feedbacks',
   justificativa: 'Justificativa de Falta',
   punicao: 'Registro Punição',
   demissao: 'Demissão',
-  folha: 'Gerar Folha de Pagamento',
+  treinamentos: 'Treinamentos',
+  folha: 'Folha de Pagamento',
   relatorios: 'Relatórios',
   ranking: 'Ranking Vendas',
   parceiro: 'Cadastrar Parceiros',
@@ -485,10 +488,189 @@ async function _ensureRhDatabaseReady() {
   }
 }
 
-function _rhDefaultTab(role) {
-  if (typeof PainelSonhos !== 'undefined' && PainelSonhos.eligible(role)) return 'sonhos';
-  return 'kanban';
+function _rhDefaultTab() {
+  return 'inicio';
 }
+
+function renderRhDashboard() {
+  const body = document.getElementById('rhDashBody');
+  const greet = document.getElementById('rhDashGreeting');
+  if (greet && currentUser) {
+    const first = String(currentUser.name || '').trim().split(/\s+/)[0] || 'RH';
+    greet.textContent = `${_rhGreeting()}, ${first}!`;
+  }
+  if (!body) return;
+
+  const allEmps = _rhCompanyEmployees(window._allEmployees || []);
+  const activeEmps = allEmps.filter((e) => !e.demitido && String(e.status || 'ativo').toLowerCase() !== 'inativo' && String(e.status || '').toLowerCase() !== 'demitido');
+  const dismissedEmps = allEmps.filter((e) => e.demitido || String(e.status || '').toLowerCase() === 'demitido');
+  const resumes = _allResumes || [];
+  const jobs = _allJobs || [];
+
+  const now = new Date();
+  const curMonth = now.getMonth() + 1;
+  const curDay = now.getDate();
+
+  const bdays = activeEmps.map((e) => {
+    const raw = String(e.data_nascimento || '').slice(0, 10);
+    const m = raw.match(/^(\d{4})-(\d{2})-(\d{2})$/);
+    if (!m) return null;
+    const mo = parseInt(m[2], 10);
+    const dy = parseInt(m[3], 10);
+    if (mo !== curMonth) return null;
+    return { emp: e, day: dy, isToday: dy === curDay };
+  }).filter(Boolean).sort((a, b) => a.day - b.day);
+
+  const probEmps = activeEmps.map((e) => {
+    const raw = String(e.data_admissao || '').slice(0, 10);
+    const m = raw.match(/^(\d{4})-(\d{2})-(\d{2})$/);
+    if (!m) return null;
+    const adm = new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3]));
+    const days = Math.floor((now - adm) / 86400000);
+    if (days < 0 || days > 90) return null;
+    return { emp: e, days, left: Math.max(0, 90 - days) };
+  }).filter(Boolean).sort((a, b) => a.left - b.left);
+
+  const stCount = { triagem: 0, entrevista: 0, contratado: 0, recusado: 0 };
+  resumes.forEach((r) => {
+    const s = String(r.status || 'triagem').toLowerCase();
+    if (stCount[s] !== undefined) stCount[s] += 1;
+    else stCount.triagem += 1;
+  });
+  const pipelineOpen = stCount.triagem + stCount.entrevista;
+
+  const deptMap = {};
+  activeEmps.forEach((e) => {
+    const d = String(e.departamento || 'Sem departamento').trim() || 'Sem departamento';
+    deptMap[d] = (deptMap[d] || 0) + 1;
+  });
+  const deptRows = Object.entries(deptMap).sort((a, b) => b[1] - a[1]);
+  const maxDept = deptRows.length ? deptRows[0][1] : 1;
+
+  const warnCount = activeEmps.filter((e) => (Number(e.advertencias) || 0) > 0 || (Number(e.suspensoes) || 0) > 0).length;
+  const initials = (str) => String(str || '?').trim().split(/\s+/).slice(0, 2).map((w) => w[0] || '').join('').toUpperCase() || '?';
+
+  const bdaysHtml = bdays.length
+    ? bdays.map(({ emp, day, isToday }) => `
+        <div class="rh-dash-person${isToday ? ' is-today' : ''}">
+          <span class="rh-dash-person__av">${_esc(initials(emp.nome || emp.name))}</span>
+          <div class="rh-dash-person__body">
+            <div class="rh-dash-person__name">${_esc(emp.nome || emp.name || '—')}</div>
+            <div class="rh-dash-person__sub">${_esc(emp.departamento || 'Equipe SOU+BLU')}</div>
+          </div>
+          <span class="rh-dash-person__pill${isToday ? ' is-today' : ''}">${isToday ? 'Hoje' : `Dia ${String(day).padStart(2, '0')}`}</span>
+        </div>`).join('')
+    : '<div class="rh-dash-empty">Nenhum aniversariante cadastrado neste mês.</div>';
+
+  const probHtml = probEmps.length
+    ? probEmps.slice(0, 8).map(({ emp, days, left }) => `
+        <div class="rh-dash-person">
+          <span class="rh-dash-person__av">${_esc(initials(emp.nome || emp.name))}</span>
+          <div class="rh-dash-person__body">
+            <div class="rh-dash-person__name">${_esc(emp.nome || emp.name || '—')}</div>
+            <div class="rh-dash-person__sub">${_esc(emp.departamento || '—')} · ${days}d de casa</div>
+          </div>
+          <span class="rh-dash-person__pill">${left === 0 ? 'Vence hoje' : `Faltam ${left}d`}</span>
+        </div>`).join('')
+    : '<div class="rh-dash-empty">Nenhum colaborador em período de experiência (≤ 90 dias).</div>';
+
+  const deptHtml = deptRows.length
+    ? deptRows.map(([dept, count]) => {
+        const pct = Math.max(8, Math.round((count / maxDept) * 100));
+        return `<div class="rh-dash-bar-row">
+          <div class="rh-dash-bar-row__top">
+            <span class="rh-dash-bar-row__name">${_esc(dept)}</span>
+            <span class="rh-dash-bar-row__val">${count}</span>
+          </div>
+          <div class="rh-dash-bar-track"><div class="rh-dash-bar-fill" style="width:${pct}%"></div></div>
+        </div>`;
+      }).join('')
+    : '<div class="rh-dash-empty">Nenhum colaborador ativo encontrado.</div>';
+
+  const activeSubTab = window._rhDashPeopleTab === 'exp' ? 'exp' : 'bday';
+
+  body.innerHTML = `
+    <div class="rh-dash-kpis">
+      <button type="button" class="rh-dash-kpi rh-dash-kpi--primary" onclick="switchTab('funcionario')">
+        <span class="rh-dash-kpi__label">Colaboradores ativos</span>
+        <span class="rh-dash-kpi__val">${activeEmps.length}</span>
+        <span class="rh-dash-kpi__sub">${jobs.length} cargo(s) · ${probEmps.length} em experiência</span>
+      </button>
+      <button type="button" class="rh-dash-kpi" onclick="switchTab('kanban')">
+        <span class="rh-dash-kpi__label">Candidatos na esteira</span>
+        <span class="rh-dash-kpi__val">${pipelineOpen}</span>
+        <span class="rh-dash-kpi__sub">${stCount.triagem} triagem · ${stCount.entrevista} entrevista</span>
+      </button>
+      <button type="button" class="rh-dash-kpi" onclick="switchRhDashPeopleTab('bday')">
+        <span class="rh-dash-kpi__label">Aniversariantes do mês</span>
+        <span class="rh-dash-kpi__val">${bdays.length}</span>
+        <span class="rh-dash-kpi__sub">${bdays.filter((x) => x.isToday).length ? 'Há aniversariante hoje' : 'Mês atual'}</span>
+      </button>
+      <button type="button" class="rh-dash-kpi" onclick="switchTab('punicao')">
+        <span class="rh-dash-kpi__label">Atenção / Desligados</span>
+        <span class="rh-dash-kpi__val">${warnCount} / ${dismissedEmps.length}</span>
+        <span class="rh-dash-kpi__sub">Com ocorrência · Desligados</span>
+      </button>
+    </div>
+
+    <div class="rh-dash-grid">
+      <div class="rh-dash-card">
+        <div class="rh-dash-card__head">
+          <div>
+            <h3 class="rh-dash-card__title">Agenda de Pessoas</h3>
+            <p class="rh-dash-card__sub">Aniversariantes do mês e colaboradores em experiência</p>
+          </div>
+          <div class="rh-dash-mini-tabs">
+            <button type="button" class="rh-dash-mini-tab${activeSubTab === 'bday' ? ' is-active' : ''}" onclick="switchRhDashPeopleTab('bday')">Aniversários (${bdays.length})</button>
+            <button type="button" class="rh-dash-mini-tab${activeSubTab === 'exp' ? ' is-active' : ''}" onclick="switchRhDashPeopleTab('exp')">Experiência (${probEmps.length})</button>
+          </div>
+        </div>
+        <div class="rh-dash-list" id="rhDashBdayList" style="${activeSubTab === 'bday' ? '' : 'display:none;'}">${bdaysHtml}</div>
+        <div class="rh-dash-list" id="rhDashExpList" style="${activeSubTab === 'exp' ? '' : 'display:none;'}">${probHtml}</div>
+      </div>
+
+      <div class="rh-dash-col-stack">
+        <div class="rh-dash-card">
+          <div class="rh-dash-card__head">
+            <div>
+              <h3 class="rh-dash-card__title">Equipe por departamento</h3>
+              <p class="rh-dash-card__sub">${activeEmps.length} colaboradores ativos distribuídos</p>
+            </div>
+            <button type="button" class="btn btn-outline btn-sm" onclick="switchTab('funcionario')">Ver equipe</button>
+          </div>
+          <div class="rh-dash-bars">${deptHtml}</div>
+        </div>
+
+        <div class="rh-dash-card">
+          <div class="rh-dash-card__head">
+            <div>
+              <h3 class="rh-dash-card__title">Funil de Recrutamento</h3>
+              <p class="rh-dash-card__sub">${resumes.length} currículo(s) registrado(s)</p>
+            </div>
+            <button type="button" class="btn btn-outline btn-sm" onclick="switchTab('kanban')">Abrir esteira</button>
+          </div>
+          <div class="rh-dash-funnel">
+            <div class="rh-dash-funnel__item" onclick="switchTab('kanban')"><strong>${stCount.triagem}</strong><span>Triagem</span></div>
+            <div class="rh-dash-funnel__item" onclick="switchTab('kanban')"><strong>${stCount.entrevista}</strong><span>Entrevista</span></div>
+            <div class="rh-dash-funnel__item is-blue" onclick="switchTab('kanban')"><strong>${stCount.contratado}</strong><span>Contratado</span></div>
+            <div class="rh-dash-funnel__item" onclick="switchTab('curriculo')"><strong>${stCount.recusado}</strong><span>Recusado</span></div>
+          </div>
+        </div>
+      </div>
+    </div>`;
+}
+
+window.switchRhDashPeopleTab = function (tab) {
+  window._rhDashPeopleTab = tab === 'exp' ? 'exp' : 'bday';
+  const bList = document.getElementById('rhDashBdayList');
+  const eList = document.getElementById('rhDashExpList');
+  if (bList) bList.style.display = window._rhDashPeopleTab === 'bday' ? '' : 'none';
+  if (eList) eList.style.display = window._rhDashPeopleTab === 'exp' ? '' : 'none';
+  document.querySelectorAll('.rh-dash-mini-tab').forEach((btn, idx) => {
+    btn.classList.toggle('is-active', (idx === 0 && window._rhDashPeopleTab === 'bday') || (idx === 1 && window._rhDashPeopleTab === 'exp'));
+  });
+};
+window.renderRhDashboard = renderRhDashboard;
 
 function _rhGreeting() {
   const hour = Number(new Intl.DateTimeFormat('pt-BR', {
@@ -635,8 +817,15 @@ function openModalRH(id) {
 }
 
 function closeModalRH(id) {
-  const el = document.getElementById(id);
-  if (el) el.classList.remove('open');
+  if (typeof closeModal === 'function') closeModal(id);
+  const el = typeof id === 'string' ? document.getElementById(id) : id;
+  if (el) {
+    el.classList.remove('open', 'active');
+    el.style.display = '';
+    el.style.opacity = '';
+    el.style.visibility = '';
+    el.style.pointerEvents = '';
+  }
 }
 
 /* ══ NAVEGAÇÃO ══ */
@@ -648,7 +837,8 @@ function switchTab(tabId) {
   document.querySelectorAll('.nav-item[data-tab]').forEach((n) => n.classList.remove('active'));
 
   const tab = document.getElementById(`tab-${tabId}`);
-  const nav = document.querySelector(`.nav-item[data-tab="${tabId}"]`);
+  const isRecrut = ['kanban', 'curriculo', 'vagas'].includes(tabId);
+  const nav = document.querySelector(`.nav-item[data-tab="${isRecrut ? 'recrutamento' : tabId}"]`);
   if (tab) {
     tab.classList.add('active');
     tab.style.display = '';
@@ -658,11 +848,13 @@ function switchTab(tabId) {
   const titleEl = document.getElementById('pageTitle');
   if (titleEl) titleEl.textContent = _RH_TAB_TITLES[tabId] || tabId;
 
+  if (tabId === 'inicio') renderRhDashboard();
   if (tabId === 'curriculo') renderResumeList();
   if (tabId === 'cargo') renderJobList();
   if (tabId === 'funcionario') {
     _updateRhFuncionarioGreeting();
     renderEmployeeList();
+    renderRhDashboard();
   }
   if (tabId === 'justificativa' && typeof renderJustificativaList === 'function') {
     renderJustificativaList();
@@ -686,6 +878,18 @@ function switchTab(tabId) {
   if (tabId === 'feedback' && typeof renderRhFeedbackList === 'function') {
     renderRhFeedbackList();
   }
+  if (tabId === 'vagas' && window.RhVagas && typeof window.RhVagas.render === 'function') {
+    window.RhVagas.render();
+  }
+  if (tabId === 'fotos_equipe' && typeof renderRhPhotosSection === 'function') {
+    renderRhPhotosSection();
+  }
+  if (tabId === 'folha') {
+    initRhFolhaTab();
+  }
+  if (tabId === 'treinamentos') {
+    initRhTreinamentosTab();
+  }
   if (tabId === 'relatorios') {
     if (typeof initRhRelatoriosHub === 'function') initRhRelatoriosHub();
     if (typeof renderRhRelatoriosHub === 'function') renderRhRelatoriosHub();
@@ -703,11 +907,269 @@ function openRhRankingTab() {
 }
 
 function openRhFolhaTab() {
-  switchTab('relatorios');
-  if (typeof switchRhRelatorio === 'function') switchRhRelatorio('folha');
-  const titleEl = document.getElementById('pageTitle');
-  if (titleEl) titleEl.textContent = _RH_TAB_TITLES.folha || 'Gerar Folha de Pagamento';
+  switchTab('folha');
 }
+
+function initRhTreinamentosTab() {
+  const frame = document.getElementById('rhTreinamentosFrame');
+  if (!frame || frame.dataset.loaded === '1') return;
+  const inPagesDir = /\/pages\//i.test(window.location.pathname || '');
+  let href = (typeof Auth !== 'undefined' && typeof Auth.treinamentosPageHrefFresh === 'function')
+    ? Auth.treinamentosPageHrefFresh()
+    : (inPagesDir ? 'treinamentos.html' : 'pages/treinamentos.html');
+  href += (href.includes('?') ? '&' : '?') + 'embed=1&tab=tab-notas&v=trn20261211a';
+  frame.src = href;
+  frame.dataset.loaded = '1';
+}
+
+/* ══ FOLHA DE PAGAMENTO INTEGRADA NO PAINEL RH ══ */
+let _rhFolhaPartners = [];
+let _rhFolhaRows = [];
+let _rhFolhaProto = '';
+
+function _rhFolhaFmtMoney(v) {
+  const n = parseFloat(v) || 0;
+  return 'R$ ' + n.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+}
+
+function _rhFolhaGenProto() {
+  const d = new Date();
+  const ymd = `${d.getFullYear()}${String(d.getMonth() + 1).padStart(2, '0')}${String(d.getDate()).padStart(2, '0')}`;
+  const r = Math.random().toString(36).slice(2, 6).toUpperCase();
+  return `FLH-${ymd}-${r}`;
+}
+
+async function initRhFolhaTab() {
+  const mesEl = document.getElementById('rhFolhaMes');
+  if (mesEl && !mesEl.value) {
+    const d = new Date();
+    mesEl.value = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
+  }
+  if (!_rhFolhaProto) _rhFolhaProto = _rhFolhaGenProto();
+  const protoEl = document.getElementById('rhFolhaProto');
+  if (protoEl) protoEl.textContent = _rhFolhaProto;
+
+  const orgSel = document.getElementById('rhFolhaOrg');
+  if (orgSel && !orgSel.dataset.loaded) {
+    orgSel.dataset.loaded = '1';
+    try {
+      _rhFolhaPartners = typeof DB.getPartners === 'function' ? await DB.getPartners().catch(() => []) : [];
+    } catch (_) { _rhFolhaPartners = []; }
+    const activeP = (_rhFolhaPartners || []).filter((p) => p.active !== false)
+      .sort((a, b) => String(a.razao_social || '').localeCompare(String(b.razao_social || ''), 'pt-BR'));
+    orgSel.innerHTML = '<option value="__interna__">Equipe Interna · SOU+BLU</option>' +
+      activeP.map((p) => `<option value="${_esc(p.id)}">${_esc(p.razao_social || 'Parceiro')}${p.cnpj ? ` — ${_esc(_fmtCnpj(p.cnpj))}` : ''}</option>`).join('');
+  }
+  await renderRhFolhaTable();
+}
+
+async function renderRhFolhaTable() {
+  const tbody = document.getElementById('rhFolhaBody');
+  if (!tbody) return;
+  const orgId = document.getElementById('rhFolhaOrg')?.value || '__interna__';
+  const mes = document.getElementById('rhFolhaMes')?.value || '';
+  const draftKey = `soublu_rh_folha_${orgId}_${mes}`;
+  let draftMap = {};
+  try {
+    const raw = JSON.parse(localStorage.getItem(draftKey) || 'null');
+    if (raw && Array.isArray(raw.rows)) {
+      raw.rows.forEach((r) => { draftMap[String(r.id)] = r; });
+    }
+  } catch (_) {}
+
+  let rows = [];
+  if (orgId === '__interna__') {
+    const emps = _rhCompanyEmployees(window._allEmployees || [])
+      .filter((e) => !e.demitido && String(e.status || 'ativo').toLowerCase() !== 'demitido' && String(e.status || 'ativo').toLowerCase() !== 'inativo');
+    const sysUsers = window._allSystemUsersCache || [];
+    rows = _sortRhEmpByName(emps).map((e) => {
+      const linked = e.user_id ? sysUsers.find((u) => String(u.id) === String(e.user_id)) : null;
+      const pix = e.chave_pix || linked?.pix_key || linked?.payment_saved?.pix?.pix_key || '';
+      const saved = draftMap[String(e.id)] || {};
+      return {
+        id: String(e.id),
+        nome: e.nome || e.name || '—',
+        cpf: _fmtCpf(e.cpf),
+        setor: e.departamento || '—',
+        cargo: _jobLabel(e.cargo_id || e.cargo),
+        matricula: e.matricula || linked?.matricula || '—',
+        pix: pix || '—',
+        valor: saved.valor != null ? String(saved.valor) : '',
+        incluido: saved.incluido !== false,
+      };
+    });
+  } else {
+    const p = (_rhFolhaPartners || []).find((x) => String(x.id) === String(orgId));
+    let team = [];
+    if (p?.user_id && typeof DB.getPartnerTeam === 'function') {
+      team = await DB.getPartnerTeam(p.user_id).catch(() => []);
+    }
+    rows = (team || []).filter((u) => u.active !== false).map((u) => {
+      const pix = u.pix_key || u.payment_saved?.pix?.pix_key || '';
+      const saved = draftMap[String(u.id)] || {};
+      return {
+        id: String(u.id),
+        nome: u.name || '—',
+        cpf: _fmtCpf(u.cpf),
+        setor: u.department || 'Parceiro',
+        cargo: _RH_ROLE_LABELS[u.role] || u.role || '—',
+        matricula: u.matricula || '—',
+        pix: pix || '—',
+        valor: saved.valor != null ? String(saved.valor) : '',
+        incluido: saved.incluido !== false,
+      };
+    });
+  }
+
+  _rhFolhaRows = rows;
+  const titleEl = document.getElementById('rhFolhaTableTitle');
+  const orgLabel = orgId === '__interna__'
+    ? 'Equipe Interna · SOU+BLU'
+    : ((_rhFolhaPartners || []).find((x) => String(x.id) === String(orgId))?.razao_social || 'Parceiro');
+  if (titleEl) titleEl.textContent = `${orgLabel} (${rows.length})`;
+  const statMes = document.getElementById('rhFolhaStatMes');
+  if (statMes && mes) {
+    const [yy, mm] = mes.split('-');
+    statMes.textContent = `Referência ${mm}/${yy}`;
+  }
+
+  if (!rows.length) {
+    tbody.innerHTML = '<tr><td colspan="7" class="text-center text-muted" style="padding:28px;">Nenhum colaborador ativo encontrado.</td></tr>';
+    updateRhFolhaSummary();
+    return;
+  }
+
+  tbody.innerHTML = rows.map((r, idx) => `
+    <tr class="rh-folha-row" data-search="${_esc(`${r.nome} ${r.cpf} ${r.setor} ${r.cargo}`.toLowerCase())}">
+      <td><input type="checkbox" class="rh-folha-chk" data-idx="${idx}" ${r.incluido ? 'checked' : ''} onchange="onRhFolhaRowChange(${idx})"/></td>
+      <td><strong>${_esc(r.nome)}</strong><div style="font-size:12px;color:var(--muted);">${_esc(r.cpf || '—')}</div></td>
+      <td><div>${_esc(r.setor)}</div><div style="font-size:12px;color:var(--muted);">${_esc(r.cargo)}</div></td>
+      <td style="white-space:nowrap;">${_esc(r.matricula)}</td>
+      <td><input type="number" class="form-control rh-folha-val" data-idx="${idx}" min="0" step="0.01" placeholder="0,00" value="${_esc(r.valor)}" oninput="onRhFolhaRowChange(${idx})"/></td>
+      <td style="font-size:12.5px;">${_esc(r.pix)}</td>
+      <td class="rh-folha-st" data-idx="${idx}">${r.incluido ? '<span class="badge badge-info">Incluído</span>' : '<span class="badge badge-muted">Excluído</span>'}</td>
+    </tr>`).join('');
+
+  updateRhFolhaSummary();
+}
+
+function onRhFolhaRowChange(idx) {
+  const row = _rhFolhaRows[idx];
+  if (!row) return;
+  const chk = document.querySelector(`.rh-folha-chk[data-idx="${idx}"]`);
+  const inp = document.querySelector(`.rh-folha-val[data-idx="${idx}"]`);
+  const st = document.querySelector(`.rh-folha-st[data-idx="${idx}"]`);
+  row.incluido = !!chk?.checked;
+  row.valor = inp ? inp.value : row.valor;
+  if (st) {
+    st.innerHTML = row.incluido
+      ? '<span class="badge badge-info">Incluído</span>'
+      : '<span class="badge badge-muted">Excluído</span>';
+  }
+  updateRhFolhaSummary();
+}
+
+function toggleRhFolhaAll(checked) {
+  _rhFolhaRows.forEach((r, idx) => {
+    r.incluido = !!checked;
+    const chk = document.querySelector(`.rh-folha-chk[data-idx="${idx}"]`);
+    const st = document.querySelector(`.rh-folha-st[data-idx="${idx}"]`);
+    if (chk) chk.checked = !!checked;
+    if (st) {
+      st.innerHTML = r.incluido
+        ? '<span class="badge badge-info">Incluído</span>'
+        : '<span class="badge badge-muted">Excluído</span>';
+    }
+  });
+  updateRhFolhaSummary();
+}
+
+function filterRhFolhaRows(q) {
+  const term = String(q || '').trim().toLowerCase();
+  document.querySelectorAll('#rhFolhaBody .rh-folha-row').forEach((tr) => {
+    tr.style.display = (!term || (tr.dataset.search || '').includes(term)) ? '' : 'none';
+  });
+}
+
+function updateRhFolhaSummary() {
+  const totalEl = document.getElementById('rhFolhaStatTotal');
+  const incEl = document.getElementById('rhFolhaStatInc');
+  const valEl = document.getElementById('rhFolhaStatVal');
+  let inc = 0;
+  let sum = 0;
+  _rhFolhaRows.forEach((r) => {
+    const v = parseFloat(r.valor) || 0;
+    if (r.incluido && v > 0) {
+      inc += 1;
+      sum += v;
+    }
+  });
+  if (totalEl) totalEl.textContent = String(_rhFolhaRows.length);
+  if (incEl) incEl.textContent = String(inc);
+  if (valEl) valEl.textContent = _rhFolhaFmtMoney(sum);
+}
+
+function saveRhFolhaDraft() {
+  const orgId = document.getElementById('rhFolhaOrg')?.value || '__interna__';
+  const mes = document.getElementById('rhFolhaMes')?.value || '';
+  const key = `soublu_rh_folha_${orgId}_${mes}`;
+  try {
+    localStorage.setItem(key, JSON.stringify({
+      protocolo: _rhFolhaProto,
+      orgId,
+      mes,
+      saved_at: new Date().toISOString(),
+      rows: _rhFolhaRows.map((r) => ({ id: r.id, valor: r.valor, incluido: r.incluido })),
+    }));
+    showToast('Rascunho da folha salvo!', 'success');
+  } catch (_) {
+    showToast('Não foi possível salvar o rascunho.', 'error');
+  }
+}
+
+function exportRhFolhaCsv() {
+  const included = _rhFolhaRows.filter((r) => r.incluido && (parseFloat(r.valor) || 0) > 0);
+  if (!included.length) {
+    showToast('Informe ao menos um valor para exportar a folha.', 'warning');
+    return;
+  }
+  const mes = document.getElementById('rhFolhaMes')?.value || 'folha';
+  const total = included.reduce((s, r) => s + (parseFloat(r.valor) || 0), 0);
+  const escXml = (s) => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+  const body = included.map((r) => `<tr><td>${escXml(r.nome)}</td><td>${escXml(r.cpf)}</td><td>${escXml(r.setor)}</td><td>${escXml(r.cargo)}</td><td>${escXml(r.matricula)}</td><td>${(parseFloat(r.valor) || 0).toFixed(2).replace('.', ',')}</td><td>${escXml(r.pix)}</td></tr>`).join('');
+  const html = `<html><head><meta charset="utf-8"/></head><body><table border="1"><thead><tr><th>Nome</th><th>CPF</th><th>Setor</th><th>Cargo</th><th>Matrícula</th><th>Valor (R$)</th><th>Chave PIX</th></tr></thead><tbody>${body}<tr><td colspan="5"><strong>TOTAL (${escXml(_rhFolhaProto)})</strong></td><td><strong>${total.toFixed(2).replace('.', ',')}</strong></td><td></td></tr></tbody></table></body></html>`;
+  const blob = new Blob(['\ufeff' + html], { type: 'application/vnd.ms-excel;charset=utf-8' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = `Folha_SOUBLU_${mes}.xls`;
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 1500);
+  showToast('Planilha da folha exportada!', 'success');
+}
+
+function processRhFolha() {
+  const included = _rhFolhaRows.filter((r) => r.incluido && (parseFloat(r.valor) || 0) > 0);
+  if (!included.length) {
+    showToast('Informe o valor de pelo menos um colaborador antes de processar.', 'warning');
+    return;
+  }
+  const total = included.reduce((s, r) => s + (parseFloat(r.valor) || 0), 0);
+  if (!confirm(`Confirmar folha ${_rhFolhaProto}?\n\n${included.length} colaborador(es) · Total: ${_rhFolhaFmtMoney(total)}\n\nA folha será salva e a planilha exportada.`)) return;
+  saveRhFolhaDraft();
+  exportRhFolhaCsv();
+  _rhFolhaProto = _rhFolhaGenProto();
+  const protoEl = document.getElementById('rhFolhaProto');
+  if (protoEl) protoEl.textContent = _rhFolhaProto;
+}
+
+window.initRhFolhaTab = initRhFolhaTab;
+window.renderRhFolhaTable = renderRhFolhaTable;
+window.onRhFolhaRowChange = onRhFolhaRowChange;
+window.toggleRhFolhaAll = toggleRhFolhaAll;
+window.filterRhFolhaRows = filterRhFolhaRows;
+window.saveRhFolhaDraft = saveRhFolhaDraft;
+window.exportRhFolhaCsv = exportRhFolhaCsv;
+window.processRhFolha = processRhFolha;
 
 function _adminPanelHrefFresh(hash) {
   let base;
@@ -888,49 +1350,144 @@ function renderJobList() {
   }).join('');
 }
 
+let _empSortField = 'nome';
+let _empSortDir = 1;
+
+function sortEmployeeList(field) {
+  if (!field) return;
+  if (_empSortField === field) _empSortDir = -_empSortDir;
+  else { _empSortField = field; _empSortDir = 1; }
+  document.querySelectorAll('#employee_list_thead .sortable-th').forEach((th) => {
+    th.classList.remove('sort-asc', 'sort-desc');
+    if (th.dataset.sortField === _empSortField) {
+      th.classList.add(_empSortDir === 1 ? 'sort-asc' : 'sort-desc');
+    }
+  });
+  renderEmployeeList();
+}
+window.sortEmployeeList = sortEmployeeList;
+
+let _resumeSortField = 'nome';
+let _resumeSortDir = 1;
+function sortResumeList(field) {
+  if (!field) return;
+  if (_resumeSortField === field) _resumeSortDir = -_resumeSortDir;
+  else { _resumeSortField = field; _resumeSortDir = 1; }
+  document.querySelectorAll('#resume_list_thead .sortable-th').forEach((th) => {
+    th.classList.remove('sort-asc', 'sort-desc');
+    if (th.dataset.sortField === _resumeSortField) {
+      th.classList.add(_resumeSortDir === 1 ? 'sort-asc' : 'sort-desc');
+    }
+  });
+  _allResumes = (_allResumes || []).slice().sort((a, b) =>
+    String(a?.[_resumeSortField] || '').localeCompare(String(b?.[_resumeSortField] || ''), 'pt-BR', { sensitivity: 'base' }) * _resumeSortDir
+  );
+  renderResumeList();
+}
+window.sortResumeList = sortResumeList;
+
+let _jobSortField = 'nome';
+let _jobSortDir = 1;
+function sortJobList(field) {
+  if (!field) return;
+  if (_jobSortField === field) _jobSortDir = -_jobSortDir;
+  else { _jobSortField = field; _jobSortDir = 1; }
+  document.querySelectorAll('#job_list_thead .sortable-th').forEach((th) => {
+    th.classList.remove('sort-asc', 'sort-desc');
+    if (th.dataset.sortField === _jobSortField) {
+      th.classList.add(_jobSortDir === 1 ? 'sort-asc' : 'sort-desc');
+    }
+  });
+  _allJobs = (_allJobs || []).slice().sort((a, b) =>
+    String(a?.[_jobSortField] || '').localeCompare(String(b?.[_jobSortField] || ''), 'pt-BR', { sensitivity: 'base' }) * _jobSortDir
+  );
+  renderJobList();
+}
+window.sortJobList = sortJobList;
+
 function renderEmployeeList() {
   const tbody = document.getElementById('employee_list_body');
   if (!tbody) return;
   const raw = window._allEmployees || [];
   const company = _rhCompanyEmployees(raw);
-  const list = _sortRhEmpByName(company);
-  // #region agent log
-  try {
-    const excluded = raw.filter((e) => !_isRhCompanyEmployee(e)).slice(0, 8).map((e) => ({
-      nome: e.nome || e.name || '',
-      dept: e.departamento || '',
-      role: e.system_role || e.role || '',
-      user_id: e.user_id || null,
-    }));
-    const dbg = {
-      scriptV: '97c411emp1',
-      totalRaw: raw.length,
-      companyCount: list.length,
-      excludedCount: raw.length - company.length,
-      excludedSample: excluded,
-    };
-    window.__rhEmpFilterDbg = dbg;
-    if (tbody) {
-      tbody.dataset.rhEmpFilter = String(list.length);
-      tbody.dataset.rhEmpFilterVer = '97c411emp1';
+
+  const deptSel = document.getElementById('rhEmpDeptFilter');
+  if (deptSel) {
+    const prev = deptSel.value;
+    const depts = Array.from(new Set(company.map((e) => String(e.departamento || '').trim()).filter(Boolean)))
+      .sort((a, b) => a.localeCompare(b, 'pt-BR'));
+    deptSel.innerHTML = '<option value="">Todos os setores</option>' +
+      depts.map((d) => `<option value="${_esc(d)}">${_esc(d)}</option>`).join('');
+    if (prev && depts.includes(prev)) deptSel.value = prev;
+  }
+
+  const q = String(document.getElementById('rhEmpSearch')?.value || '').trim().toLowerCase();
+  const qDigits = q.replace(/\D/g, '');
+  const deptF = String(deptSel?.value || '').trim();
+  const statusF = String(document.getElementById('rhEmpStatusFilter')?.value || '').trim().toLowerCase();
+
+  const empStatusKey = (e) => {
+    if (e.demitido || String(e.status || '').toLowerCase() === 'demitido') return 'demitido';
+    if (String(e.status || '').toLowerCase() === 'inativo' || e.active === false) return 'inativo';
+    return 'ativo';
+  };
+
+  let list = company.filter((e) => {
+    if (deptF && String(e.departamento || '').trim() !== deptF) return false;
+    if (statusF && empStatusKey(e) !== statusF) return false;
+    if (q) {
+      const nm = String(e.nome || e.name || '').toLowerCase();
+      const cpf = _digits(e.cpf);
+      const cargo = String(_jobLabel(e.cargo_id || e.cargo) || '').toLowerCase();
+      if (!nm.includes(q) && !cargo.includes(q) && !(qDigits && cpf.includes(qDigits))) return false;
     }
-  } catch (_) {}
-  // #endregion
+    return true;
+  });
+
+  const fieldVal = (e, f) => {
+    if (f === 'cargo') return String(_jobLabel(e.cargo_id || e.cargo) || '').toLowerCase();
+    if (f === 'departamento') return String(e.departamento || '').toLowerCase();
+    if (f === 'supervisor') return String(e.supervisor || '').toLowerCase();
+    if (f === 'data_admissao') return String(e.data_admissao || '');
+    if (f === 'status') return empStatusKey(e);
+    return _rhEmpSortKey(e);
+  };
+  list.sort((a, b) => fieldVal(a, _empSortField).localeCompare(fieldVal(b, _empSortField), 'pt-BR', { sensitivity: 'base' }) * _empSortDir);
+
   if (!list.length) {
-    tbody.innerHTML = '<tr><td colspan="6" class="text-center text-muted">Nenhum registro encontrado.</td></tr>';
+    tbody.innerHTML = '<tr><td colspan="9" class="text-center text-muted" style="padding:28px;">Nenhum colaborador encontrado.</td></tr>';
     return;
   }
+
+  const sysUsers = window._allSystemUsersCache || [];
+  const initials = (str) => String(str || '?').trim().split(/\s+/).slice(0, 2).map((w) => w[0] || '').join('').toUpperCase() || '?';
+
   tbody.innerHTML = list.map((e) => {
+    const linkedU = e.user_id ? sysUsers.find((u) => String(u.id) === String(e.user_id)) : null;
+    const photo = e.photo_url || linkedU?.photo_url || '';
+    const avHtml = photo
+      ? `<span class="avatar avatar-sm"><img src="${_esc(photo)}" alt=""/></span>`
+      : `<span class="avatar avatar-sm">${_esc(initials(e.nome || e.name))}</span>`;
+    const st = empStatusKey(e);
+    const stBadge = st === 'ativo'
+      ? '<span class="badge badge-info">Ativo</span>'
+      : st === 'demitido'
+        ? '<span class="badge badge-danger">Demitido</span>'
+        : '<span class="badge badge-muted">Inativo</span>';
     const adv = parseInt(e.advertencias || e.advertencia || 0, 10) || 0;
     const sus = parseInt(e.suspensoes || e.suspensao || 0, 10) || 0;
-    const medidas = `${adv} adv. / ${sus} susp.`;
+    const hasMed = adv > 0 || sus > 0;
+    const medidasHtml = `<span class="badge ${hasMed ? 'badge-warning' : 'badge-muted'}">${adv} adv. / ${sus} susp.</span>`;
     return `<tr>
+      <td style="width:52px;">${avHtml}</td>
       <td><strong>${_esc(e.nome)}</strong><div style="font-size:12px;color:var(--color-text-muted);">${_esc(_fmtCpf(e.cpf))}</div></td>
       <td>${_esc(_jobLabel(e.cargo_id || e.cargo))}</td>
       <td>${_esc(e.departamento || '—')}</td>
-      <td>${_fmtDate(e.data_admissao)}</td>
-      <td>${_esc(medidas)}</td>
-      <td><button type="button" class="btn btn-xs btn-outline" onclick="editFuncionario('${_esc(e.id)}')">Editar</button></td>
+      <td>${_esc(e.supervisor || '—')}</td>
+      <td style="white-space:nowrap;">${_fmtDate(e.data_admissao)}</td>
+      <td>${stBadge}</td>
+      <td style="white-space:nowrap;">${medidasHtml}</td>
+      <td style="text-align:right;white-space:nowrap;"><button type="button" class="btn btn-outline btn-sm" onclick="editFuncionario('${_esc(e.id)}')">Editar</button></td>
     </tr>`;
   }).join('');
 }
@@ -988,6 +1545,7 @@ async function reloadAllData(opts = {}) {
     renderResumeList();
     renderJobList();
     renderEmployeeList();
+    renderRhDashboard();
 
     if (typeof renderKanban === 'function') renderKanban();
     if (typeof reloadRhOpsData === 'function') await reloadRhOpsData().catch((e) => {
@@ -1707,15 +2265,10 @@ async function _initRhManager() {
   const tabParam = params.get('tab') || (window.location.hash || '').replace(/^#/, '');
   const editParam = params.get('edit');
 
-  const landSonhos = typeof PainelSonhos !== 'undefined' && PainelSonhos.eligible(role);
-  const folhaDeepLink = tabParam === 'folha';
-  const initialTab = folhaDeepLink ? 'relatorios' : (tabParam || _rhDefaultTab(role));
+  if (typeof initSidebarToggle === 'function') initSidebarToggle();
+  const removedTabs = new Set(['sonhos', 'empresa', 'relatorios', 'ranking', 'parceiro', 'carreira']);
+  const initialTab = (tabParam && !removedTabs.has(tabParam)) ? tabParam : _rhDefaultTab(role);
   switchTab(initialTab);
-  if (folhaDeepLink && typeof switchRhRelatorio === 'function') {
-    switchRhRelatorio('folha');
-    const titleEl = document.getElementById('pageTitle');
-    if (titleEl) titleEl.textContent = _RH_TAB_TITLES.folha || 'Gerar Folha de Pagamento';
-  }
 
   reloadAllData({ silent: true }).then(async () => {
     if (editParam) {

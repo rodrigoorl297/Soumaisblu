@@ -1311,7 +1311,6 @@ const PainelSonhos = (() => {
 
     if (!filtered.length) {
       return `<div class="painel-sonhos-empty">
-        <div class="painel-sonhos-empty__icon">🌟</div>
         <p style="margin:0;font-weight:800;font-size:16px;color:var(--ps-text, #0f172a);">Seu mural está pronto para brilhar</p>
         <p style="margin:10px 0 0;font-size:14px;color:var(--ps-text-muted, #64748b);">Adicione fotos de viagens, carros, bônus ou metas pessoais — visualize o futuro que você está conquistando.</p>
       </div>`;
@@ -1492,6 +1491,9 @@ const PainelSonhos = (() => {
     const { forceUser = true } = opts;
     const root = document.getElementById(rootId);
     if (!root) return;
+    if (!root.querySelector('.painel-sonhos-wrap') && typeof window.renderSkeleton === 'function') {
+      window.renderSkeleton(root, 'bento');
+    }
 
     const user = await getUser(forceUser);
     if (!user) {
@@ -1559,7 +1561,7 @@ const PainelSonhos = (() => {
                 <h1 class="painel-sonhos-hero__greeting">${greeting()}, ${esc(firstName(user.name))}!</h1>
               </div>
               <div class="painel-sonhos-hero__badge" title="Nível de conquistas">
-                <span class="painel-sonhos-hero__badge-icon">🏆</span>
+                <span class="painel-sonhos-hero__badge-icon"><i class="bi bi-trophy" aria-hidden="true"></i></span>
                 Nível ${level}
               </div>
             </div>
@@ -1947,8 +1949,6 @@ const PainelSonhos = (() => {
     let reason = 'eligible';
     if (!eligible(role)) { result = false; reason = 'not_eligible'; }
     else if (opts.lojaMode || opts.perfilMode || opts.previewMode) { result = false; reason = 'mode_flag'; }
-    else if (opts.partnerOrg || opts.partnerLanding) { result = false; reason = 'partner'; }
-    else if (opts.canMasterPanel || opts.canPartnerDashboard || opts.canDashboard) { result = false; reason = 'master_or_dash'; }
     return result;
   }
 

@@ -20,9 +20,8 @@
    * canUseConsigBot — FAB do assistente para todo mundo logado.
    * Basta ter sessão com id (qualquer cargo).
    */
-  function canUseConsigBot(user) {
-    if (!user) return false;
-    return !!(user.id || user.email);
+  function canUseConsigBot() {
+    return false;
   }
 
   function _esc(s) {
